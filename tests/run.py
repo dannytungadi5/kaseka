@@ -264,7 +264,28 @@ def test_the_refusal_reason_names_the_real_fault():
     message = out.stdout.strip()
     assert message, out.stderr
     assert "No evidence item contains these words" not in message, message
-    assert "whole sentence" in message, message
+    # a fragment can be wrong twice at once, and both faults are named in one message:
+    # telling the visitor to add the full stop first only to refuse it again for where it
+    # starts is two steps to one truth
+    assert "starts in the middle of the document's sentence" in message, message
+
+
+def test_a_fragment_that_is_wrong_twice_is_told_both_things_at_once():
+    """Adding the full stop must not be step one of two towards the same refusal."""
+    st, record = full_case()
+    payload = case_mod.gate_payload(record, rail.RUNG_BY_ID["01-notice"])
+    fragment = "cannot offer a refund because the item was delivered as described"
+    out = subprocess.run(
+        ["node", "-e",
+         "const g=require(%r);const p=JSON.parse(require('fs').readFileSync(0,'utf8'));"
+         "process.stdout.write(g.attack(process.argv[1],p).message);"
+         % os.path.join(ROOT, "site", "gate.js"), fragment],
+        input=__import__("json").dumps(payload), capture_output=True, text=True, timeout=60,
+    )
+    message = out.stdout.strip()
+    assert message, out.stderr
+    assert "starts in the middle of the document's sentence" in message, message
+    assert "full stop" in message, message
 
 
 # -- the engine -------------------------------------------------------------
@@ -404,6 +425,53 @@ def test_the_box_probe_passes_against_the_fake_gateway():
         assert not blocking_failed, blocking_failed
     finally:
         server.shutdown()
+
+
+# -- the README, measured ----------------------------------------------------
+def test_the_readme_sizes_are_the_sizes_that_ship():
+    """A stale figure in the README is a claim about the build that is not true.
+
+    The same class of defect as a stale date in a letter, so it gets the same
+    treatment: measure the build and compare, rather than trusting a number typed
+    once and left behind.
+    """
+    import os
+
+    dist = os.path.join(ROOT, "dist")
+    six = ["index.html", "styles.css", "app.js", "gate.js", "intake.js", "data.js"]
+    six_bytes = sum(os.path.getsize(os.path.join(dist, f)) for f in six)
+    total_bytes = 0
+    total_files = 0
+    for root, _dirs, files in os.walk(dist):
+        for name in files:
+            total_bytes += os.path.getsize(os.path.join(root, name))
+            total_files += 1
+
+    with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as handle:
+        readme = handle.read()
+
+    eq(("{:,} bytes".format(six_bytes)) in readme, True,
+       "the README's six-asset total is {:,} bytes".format(six_bytes))
+    eq(("{:,} bytes".format(total_bytes)) in readme, True,
+       "the README's total with icons and fonts is {:,} bytes".format(total_bytes))
+    eq(("under 300 KB" in readme and total_bytes < 300 * 1024), True,
+       "the bundle is still under 300 KB: %d bytes" % total_bytes)
+
+    for folder, label in (("kaseka", "kaseka"), ("scripts", "scripts"), ("tests", "tests"),
+                          ("fixtures", "fixtures"), ("docs", "docs")):
+        path = os.path.join(ROOT, folder)
+        if not os.path.isdir(path):
+            continue
+        count = len([n for n in os.listdir(path)
+                     if os.path.isfile(os.path.join(path, n))])
+        eq(("| `%s/` (%d files)" % (label, count)) in readme, True,
+           "the README's %s/ file count is %d" % (label, count))
+
+    site_files = 0
+    for root, _dirs, files in os.walk(os.path.join(ROOT, "site")):
+        site_files += len(files)
+    eq(("| `site/` (%d files)" % site_files) in readme, True,
+       "the README's site/ file count is %d" % site_files)
 
 
 TESTS = [value for name, value in sorted(globals().items()) if name.startswith("test_")]

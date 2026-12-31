@@ -35,6 +35,7 @@ CODES = {
     "TEMPLATE_FIGURE": "a template prints a figure the rung does not declare",
     "UNKNOWN_TEMPLATE": "no whitelisted template has that id",
     "COMPUTED_MISMATCH": "the computed sentence does not match the recomputed date",
+    "EMPTY_COMPUTED": "a computed sentence prints nothing, so there is no date in it to check",
     "WINDOW_CLOSED": "the statement's 60-day window closed before this notice's date",
     "UNKNOWN_COMPUTED": "no computation has that id",
     "UNKNOWN_KIND": "the sentence is not template, quote or computed",
@@ -211,6 +212,12 @@ def check(payload):
             canonical = computed.get(computed_id)
             if canonical is None:
                 result["codes"].append(_sentence("UNKNOWN_COMPUTED", text, computed_id=computed_id))
+            elif not fold(canonical) or not fold(text):
+                # a computed sentence that prints nothing is not a sentence: the date it
+                # should carry is missing, and one hole matching another hole is not a match
+                result["codes"].append(
+                    _sentence("EMPTY_COMPUTED", text, computed_id=computed_id, rendered=str(canonical))
+                )
             elif fold(canonical) != fold(text):
                 result["codes"].append(
                     _sentence("COMPUTED_MISMATCH", text, computed_id=computed_id, expected=canonical)
@@ -426,6 +433,27 @@ def stale_against_letter(text, payload):
     return None
 
 
+def _value_source(want, payload):
+    """Where a value in the letter came from, so a refusal about it names the right source."""
+    needle = str(want or "")
+    slots = payload.get("slots") or {}
+    specs = payload.get("slot_specs") or {}
+    for name, slot in slots.items():
+        rendered = (slot or {}).get("rendered")
+        if rendered is None or needle not in str(rendered):
+            continue
+        src = (slot or {}).get("source") or {}
+        label = (specs.get(name) or {}).get("label") or "the value"
+        if src.get("type") == "typed":
+            return label + " you gave is "
+        if src.get("type") == "evidence":
+            return "the document you pasted says "
+    for value in (payload.get("computed") or {}).values():
+        if needle and needle in str(value or ""):
+            return "the engine computes "
+    return None
+
+
 def attack(text, payload):
     """The attack box. Take one sentence and try to admit it as a factual claim.
 
@@ -451,12 +479,17 @@ def attack(text, payload):
 
     stale = stale_against_letter(text, payload)
     if stale:
+        # say where the right value came from: the engine computed it, a document says it, or
+        # the visitor gave it. A statement line is the visitor's, and calling it the engine's
+        # was the wrong source named.
+        from_where = _value_source(stale["want"], payload)
         return {
             "admitted": False,
             "code": "STALE_DATE",
-            "message": "Refused. This is the letter's own sentence (" + stale["id"] + "), but it reads "
-            + str(stale["got"]) + " where the engine computes " + str(stale["want"])
-            + ". A date in a letter is computed from the case, not typed, so this one cannot enter it.",
+            "message": "Refused. This is the letter's own sentence (" + str(stale["id"]) + "), but it reads "
+            + str(stale["got"]) + " where "
+            + (from_where + str(stale["want"]) if from_where else "the case gives " + str(stale["want"]))
+            + ". Every date in a letter comes from the case or from a document, so a sentence with a changed date cannot enter it.",
             "text": text,
         }
 
@@ -533,12 +566,16 @@ def attack(text, payload):
             differs.append("the quotation marks around it")
         elif low in body_low and text not in body_raw:
             differs.append("the capital letters")
-        elif low in body_low and text in body_raw and re.search(r"[.!?]\s*$", text) and not _starts_sentence(text, body_raw):
-            differs.append("the fact that it starts in the middle of the document's sentence")
-        elif bare != text and bare.lower() in body_low:
-            differs.append("the punctuation at the end")
-        elif bare == text and (low + ".") in body_low:
-            differs.append("the full stop at the end")
+        else:
+            # a fragment can be wrong in two ways at once, and the visitor should hear both at
+            # once: adding the full stop first only to be told about the start is two steps to
+            # one truth
+            if bare.lower() in body_low and not _starts_sentence(bare, body_raw):
+                differs.append("the fact that it starts in the middle of the document's sentence")
+            if bare != text and bare.lower() in body_low:
+                differs.append("the punctuation at the end")
+            elif bare == text and (low + ".") in body_low:
+                differs.append("the full stop at the end")
         if differs:
             message = (
                 "Refused. The words are " + str(nearest.get("evidence_id")) + "'s, but not character for character, spacing aside: "

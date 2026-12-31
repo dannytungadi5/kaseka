@@ -41,6 +41,12 @@ a{color:inherit;text-decoration:none}
   text-transform:uppercase;color:var(--cobalt);margin:0 0 24px}
 .eyebrow i{width:7px;height:7px;background:var(--red);display:block;flex:none}
 section, .band, [id]{scroll-margin-top:var(--anchor,120px)}
+/* the first-paint fallbacks, for the browser's own jump before the script has measured the
+   chrome: script measures these again on load, on resize and when the fonts settle */
+:root{--anchor:120px}
+@media (max-width:780px){:root{--anchor:136px}}
+@media (min-width:781px) and (max-width:1000px){:root{--anchor:134px}}
+@media (min-width:1001px){:root{--anchor:75px}}
 h1{margin:0 0 22px;font-size:clamp(38px,4.9vw,72px);line-height:.99;letter-spacing:-.045em;font-weight:600;text-wrap:balance}
 h1 .strike{position:relative;white-space:nowrap}
 h1 .strike::after{content:"";position:absolute;left:-.02em;right:-.02em;bottom:-.06em;height:.06em;background:var(--red);
@@ -128,7 +134,10 @@ h1 .strike::after{content:"";position:absolute;left:-.02em;right:-.02em;bottom:-
 .doc .line.flash{animation:flash 1.7s ease both}
 @keyframes flash{0%{background:#F3F4FE}70%{background:#F3F4FE}100%{background:transparent}}
 .pill,.bind-status,.tab{transition:color .2s ease,background-color .2s ease,border-color .2s ease}
-.band{scroll-margin-top:120px;transform:translateY(10px);transition:transform .45s ease}
+/* no reveal transform: a section that sits 10px down until an observer fires is a section
+   whose measured position is wrong for the first jump, native or scripted. The bands are
+   simply there, which is also what a screenshot and a print need. */
+.band{scroll-margin-top:var(--anchor,120px)}
 .band.in{transform:none}
 .verdict{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);color:#fff;
   padding:13px 16px;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase}
@@ -269,6 +278,7 @@ h1 .strike::after{content:"";position:absolute;left:-.02em;right:-.02em;bottom:-
 .own-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 150px;gap:12px;padding:14px 16px 0}
 .own-field{display:flex;flex-direction:column;gap:6px;min-width:0}
 .own-field span{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.own-field .own-req{color:var(--cobalt)}
 .own-field textarea,.own-field input{width:100%;border:1px solid var(--line);border-radius:2px;padding:10px 11px;
   font-family:var(--mono);font-size:12.5px;line-height:1.5;color:var(--ink);background:#fff;resize:vertical}
 .own-field textarea:focus,.own-field input:focus{outline:2px solid var(--cobalt);outline-offset:-1px}
@@ -277,7 +287,6 @@ h1 .strike::after{content:"";position:absolute;left:-.02em;right:-.02em;bottom:-
 .own-result:empty{display:none}
 .own-window{margin:14px 0 0;padding:12px 14px;border-left:3px solid var(--red);background:#fff5f5;
   font-size:14px;line-height:1.55;color:var(--ink)}
-.own-codes{margin:8px 0 0;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
 .own-verdict{border-top:1px solid var(--line);padding:13px 0 0;font-size:14px;line-height:1.55}
 .own-verdict.refused{color:var(--ink)}
 .own-verdict.ok{color:var(--ink)}
@@ -299,7 +308,7 @@ h1 .strike::after{content:"";position:absolute;left:-.02em;right:-.02em;bottom:-
    no third mode: it scrolls, which is all that band needs. */
 .strip{display:none}
 @media (min-width:781px) and (max-width:1000px){
-  .strip{display:flex;flex-wrap:wrap;gap:0;position:sticky;top:64px;z-index:15;
+  .strip{display:flex;flex-wrap:wrap;gap:0;position:sticky;top:var(--nav,64px);z-index:15;
     border-top:1px solid var(--ink);border-bottom:1px solid var(--line);
     background:rgba(255,255,255,.97);backdrop-filter:blur(8px)}
   .strip a{flex:1 0 25%;padding:10px 4px;text-align:center;font-family:var(--mono);font-size:9.5px;
@@ -313,7 +322,7 @@ h1 .strike::after{content:"";position:absolute;left:-.02em;right:-.02em;bottom:-
 .section-tabs{display:none}
 @media (max-width:780px){
   .section-tabs{display:flex;flex-wrap:wrap;gap:0;overflow:visible;
-    border-top:1px solid var(--ink);border-bottom:1px solid var(--line);position:sticky;top:64px;z-index:15;
+    border-top:1px solid var(--ink);border-bottom:1px solid var(--line);position:sticky;top:var(--nav,64px);z-index:15;
     background:rgba(255,255,255,.97);backdrop-filter:blur(8px)}
   .section-tabs .stab{flex:1 0 25%;font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;
     padding:10px 4px;background:none;border:0;border-bottom:2px solid transparent;border-right:1px solid var(--line);

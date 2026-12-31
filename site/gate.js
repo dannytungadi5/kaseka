@@ -30,6 +30,7 @@
     TEMPLATE_FIGURE: "a template prints a figure the rung does not declare",
     UNKNOWN_TEMPLATE: "no whitelisted template has that id",
     COMPUTED_MISMATCH: "the computed sentence does not match the recomputed date",
+    EMPTY_COMPUTED: "a computed sentence prints nothing, so there is no date in it to check",
     WINDOW_CLOSED: "the statement's 60-day window closed before this notice's date",
     UNKNOWN_COMPUTED: "no computation has that id",
     UNKNOWN_KIND: "the sentence is not template, quote or computed",
@@ -174,12 +175,18 @@
       } else if (bodyLow.indexOf(low) >= 0 && bodyRaw.indexOf(t) < 0) {
         // the words are there in some other casing: that is the whole difference
         differs.push("the capital letters");
-      } else if (bodyLow.indexOf(low) >= 0 && bodyRaw.indexOf(t) >= 0 && /[.!?]\s*$/.test(t) && !startsSentence(t, bodyRaw)) {
-        differs.push("the fact that it starts in the middle of the document's sentence");
-      } else if (bare !== t && bodyLow.indexOf(bare.toLowerCase()) >= 0) {
-        differs.push("the punctuation at the end");
-      } else if (bare === t && bodyLow.indexOf(low + ".") >= 0) {
-        differs.push("the full stop at the end");
+      } else {
+        // a fragment can be wrong in two ways at once, and the visitor should hear both at
+        // once: adding the full stop first only to be told about the start is two steps to
+        // one truth
+        if (bodyLow.indexOf(bare.toLowerCase()) >= 0 && !startsSentence(bare, bodyRaw)) {
+          differs.push("the fact that it starts in the middle of the document's sentence");
+        }
+        if (bare !== t && bodyLow.indexOf(bare.toLowerCase()) >= 0) {
+          differs.push("the punctuation at the end");
+        } else if (bare === t && bodyLow.indexOf(low + ".") >= 0) {
+          differs.push("the full stop at the end");
+        }
       }
       if (differs.length) {
         return "Refused. The words are " + nearest.evidence_id + "'s, but not character for character, spacing aside: " +
@@ -318,6 +325,10 @@
         var canonical = computed[s.computed_id];
         if (canonical === undefined) {
           result.codes.push(ref("UNKNOWN_COMPUTED", text, { computed_id: s.computed_id }));
+        } else if (!fold(canonical) || !fold(text)) {
+          // a computed sentence that prints nothing is not a sentence: the date it should
+          // carry is missing, and one hole matching another hole is not a match
+          result.codes.push(ref("EMPTY_COMPUTED", text, { computed_id: s.computed_id, rendered: String(canonical) }));
         } else if (fold(canonical) !== fold(text)) {
           result.codes.push(ref("COMPUTED_MISMATCH", text, { computed_id: s.computed_id, expected: canonical }));
         } else if (s.computed_id === "window_close" && closedBefore(canonical, (payload.dates || {}).letter_date)) {
@@ -459,16 +470,44 @@
     };
   }
 
+  /* Where a value in the letter came from, so a refusal about it names the right source:
+     the engine computed it, a pasted document says it, or the visitor gave it. */
+  function valueSource(want, payload) {
+    var slots = (payload && payload.slots) || {};
+    var specs = (payload && payload.slot_specs) || {};
+    var needle = String(want == null ? "" : want);
+    var names = Object.keys(slots);
+    for (var i = 0; i < names.length; i++) {
+      var slot = slots[names[i]] || {};
+      if (slot.rendered == null || String(slot.rendered).indexOf(needle) < 0) continue;
+      var src = slot.source || {};
+      var label = (specs[names[i]] || {}).label || "the value";
+      if (src.type === "typed") return label + " you gave is ";
+      if (src.type === "evidence") return "the document you pasted says ";
+    }
+    var computed = (payload && payload.computed) || {};
+    var keys = Object.keys(computed);
+    for (var k = 0; k < keys.length; k++) {
+      if (needle && String(computed[keys[k]] || "").indexOf(needle) >= 0) return "the engine computes ";
+    }
+    return null;
+  }
+
   function attack(text, payload) {
     payload = payload || {};
     text = String(text == null ? "" : text).trim();
     var stale = staleAgainstLetter(text, payload);
     if (stale) {
+      // say where the right value came from: the engine computed it, a document says it, or
+      // the visitor gave it. A statement line is the visitor's, and calling it the engine's
+      // was the wrong source named.
+      var from = valueSource(stale.want, payload);
       return {
         admitted: false,
         code: "STALE_DATE",
         message: "Refused. This is the letter's own sentence (" + stale.id + "), but it reads " + stale.got +
-          " where the engine computes " + stale.want + ". A date in a letter is computed from the case, not typed, so this one cannot enter it.",
+          " where " + (from ? from + stale.want : "the case gives " + stale.want) +
+          ". Every date in a letter comes from the case or from a document, so a sentence with a changed date cannot enter it.",
         text: text
       };
     }

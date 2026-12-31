@@ -192,14 +192,87 @@ async function layer1b(browser) {
       sentences: document.querySelectorAll('.own-list li').length,
       missing: (document.querySelector('.own-missing') || {}).textContent || '',
       admitted: [...document.querySelectorAll('.own-list .tag')].filter((t) => t.textContent === 'ok').length,
-      codes: (document.querySelector('.own-codes') || {}).textContent || ''
+      codes: document.querySelector('.own-codes') ? document.querySelector('.own-codes').textContent : '',
+      missingBeforeList: !!(document.querySelector('.own-missing') && document.querySelector('.own-list') &&
+        (document.querySelector('.own-missing').compareDocumentPosition(document.querySelector('.own-list')) & Node.DOCUMENT_POSITION_FOLLOWING)),
+      bareRows: [...document.querySelectorAll('.own-list li')].filter((li) => {
+        if (!li.querySelector('.tag.refused')) return false;
+        const bare = li.textContent.replace(/\u2039[a-z_0-9]+\u203a/g, '').replace(/[^A-Za-z]/g, '');
+        return bare.length < 12;
+      }).length
     }));
     ok(/^Refused: .*\.$/.test(out.verdict), 'the verdict is a sentence that ends with a full stop, got: ' + out.verdict);
     ok(out.verdict.indexOf('MISSING_SLOT') === -1, 'the verdict line carries no code, got: ' + out.verdict);
-    ok(out.codes.indexOf('MISSING_SLOT') !== -1, 'the codes sit under the sentence, got: ' + out.codes);
-    ok(out.sentences >= 20, 'every sentence is listed, got ' + out.sentences);
+    ok(out.codes === '', 'the debug codes line is gone, got: ' + out.codes);
+    ok(out.sentences >= 12, 'every sentence that carries content is listed, got ' + out.sentences);
+    ok(out.sentences < 21, 'the rows that were only a slot are collapsed, got ' + out.sentences);
+    ok(out.bareRows === 0, 'no row is left printing nothing but a slot, got ' + out.bareRows);
     ok(out.admitted >= 8, 'the sentences the pastes do support are admitted, got ' + out.admitted);
     ok(out.missing.indexOf('your name') !== -1, 'the missing slots are named, got: ' + out.missing.slice(0, 60));
+    ok(out.missingBeforeList, 'the missing slots are named directly under the verdict, above the rows');
+  });
+
+  await check(1, 'the own-case box will not run without the statement date', async () => {
+    await page.evaluate(() => {
+      document.getElementById('own-message').value = 'We have reviewed your request and cannot offer a refund.';
+      document.getElementById('own-line').value = '09/02 NORTHGATE HOME SUPPLY #0088 BOISE ID KITCHEN MIXER 142.00';
+      document.getElementById('own-date').value = '';
+      document.getElementById('own-run').click();
+    });
+    await new Promise((r) => setTimeout(r, 300));
+    const out = await page.evaluate(() => ({
+      text: document.getElementById('own-result').textContent.replace(/\s+/g, ' '),
+      rows: document.querySelectorAll('.own-list li').length,
+      holes: /closes on \.|closes on ,|on \./.test(document.getElementById('own-result').textContent)
+    }));
+    ok(/Not run/.test(out.text) && /statement's date/.test(out.text), 'it says the date is needed, got: ' + out.text.slice(0, 90));
+    eq(out.rows, 0, 'no sentence is listed, so no sentence can pass');
+    ok(!out.holes, 'no sentence prints a hole');
+  });
+
+  await check(1, 'the merchant descriptor is a name, not a statement line in capitals', async () => {
+    await page.evaluate(() => {
+      document.getElementById('own-message').value = 'We have reviewed your request and cannot offer a refund because the item was delivered as described.';
+      document.getElementById('own-line').value = '12/31 HOMEGOODS 88.40';
+      document.getElementById('own-date').value = '2026-12-31';
+      document.getElementById('own-run').click();
+    });
+    await new Promise((r) => setTimeout(r, 300));
+    const text = await page.evaluate(() => document.getElementById('own-result').textContent.replace(/\s+/g, ' '));
+    ok(/Homegoods's reply/.test(text), 'the merchant is title-cased in the letter, got: ' + text.slice(0, 160));
+    ok(!/HOMEGOODS/.test(text), 'nothing shouts in the letter');
+  });
+
+  await check(1, 'a line with nothing merchant-shaped leaves the merchant slot empty', async () => {
+    await page.evaluate(() => {
+      document.getElementById('own-message').value = 'We have reviewed your request and cannot offer a refund because the item was delivered as described.';
+      document.getElementById('own-line').value = 'gibberish';
+      document.getElementById('own-date').value = '2026-12-31';
+      document.getElementById('own-run').click();
+    });
+    await new Promise((r) => setTimeout(r, 300));
+    const out = await page.evaluate(() => {
+      const row = [...document.querySelectorAll('.own-list li')].find((li) => /reply, quoted exactly/.test(li.textContent));
+      return { row: row ? row.textContent.replace(/\s+/g, ' ') : '', tag: row ? row.querySelector('.tag').textContent : '' };
+    });
+    ok(out.row.indexOf('\u2039merchant_name\u203a') !== -1, 'the merchant slot is empty rather than guessed, got: ' + out.row.slice(0, 90));
+    ok(out.tag === 'refused', 'and the gate refuses it');
+  });
+
+  await check(1, 'a statement dated after the notice is refused for the date order', async () => {
+    await page.evaluate(() => {
+      document.getElementById('own-message').value = 'We have reviewed your request and cannot offer a refund because the item was delivered as described.';
+      document.getElementById('own-line').value = '09/02 NORTHGATE HOME SUPPLY #0088 BOISE ID KITCHEN MIXER 142.00';
+      document.getElementById('own-date').value = '2027-06-01';
+      document.getElementById('own-run').click();
+    });
+    await new Promise((r) => setTimeout(r, 300));
+    const out = await page.evaluate(() => ({
+      verdict: (document.querySelector('.own-verdict') || {}).textContent || '',
+      text: document.getElementById('own-result').textContent.replace(/\s+/g, ' ')
+    }));
+    ok(/cites a document dated after/.test(out.verdict), 'the verdict names the date order, got: ' + out.verdict);
+    ok(/1 June 2027/.test(out.text), 'the statement date it prints is the one that was given');
   });
 
   await check(1, 'a statement whose window has closed is refused at the top of the result', async () => {
@@ -227,7 +300,6 @@ async function layer1b(browser) {
     ok(out.bannerBeforeList, 'the window banner sits above the sentence list');
     ok(/1 November 2026/.test(out.banner) && /notice's date/.test(out.banner), 'the banner names the window date and the notice date, got: ' + out.banner.slice(0, 110));
     ok(out.windowRefused, 'the closing-date sentence is refused, got: ' + out.windowRow.slice(0, 70));
-    ok(out.codes.indexOf('WINDOW_CLOSED') !== -1, 'the code is WINDOW_CLOSED, got: ' + out.codes);
     ok(out.verdict.indexOf('window had already closed') !== -1, 'the verdict says why, got: ' + out.verdict);
   });
 
@@ -251,7 +323,7 @@ async function layer1b(browser) {
     ok(out.banner === '', 'no window banner when the statement is inside the window, got: ' + out.banner.slice(0, 70));
     ok(out.windowOk, 'the closing-date sentence is admitted, got: ' + out.windowRow.slice(0, 70));
     ok(/31 January 2027/.test(out.windowRow), 'the admitted sentence prints the computed date, got: ' + out.windowRow.slice(0, 70));
-    ok(out.codes.indexOf('WINDOW_CLOSED') === -1, 'WINDOW_CLOSED is not raised, got: ' + out.codes);
+    ok(!/already closed/.test(out.verdict || ''), 'the verdict does not claim a closed window, got: ' + out.verdict);
   });
 
   await check(1, 'the own-case box leaves no script error', () => eq(page.__errors, [], 'page errors'));
@@ -301,7 +373,12 @@ async function layer2(browser) {
     const verdict = await page.evaluate(() => window.KasekaGate.attack('cannot offer a refund', window.KASEKA.gate));
     eq(verdict.admitted, false, 'admitted');
     ok(!/No evidence item contains these words/.test(verdict.message), 'the reason does not deny words that are there');
-    ok(/whole sentence/.test(verdict.message), 'the reason names the real fault');
+    ok(/starts in the middle of the document's sentence/.test(verdict.message), 'the reason names where it starts');
+    // a fragment that ends at the document's sentence end but has no full stop is wrong
+    // twice, and one message has to carry both
+    const both = await page.evaluate(() => window.KasekaGate.attack('cannot offer a refund because the item was delivered as described', window.KASEKA.gate));
+    ok(/starts in the middle of the document's sentence/.test(both.message), 'the second fragment names where it starts, got: ' + both.message);
+    ok(/full stop/.test(both.message), 'the same message names the missing full stop, got: ' + both.message);
   });
 
   await check(2, 'the clock starts unfiled and reaches 4 of 4', async () => {

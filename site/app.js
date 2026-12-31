@@ -866,43 +866,59 @@
     // the bar is two rows on a phone and one on a tablet, so measure it rather than
     // carrying a constant: a fixed offset clipped the panel under the bar
     function tabOffset() {
-      var bar = document.getElementById("section-tabs");
       var nav = document.querySelector(".nav");
       var navH = nav ? Math.max(0, nav.getBoundingClientRect().height) : 0;
+      // every sticky bar the page is showing, not just the tab bar: between 781 and 1000
+      // the wayfinding is the plain-anchor strip, and it covers the top of the page too
+      var bars = [document.getElementById("section-tabs"), document.querySelector(".strip")];
       var barH = 0;
-      if (bar) {
+      bars.forEach(function (bar) {
+        if (!bar) return;
         var cs = getComputedStyle(bar);
-        if (cs.display !== "none" && (cs.position === "sticky" || cs.position === "fixed")) {
-          barH = bar.getBoundingClientRect().height;
-        }
-      }
+        if (cs.display === "none") return;
+        if (cs.position !== "sticky" && cs.position !== "fixed") return;
+        barH += bar.getBoundingClientRect().height;
+      });
       return Math.round(navH + barH);
     }
 
-    // one offset for every anchor on the page, published so native jumps use it too
+    // one offset for every anchor on the page, published so native jumps use it too, and
+    // the nav's own height published separately so the sticky strip and the tab bar sit
+    // under it exactly instead of under a number typed once
     function publishOffset() {
       var value = tabOffset();
+      var nav = document.querySelector(".nav");
+      var navH = nav ? Math.round(nav.getBoundingClientRect().height) : 0;
       document.documentElement.style.setProperty("--anchor", value + "px");
+      if (navH) document.documentElement.style.setProperty("--nav", navH + "px");
       return value;
     }
     publishOffset();
     window.addEventListener("resize", publishOffset);
+    // a reload straight onto an anchor is the browser's own jump, taken before the nav has
+    // its final height, so it lands a little under the chrome: redo it once, measured
+    function rejumpOnLoad() {
+      publishOffset();
+      var hash = window.location.hash;
+      if (!hash || hash.length < 2) return;
+      var target = document.getElementById(hash.slice(1));
+      if (target) jumpTo(target);
+    }
+    window.addEventListener("load", rejumpOnLoad);
+    // the nav is a font's height away from being right until the fonts have loaded, and a
+    // jump on reload uses this offset before any of that has settled
+    if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
+      document.fonts.ready.then(publishOffset);
+    }
+    if (window.requestAnimationFrame) window.requestAnimationFrame(publishOffset);
 
-    // the only place that scrolls: an element lands just under the sticky chrome
+    // the only place that scrolls: an element lands just under the sticky chrome, at the
+    // same offset for every anchor and every tab. The gate used to land on its input field
+    // instead of its heading, which put the panel top and the section heading off the screen.
     function jumpTo(element) {
       if (!element) return;
       var offset = tabOffset();
-      var target = element;
-      // the gate is the one anchor whose point is the field: if the heading and the field
-      // cannot share a screen, land on the field rather than on a heading nobody can type into
-      var field = document.getElementById("attack-input");
-      if (field && element.contains(field)) {
-        var room = window.innerHeight - offset - 20;
-        var need = field.getBoundingClientRect().bottom - element.getBoundingClientRect().top;
-        if (need > room) target = field;
-      }
-      var top = target.getBoundingClientRect().top + window.scrollY - offset;
-      if (target === field) top = field.getBoundingClientRect().top + window.scrollY - Math.max(offset, (window.innerHeight - field.getBoundingClientRect().height) / 2);
+      var top = element.getBoundingClientRect().top + window.scrollY - offset;
       window.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" });
     }
 
@@ -988,7 +1004,13 @@
       if (!silent && built[index].hash && window.history && history.replaceState) {
         history.replaceState(null, "", built[index].hash);
       }
-      if (scroll) jumpTo(built[index].panel);
+      if (scroll) {
+        // switch, then measure, then scroll: the panel that just became active changes the
+        // height of the page, and a coordinate taken before that lands inside the panel
+        var panel = built[index].panel;
+        void panel.offsetHeight;
+        requestAnimationFrame(function () { jumpTo(panel); });
+      }
     }
 
     host.addEventListener("keydown", function (event) {
@@ -1025,10 +1047,12 @@
     else if (mq.addListener) mq.addListener(apply);
   })();
 
-  /* the landing's own footer: the folder link comes from the case data */
+  /* the landing's own footer: the folder is named, and not offered as a link. The Box
+     connector cannot create a shared link, so a visitor cannot open the folder, and a
+     link that refuses them would be the page claiming access it does not have. */
   (function () {
-    var link = $("land-box");
-    if (link && D.box_folder && D.box_folder.url) link.href = D.box_folder.url;
+    var label = $("land-box");
+    if (label && D.box_folder && D.box_folder.case_id) label.textContent = "Box folder, not shared";
   })();
 
   /* ---------- the proof, on the first screen of the Start panel ----------
@@ -1076,6 +1100,14 @@
     host.appendChild(card);
   })();
 
+  // A row that is only a slot, or a salutation wrapped around one, says nothing the missing
+  // list does not already say, so it is collapsed into that list rather than repeated six
+  // times under six different slot names.
+  function isSlotRow(text) {
+    var bare = String(text || "").replace(/\u2039[a-z_0-9]+\u203a/g, "").replace(/\s+/g, " ").trim();
+    return bare.replace(/[^A-Za-z]/g, "").length < 12;
+  }
+
   function longDay(iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
     if (!m) return String(iso || "");
@@ -1090,15 +1122,27 @@
   (function () {
     var run = $("own-run");
     var out = $("own-result");
-    if (!run || !out || !window.KasekaIntake) return;
+    if (!run || !out) return;
     run.addEventListener("click", function () {
       var statementLine = ($("own-line") || {}).value || "";
       var message = ($("own-message") || {}).value || "";
       var date = ($("own-date") || {}).value || "";
       out.textContent = "";
-      if (!statementLine.trim() || !message.trim()) {
-        var need = el("p", "own-missing", "Both pastes are needed: the merchant's refusal and the statement line. Without them there is nothing to gate.");
-        out.appendChild(need);
+      // a checker that did not load must say so: a button that does nothing and says
+      // nothing is the worst of the three possible outcomes
+      if (!window.KasekaIntake || typeof window.KasekaIntake.build !== "function") {
+        out.appendChild(el("p", "own-missing",
+          "The own-case checker did not load in this browser, so nothing was run and nothing was checked. Nothing was sent anywhere either, and the rest of the page does not depend on it."));
+        return;
+      }
+      var need = [];
+      if (!message.trim()) need.push("the merchant's refusal");
+      if (!statementLine.trim()) need.push("the statement line");
+      if (!date) need.push("the statement's date");
+      if (need.length) {
+        var named = need.length === 1 ? need[0] : need.slice(0, -1).join(", ") + " and " + need[need.length - 1];
+        out.appendChild(el("p", "own-missing",
+          "Not run: " + named + (need.length === 1 ? " is" : " are") + " still needed. The date is one of the three because the 60-day window and the acknowledgment deadline are computed from it, and a sentence that prints no date is not a sentence."));
         return;
       }
       var built = window.KasekaIntake.build({
@@ -1132,6 +1176,8 @@
         why.push(built.missing.length + (built.missing.length === 1 ? " slot has" : " slots have") + " nothing behind " +
           (built.missing.length === 1 ? "it" : "them"));
       }
+      if (codes.indexOf("EMPTY_COMPUTED") !== -1) why.push("a date it prints has nothing to compute it from");
+      if (codes.indexOf("DATE_ORDER") !== -1) why.push("it cites a document dated after the notice itself");
       if (windowCode) why.push("the statement's window had already closed");
       var head = el("div", "own-verdict " + (verdict.accepted ? "ok" : "refused"),
         verdict.accepted
@@ -1139,12 +1185,19 @@
           : "Refused: the notice does not build. " +
             (why.length ? why.join(", and ") + "." : "a sentence in it traces to nothing."));
       out.appendChild(head);
-      if (codes.length) {
-        out.appendChild(el("p", "own-codes", "codes: " + codes.join(", ")));
+
+      // what is missing, directly under the verdict: it is the answer to the question the
+      // visitor asked, and it names the same slots the rows below would repeat
+      if (built.missing.length) {
+        var names = built.missing.map(function (m) { return m.label; });
+        out.appendChild(el("p", "own-missing",
+          "What your pastes do not carry, and what the notice would need: " + names.join(", ") + ". " +
+          "Each of those is a slot the letter prints, and a slot with nothing behind it is why the letter does not build."));
       }
 
       var list = el("ul", "own-list");
       verdict.sentences.slice(0, 24).forEach(function (sentence) {
+        if (sentence.status === "refused" && isSlotRow(sentence.text)) return;
         var li = el("li");
         var tag = el("span", "tag " + (sentence.status === "refused" ? "refused" : "ok"),
           sentence.status === "refused" ? "refused" : "ok");
@@ -1154,13 +1207,6 @@
         list.appendChild(li);
       });
       out.appendChild(list);
-
-      if (built.missing.length) {
-        var names = built.missing.map(function (m) { return m.label; });
-        out.appendChild(el("p", "own-missing",
-          "What your pastes do not carry, and what the notice would need: " + names.join(", ") + ". " +
-          "Each of those is a slot the letter prints, and a slot with nothing behind it is why the letter does not build."));
-      }
       out.appendChild(el("p", "own-foot",
         "Built from your two pastes in this browser. Nothing was sent, uploaded or filed, and no letter was written for you."));
     });
@@ -1263,12 +1309,10 @@
       $("folder-note").textContent =
         "No Box listing was read for this build, so this list is the local folder and claims nothing about Box.";
     }
-    if (D.box_folder && D.box_folder.url) {
-      var open = $("box-folder-link");
-      open.href = D.box_folder.url;
-      open.textContent = "Open this folder in Box";
-      open.hidden = false;
-      $("box-folder-caption").textContent = "Filed by the agent through the connector. These are the documents in the folder the listing above was read from.";
+    if (D.box_folder && D.box_folder.listed_at) {
+      // the folder is not shared, so this says what the page actually shows: a listing the
+      // build read through the connector, and a folder that opens for its owner only
+      $("box-folder-caption").textContent = "Filed by the agent through the connector, and read back as the listing above. The folder is not shared: this page shows what is in it, and opening it is the owner's, in Box.";
       $("box-folder-caption").hidden = false;
     }
 

@@ -65,6 +65,19 @@ def refusal(code, detail=""):
     }
 
 
+def _title_case(name):
+    """A statement line is printed in capitals; a name in a letter is not shouted."""
+    words = []
+    for word in str(name or "").split():
+        if re.search(r"[0-9&']", word):
+            words.append(word)                 # 7-ELEVEN, AT&T: as printed
+        elif len(word) <= 2:
+            words.append(word.upper())         # an initialism, not a name
+        else:
+            words.append(word[:1].upper() + word[1:].lower())
+    return " ".join(words)
+
+
 def parse_statement_line(line):
     """Pull the amount and the leading MM/DD off a pasted statement line."""
     line = norm(line)
@@ -90,7 +103,15 @@ def parse_statement_line(line):
     rest = re.sub(r"#\S+", "", rest)
     rest = re.sub(r"\b[A-Z]{2}\b", "", rest)
     tokens = [t for t in rest.split() if t]
-    out["descriptor"] = " ".join(tokens[:4]).strip()
+    # nothing merchant-shaped in the line means no merchant: a guess in a statement slot is
+    # worse than an empty one, because the gate would print it as though the line said it.
+    # A statement line carries a transaction date, an amount and a store marker; a paste
+    # with fewer than two of the three is not a statement line.
+    signals = (1 if out["mmdd"] else 0) + (1 if out["amount"] else 0) + (1 if store else 0)
+    named = [t for t in tokens if re.search(r"[A-Za-z]{2,}", t)]
+    letters = re.sub(r"[^A-Za-z]", "", " ".join(named))
+    if signals >= 2 and len(letters) >= 4:
+        out["descriptor"] = _title_case(" ".join(named[:4]))
     return out
 
 

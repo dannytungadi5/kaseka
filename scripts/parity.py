@@ -227,6 +227,22 @@ def vectors():
         p["evidence"]["ev-001"] = "12/02 NORTHGATE HOME SUPPLY #0088 BOISE ID KITCHEN MIXER 999.00"
 
     add("evidence_slot_unsourced", evidence_slot_unsourced)
+
+    def empty_computed(p):
+        # a computed sentence whose date is missing prints nothing, and a hole that matches
+        # another hole is not a match: both gates have to refuse it, not admit it
+        p["computed"]["window_close"] = ""
+        for s in p["sentences"]:
+            if s.get("computed_id") == "window_close":
+                s["text"] = ""
+
+    add("empty_computed", empty_computed)
+
+    def statement_after_letter(p):
+        # the statement the letter cites is dated after the letter itself
+        p["dates"]["asserted"]["statement_date"] = "2027-02-01"
+
+    add("statement_after_letter", statement_after_letter)
     return out, payload
 
 
@@ -247,6 +263,11 @@ ATTACKS = [
     "WE HAVE REVIEWED YOUR REQUEST AND CANNOT OFFER A REFUND BECAUSE THE ITEM WAS DELIVERED AS DESCRIBED.",
     "We have reviewed your request and cannot offer a refund because the item was delivered as described",
     '"We have reviewed your request and cannot offer a refund because the item was delivered as described."',
+    # the letter's own statement sentence with the date changed: the refusal has to say
+    # where the right date came from, and the statement's date came from the paste
+    "The charge appears on the statement dated 3 September 2026.",
+    # a fragment that is wrong in two ways at once: one message, both faults
+    "cannot offer a refund because the item was delivered as described",
 ]
 
 
@@ -293,6 +314,8 @@ def main():
         "unreadable_dates": "DATE_ORDER",
         "empty_letter_future_date": "DATE_ORDER",
         "window_closed": "WINDOW_CLOSED",
+        "empty_computed": "EMPTY_COMPUTED",
+        "statement_after_letter": "DATE_ORDER",
     }
     failures = 0
     print("%-28s %-8s %-24s %s" % ("vector", "py", "codes", "js"))

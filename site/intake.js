@@ -12,7 +12,11 @@
 (function (root) {
   var K = {};
 
-  var MONEY = /(?<![\d.])(\d{1,3}(?:,\d{3})*\.\d{2}|\d+\.\d{2})(?![\d])/g;
+  // no lookbehind anywhere in this file: older Safari either rejects the syntax outright or
+  // silently never matches, and a file that does not parse leaves window.KasekaIntake
+  // undefined, which turns the box into a button that does nothing and says nothing. The
+  // digit before a match is checked by hand instead.
+  var MONEY = /(\d{1,3}(?:,\d{3})*\.\d{2}|\d+\.\d{2})(?![\d])/g;
   var MMDD = /^(\d{2})\/(\d{2})\b/;
   var MONTHS = ["January", "February", "March", "April", "May", "June", "July",
     "August", "September", "October", "November", "December"];
@@ -45,14 +49,50 @@
     return d.getUTCDate() + " " + MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear();
   }
 
+  // a figure only counts when no digit or decimal point sits in front of it: the same test
+  // the lookbehind used to make, written without it
+  function moneyIn(text) {
+    var body = String(text == null ? "" : text);
+    var out = [], m;
+    MONEY.lastIndex = 0;
+    while ((m = MONEY.exec(body))) {
+      var before = body.charAt(m.index - 1);
+      if (/\d/.test(before) || before === ".") continue;
+      out.push(m[0]);
+    }
+    return out;
+  }
+
+  function stripMoney(text) {
+    var body = String(text == null ? "" : text);
+    var out = "", last = 0, m;
+    MONEY.lastIndex = 0;
+    while ((m = MONEY.exec(body))) {
+      var before = body.charAt(m.index - 1);
+      if (/\d/.test(before) || before === ".") continue;
+      out += body.slice(last, m.index);
+      last = m.index + m[0].length;
+    }
+    return out + body.slice(last);
+  }
+
+  // a statement line is printed in capitals; a name in a letter is not shouted
+  function titleCase(name) {
+    return String(name || "").split(/\s+/).filter(Boolean).map(function (word) {
+      if (/[0-9&']/.test(word)) return word;              // 7-ELEVEN, AT&T: as printed
+      if (word.length <= 2) return word.toUpperCase();    // an initialism, not a name
+      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+    }).join(" ");
+  }
+
   K.parseStatementLine = function (line) {
     var text = norm(line);
     var out = { line: text, amount: null, mmdd: null, descriptor: null };
     var match = MMDD.exec(text);
     if (match) out.mmdd = (match[1].length === 1 ? "0" + match[1] : match[1]) + "/" +
       (match[2].length === 1 ? "0" + match[2] : match[2]);
-    var amounts = text.match(MONEY);
-    if (amounts && amounts.length) out.amount = amounts[amounts.length - 1];
+    var amounts = moneyIn(text);
+    if (amounts.length) out.amount = amounts[amounts.length - 1];
     var rest = out.mmdd ? text.slice(out.mmdd.length).trim() : text;
     // a statement line reads MERCHANT [CITY] STORE# ... : the merchant is what sits before
     // the store marker, and the token right after it is the city, not part of the name
@@ -62,10 +102,51 @@
       // words that follow it are not part of the merchant
       rest = rest.slice(0, store.index);
     }
-    rest = rest.replace(MONEY, "").replace(/#\S+/g, "").replace(/\b[A-Z]{2}\b/g, "");
+    rest = stripMoney(rest).replace(/#\S+/g, "").replace(/\b[A-Z]{2}\b/g, "");
     var tokens = rest.split(/\s+/).filter(function (t) { return t; });
-    out.descriptor = tokens.slice(0, 4).join(" ").trim();
+    // nothing merchant-shaped in the line means no merchant: a guess in a statement slot is
+    // worse than an empty one, because the gate would print it as though the line said it.
+    // A statement line carries a transaction date, an amount and a store marker; a paste
+    // with fewer than two of the three is not a statement line, and a name taken off it
+    // would be a guess printed in a statement slot.
+    var signals = (out.mmdd ? 1 : 0) + (out.amount ? 1 : 0) + (store ? 1 : 0);
+    var named = tokens.filter(function (t) { return /[A-Za-z]{2,}/.test(t); });
+    var letters = named.join(" ").replace(/[^A-Za-z]/g, "");
+    if (signals >= 2 && letters.length >= 4) out.descriptor = titleCase(named.slice(0, 4).join(" "));
     return out;
+  };
+
+  function isoOf(year, month, day) {
+    if (!year || !month || !day || month > 12 || day > 31) return null;
+    return year + "-" + (month < 10 ? "0" : "") + month + "-" + (day < 10 ? "0" : "") + day;
+  }
+
+  function monthNumber(word) {
+    var w = String(word || "").toLowerCase().replace(/\.$/, "");
+    for (var i = 0; i < MONTHS.length; i++) {
+      if (MONTHS[i].toLowerCase().indexOf(w) === 0) return i + 1;
+    }
+    return 0;
+  }
+
+  // The reply's own date, read only when the refusal dates itself: "dated 3 March 2026",
+  // "signed for on 3 March 2026", "3/3/2026". A date that the sentence does not attach to
+  // the reply is left alone rather than guessed at, and the slot stays empty.
+  var CUE = /\b(dated|date of|signed(?:\s+for)?(?:\s+on)?|replied(?:\s+on)?|reply\s+dated|letter\s+dated|response\s+dated)\b/i;
+  K.replyDate = function (message) {
+    var text = norm(message);
+    var cue = CUE.exec(text);
+    if (!cue) return null;
+    var tail = text.slice(cue.index + cue[0].length, cue.index + cue[0].length + 40);
+    var m = /(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})/.exec(tail);
+    if (m) return isoOf(+m[3], monthNumber(m[2]), +m[1]);
+    m = /([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})/.exec(tail);
+    if (m) return isoOf(+m[3], monthNumber(m[1]), +m[2]);
+    m = /(\d{4})-(\d{2})-(\d{2})/.exec(tail);
+    if (m) return isoOf(+m[1], +m[2], +m[3]);
+    m = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(tail);
+    if (m) return isoOf(+m[3], +m[1], +m[2]);
+    return null;
   };
 
   // statement_date, notice date, and the three deadlines the notice letter prints
@@ -113,6 +194,8 @@
     var statementDate = input && input.statementDate ? input.statementDate : null;
     var noticeDate = (input && input.noticeDate) || isoDate(new Date());
     var deadlines = K.deadlines(statementDate, noticeDate, input && input.cycleDays);
+    // the reply's date comes out of the reply itself when the reply dates itself
+    var replyDate = (input && input.merchantDate) || K.replyDate(message) || null;
 
     var evidence = {};
     var slots = {};
@@ -141,6 +224,9 @@
     if (message) {
       evidence["ev-001"] = message;
       slots.merchant_refusal = { rendered: message, source: { type: "evidence", evidence_id: "ev-001" } };
+    }
+    if (replyDate) {
+      slots.merchant_message_date = { rendered: longDate(replyDate), source: { type: "typed", field: "merchant_message_date" } };
     }
 
     var computed = {};
@@ -176,7 +262,15 @@
       computed: computed,
       declared_numbers: own.declared_numbers || [],
       slot_specs: own.slot_specs || {},
-      dates: { letter_date: noticeDate, asserted: { merchant_reply: input && input.merchantDate ? input.merchantDate : noticeDate } }
+      dates: (function () {
+        // every date the letter prints is declared here so the gate can order them: the
+        // statement's date and the reply's date are in the letter, so they are asserted
+        var asserted = {};
+        if (statementDate) asserted.statement_date = statementDate;
+        if (replyDate) asserted.merchant_message_date = replyDate;
+        asserted.notice_sent = noticeDate;
+        return { letter_date: noticeDate, asserted: asserted };
+      })()
     };
 
     var verdict = gate.check(payload);
