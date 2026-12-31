@@ -6,7 +6,7 @@
 <title>Kaseka: a refund-dispute agent that keeps its own case file</title>
 <meta name="description" content="Kaseka turns a refused refund into a case file with a clock. Every letter is locked to evidence, every step is its own document, and the escalation ladder runs on dates cited from 12 CFR 1026.13.">
 <meta property="og:title" content="Kaseka: a refund-dispute agent that keeps its own case file">
-<meta property="og:description" content="Paste a refusal. Get a case file, a dated ladder, and letters whose every sentence is procedure, a whole sentence of a document you supplied, or a date the engine recomputes.">
+<meta property="og:description" content="A refund-dispute agent that keeps its own case file. The page runs its checker over a worked sample: every sentence is procedure, a whole sentence of a supplied document, or a recomputed date, and a letter that cannot be traced does not build.">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="styles.css">
 <link rel="icon" href="favicon.svg">
@@ -38,16 +38,23 @@
 
 <main class="shell">
 
+  <div class="section-tabs" id="section-tabs" role="tablist" aria-label="Sections"></div>
+
   <section class="hero" id="hero">
     <div class="hero-copy">
-      <p class="eyebrow"><i aria-hidden="true"></i>For US cardholders whose bank refused the billing-error dispute</p>
-      <h1>The bank refused the refund.<br>Kaseka refuses to <span class="strike">make it up.</span></h1>
+      <p class="eyebrow"><i aria-hidden="true"></i>For US cardholders whose merchant refused the refund</p>
+      <h1>The merchant refused the refund.<br>Kaseka refuses to <span class="strike">make it up.</span></h1>
+
+      <div class="hero-actions">
+        <a class="cta cta-lg" href="#gate">Try the gate on the sample case <span class="arw" aria-hidden="true">&#8594;</span></a>
+        <a class="ghost" href="#rail">See the ladder first</a>
+      </div>
 
       <div class="boxes">
         <div class="box">
           <span class="box-n">01</span>
           <p class="box-lead">The guarantee</p>
-          <p>Paste the bank's refusal, and <b>Kaseka</b> gives you a dated letter it will not write from guesswork. <b>No model writes a sentence.</b> Every sentence in a letter is one of three things: <b>procedure the rung declares</b>, a <b>whole sentence of a document you supplied</b>, or a <b>date the engine recomputes</b> from the case. Every figure traces to one of those three, or to a value you typed in yourself, which the letter labels as your own. When a figure traces to nothing, <b>the letter does not build</b>.</p>
+          <p>In the product, <b>Kaseka</b> takes the merchant's refusal and writes the billing-error notice to your bank under <b>12 CFR 1026.13</b>, which starts a clock the bank has to answer, and it will not write a sentence from guesswork. <b>This page runs it on the worked sample below</b>: nothing here takes a case of your own. <b>No model writes a sentence.</b> Every sentence is <b>procedure the rung declares</b>, a <b>whole sentence of a document you supplied</b>, or a <b>date the engine recomputes</b>. Every figure traces to one of those three, or to a value you typed in yourself, and a typed value is never presented as if a document said it. When a figure traces to nothing, <b>the letter does not build</b>.</p>
         </div>
         <div class="box">
           <span class="box-n">02</span>
@@ -61,13 +68,8 @@
         </div>
       </div>
 
-      <div class="hero-actions">
-        <a class="cta cta-lg" href="#gate">Try the gate on the sample case <span class="arw" aria-hidden="true">&#8594;</span></a>
-        <a class="ghost" href="#rail">See the ladder first</a>
-      </div>
-
       <div class="aside-pair">
-        <p class="aside"><span class="aside-k">Before this</span>Try the bank's own dispute button first. It is free, it starts the same clock, and it settles most disputes. Kaseka is for after that button has failed: a refusal in writing, a date you have to hit, and a record that has to hold if the bank loses the paperwork.</p>
+        <p class="aside"><span class="aside-k">Before this</span>Ask the merchant first, and get the refusal in writing: that is the document the notice quotes. Kaseka starts where that answer ends, when the bank's clock is what decides what you can still ask for and the record has to hold if the bank loses the paperwork.</p>
         <p class="aside"><span class="aside-k">Nearest thing</span>The nearest thing to this is a dispute-letter generator, or a general model drafting with citations. Both can put a sentence in a letter that reads like a fact you never supplied, and neither will refuse to file. The refusal is the part that is new.</p>
       </div>
 
@@ -89,6 +91,7 @@
         <div class="doc-foot">
           <span id="letter-codes">refused</span>
           <button class="more" id="letter-more" type="button" hidden>read the whole letter</button>
+          <span class="letter-filed" id="letter-filed" hidden></span>
         </div>
         <div class="verdict">
           <span><i class="dot" aria-hidden="true"></i>Gate verdict: <span id="letter-state">refused</span></span>
@@ -112,7 +115,7 @@
       <div class="folder">
         <div class="folder-head"><span class="p">Kaseka / <span id="fc-case">case</span></span><span>Box folder</span></div>
         <ul id="fc-list"></ul>
-        <div class="folder-foot"><span id="fc-count">documents, in order</span><span class="filed">filed</span></div>
+        <div class="folder-foot"><span id="fc-count">documents, in order</span><span class="filed">in the folder</span></div>
         <p class="folder-time">Sizes are Box's, from the listing this build read. The times are when that listing was read, not when Box says each file was uploaded.</p>
       </div>
 
@@ -163,7 +166,7 @@
       <div class="step">
         <span class="step-n">03</span>
         <h3>It passes, or it is refused</h3>
-        <p>A refusal names <b>the slot that is missing</b>, never a guess at what you meant.</p>
+        <p>A refusal says what actually failed: <b>the slot that is missing</b>, or <b>the closest document and how much of the sentence it really contains</b>. Never a guess at what you meant.</p>
       </div>
     </div>
 
@@ -189,7 +192,7 @@
       <h2>One unsourced figure, and the letter does not build.</h2>
       <span>Refused, then bound, then filed</span>
     </div>
-    <p class="band-sub">This is the letter in the panel above, gated twice: once before the statement line arrived, once after. Every sentence is template text, an exact slice of evidence, or a date the engine computed. Nothing else gets in.</p>
+    <p class="band-sub">The letter panel sits here, gated twice: once before the statement line arrived, once after. Every sentence is template text, an exact slice of evidence, or a date the engine computed. Nothing else gets in.</p>
 
     <div class="refusal-grid">
       <div class="evidence-rail" id="evidence-rail"></div>
@@ -205,6 +208,7 @@
             <button class="btn btn-ink" id="bind-run" type="button">Bind it and file the rung</button>
             <div class="bind-status" id="bind-status">waiting for the statement line</div>
           </div>
+          <p class="bind-note">This box binds the worked sample's own statement line. A second case would bind its own, and nothing here is hardcoded to this one beyond the sample it names.</p>
           <p class="bind-source" id="bind-source" hidden></p>
           <p class="bind-filed" id="bind-filed" hidden></p>
         </div>

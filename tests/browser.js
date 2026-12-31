@@ -127,6 +127,9 @@ async function layer1(browser) {
     eq(await page.$$eval('#evidence-rail .ev-card', (ns) => ns.length), 2, 'merchant and statement cards in the rail');
     ok(await page.$eval('#evidence-rail .needs.ok', () => true).catch(() => false), 'the accepted summary is in the rail');
     ok(await page.$eval('#letter-body .line.flash', () => true).catch(() => false), 'the rebuilt lines are marked');
+    eq(await page.$$eval('#ladder .pill', (ns) => ns.map((n) => n.textContent)), ['filed', 'due', 'upcoming', 'upcoming'], 'the ladder agrees the rung was filed');
+    ok(/1 of 4/.test(await page.$eval('#clock-state', (n) => n.textContent)), 'the clock line counts the filed rung');
+    ok(await page.$eval('#letter-filed', (n) => !n.hidden), 'the filed confirmation is on the letter itself');
   });
 
   await check(1, 'the letter opens and closes', async () => {
@@ -183,7 +186,8 @@ async function layer2(browser) {
     eq(card.length, names.length, 'one row per file in the folder');
     names.forEach((name, i) => ok(card[i].indexOf(name) === 0, 'row ' + i + ' is ' + name + ', got ' + card[i]));
     const note = await page.$eval('#folder-note', (n) => n.textContent);
-    ok(/Read from Box/.test(note), 'the note says the listing was read');
+    ok(/as the connector returned it at/.test(note), 'the note says when the listing was read');
+    ok(!/Sizes and times are Box's/.test(note), 'the note does not claim the times are Box\'s');
   });
 
   await check(2, 'the page dates are the fixture dates', async () => {
@@ -327,6 +331,14 @@ async function layer4(browser) {
         client: document.documentElement.clientWidth,
         wide: [...document.querySelectorAll('body *')]
           .filter((e) => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1)
+          // a horizontal scroller is allowed to hold content past its own edge
+          .filter((e) => {
+            for (let p = e.parentElement; p; p = p.parentElement) {
+              const cs = getComputedStyle(p);
+              if ((cs.overflowX === 'auto' || cs.overflowX === 'scroll') && p.scrollWidth > p.clientWidth) return false;
+            }
+            return true;
+          })
           .slice(0, 4).map((e) => e.tagName + '.' + String(e.className).slice(0, 24))
       }));
       eq(over.scroll, over.client, 'scrollWidth vs clientWidth');
@@ -415,12 +427,152 @@ async function layer4(browser) {
   }
 }
 
+/* ---------- layer 4b: portrait tabs ----------
+   Below 900px the page is eight panels behind one tab bar. These checks pin the
+   things that broke while it was built: panels out of order, the footer landing
+   between the hero and the tab content, in-page links pointing at sections that
+   are now inside a hidden panel, and print not opening every panel. */
+async function layer4b(browser) {
+  const page = await newPage(browser, 390, 844, 1);
+  await new Promise((r) => setTimeout(r, 600));
+
+  const panels = () => page.evaluate(() => {
+    const bar = document.getElementById('section-tabs');
+    const tabs = [...document.querySelectorAll('.ptab')];
+    const shown = tabs.filter((t) => getComputedStyle(t).display !== 'none');
+    return {
+      buttons: [...bar.querySelectorAll('.stab')].map((b) => b.textContent.trim()),
+      count: tabs.length,
+      shown: shown.map((t) => t.id),
+      order: tabs.map((t) => t.id),
+      tops: shown.map((t) => Math.round(t.getBoundingClientRect().top)),
+      empty: tabs.filter((t) => t.innerText.trim().length < 60).map((t) => t.id),
+      footerIn: (() => { const f = document.querySelector('footer'); return f && f.parentElement ? f.parentElement.id || f.parentElement.className : null; })(),
+      footerShown: (() => { const f = document.querySelector('footer'); return f ? getComputedStyle(f).display !== 'none' && f.getBoundingClientRect().height > 0 : null; })()
+    };
+  });
+
+  await check(4, '390 tabs: eight panels, one on screen at a time', async () => {
+    const s = await panels();
+    eq(s.count, 8, 'panel count');
+    eq(s.buttons, ['Start', 'The claim', 'The ladder', 'The gate', 'The refusal', 'The sample', 'The figure', 'The case file'], 'tab labels');
+    eq(s.shown, ['ptab-start'], 'visible panels on load');
+    eq(s.order, ['ptab-start', 'ptab-claim', 'ptab-ladder', 'ptab-gate', 'ptab-refusal', 'ptab-sample', 'ptab-figure', 'ptab-proof'], 'panel order in the document');
+  });
+
+  await check(4, '390 tabs: every panel carries its own content', async () => {
+    const s = await panels();
+    eq(s.empty, [], 'panels with almost no text');
+  });
+
+  await check(4, '390 tabs: the footer sits in the last panel and nowhere else', async () => {
+    const s = await panels();
+    eq(s.footerIn, 'ptab-proof', 'footer parent');
+    eq(s.footerShown, false, 'footer visible on the start tab');
+  });
+
+  await check(4, '390 tabs: the hero CTA opens the gate panel', async () => {
+    await page.click('.hero-actions .cta');
+    await new Promise((r) => setTimeout(r, 700));
+    const s = await panels();
+    eq(s.shown, ['ptab-gate'], 'visible panels after the CTA');
+  });
+
+  await check(4, '390 tabs: a deep link opens the panel that owns it', async () => {
+    const other = await browser.newPage();
+    await other.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
+    await other.goto(URL + '#sample', { waitUntil: 'networkidle0' });
+    await new Promise((r) => setTimeout(r, 700));
+    const shown = await other.evaluate(() => [...document.querySelectorAll('.ptab')]
+      .filter((t) => getComputedStyle(t).display !== 'none').map((t) => t.id));
+    await other.close();
+    eq(shown, ['ptab-sample'], 'visible panels for #sample');
+  });
+
+  await check(4, '390 tabs: print opens every panel', async () => {
+    await page.emulateMediaType('print');
+    const s = await page.evaluate(() => {
+      const tabs = [...document.querySelectorAll('.ptab')];
+      return {
+        total: tabs.length,
+        open: tabs.filter((t) => getComputedStyle(t).display !== 'none').length,
+        bar: getComputedStyle(document.getElementById('section-tabs')).display,
+        footer: (() => { const f = document.querySelector('footer'); return f ? getComputedStyle(f).display !== 'none' : null; })()
+      };
+    });
+    await page.emulateMediaType('screen');
+    eq(s.total, 8, 'panel count');
+    eq(s.open, 8, 'panels open in print');
+    eq(s.bar, 'none', 'tab bar in print');
+    eq(s.footer, true, 'footer in print');
+  });
+
+  await check(4, '390 tabs: wide layout gets the original DOM back', async () => {
+    await page.setViewport({ width: 1100, height: 900, deviceScaleFactor: 1 });
+    await new Promise((r) => setTimeout(r, 500));
+    const s = await page.evaluate(() => ({
+      panels: document.querySelectorAll('.ptab').length,
+      tabs: document.querySelectorAll('#section-tabs .stab').length,
+      footer: document.querySelector('footer').parentElement.tagName,
+      heroSide: getComputedStyle(document.querySelector('.hero-side')).display !== 'none',
+      boxes: !!document.querySelector('.hero-copy .boxes'),
+      letter: !!document.querySelector('#refusal .letter, #letter') || !!document.querySelector('.hero-side .panel')
+    }));
+    eq(s.panels, 0, 'panels left behind');
+    eq(s.tabs, 0, 'tab buttons left behind');
+    eq(s.footer, 'MAIN', 'footer parent after teardown');
+    eq(s.heroSide, true, 'hero side restored');
+    eq(s.boxes, true, 'boxes back under the hero copy');
+  });
+
+  await check(4, '390 tabs: no script error', () => eq(page.__errors, [], 'page errors'));
+  await page.close();
+}
+
+/* ---------- layer 5: print ---------- */
+async function layer5(browser) {
+  const page = await browser.newPage();
+  await page.emulateMediaType('print');
+  await page.setViewport({ width: 900, height: 1200, deviceScaleFactor: 1 });
+  await page.goto(URL, { waitUntil: 'networkidle0' });
+  await new Promise((r) => setTimeout(r, 600));
+
+  await check(5, 'print: every section is in the flow and visible', async () => {
+    const state = await page.evaluate(() => {
+      const bands = [...document.querySelectorAll('.band')];
+      return {
+        bands: bands.length,
+        hidden: bands.filter((b) => getComputedStyle(b).display === 'none' || b.offsetParent === null).length,
+        faded: bands.filter((b) => parseFloat(getComputedStyle(b).opacity) < 0.99).length,
+        tabs: getComputedStyle(document.getElementById('section-tabs')).display,
+        text: document.body.innerText.replace(/\s+/g, ' ').length
+      };
+    });
+    eq(state.hidden, 0, 'hidden sections in print');
+    eq(state.faded, 0, 'sections at less than full opacity in print');
+    eq(state.tabs, 'none', 'the portrait tab bar is not printed');
+    ok(state.text > 12000, 'the printed page carries the copy: ' + state.text + ' characters');
+  });
+
+  await check(5, 'print: every document tab is open in the printout', async () => {
+    const panels = await page.evaluate(() => {
+      const all = [...document.querySelectorAll('.tabpanel')];
+      return { total: all.length, shown: all.filter((p) => getComputedStyle(p).display !== 'none').length };
+    });
+    eq(panels.shown, panels.total, 'panels visible in print');
+  });
+
+  await page.close();
+}
+
 (async () => {
   const browser = await puppeteer.launch({ executablePath: CHROME, args: ['--no-sandbox', '--font-render-hinting=none'] });
   await layer1(browser);
   await layer2(browser);
   await layer3(browser);
   await layer4(browser);
+  await layer4b(browser);
+  await layer5(browser);
   await browser.close();
 
   let failed = 0;

@@ -23,7 +23,7 @@
   }
 
   // "2026-12-30T20:54:32-08:00" -> "30 Dec, 20:54", the way Box reports it
-  function stamp(iso) {
+  function stamp(iso, withZone) {
     if (!iso) return "";
     var d = new Date(iso);
     if (isNaN(d.getTime())) return String(iso);
@@ -31,7 +31,16 @@
     var hh = String(d.getHours()), mm = String(d.getMinutes());
     if (hh.length < 2) hh = "0" + hh;
     if (mm.length < 2) mm = "0" + mm;
-    return d.getDate() + " " + months[d.getMonth()] + ", " + hh + ":" + mm;
+    var out = d.getDate() + " " + months[d.getMonth()] + ", " + hh + ":" + mm;
+    if (withZone) {
+      var zone = "";
+      try {
+        zone = (new Intl.DateTimeFormat("en", { timeZoneName: "short" }).formatToParts(d)
+          .filter(function (part) { return part.type === "timeZoneName"; })[0] || {}).value || "";
+      } catch (error) { zone = ""; }
+      out += " " + (zone || "local");
+    }
+    return out;
   }
 
   function boxItems() {
@@ -181,7 +190,7 @@
     });
     $("fc-case").textContent = D.case.case_id;
     var box = D.box_folder || {};
-    $("fc-count").textContent = rows.length + " files, read from Box " + stamp(box.listed_at);
+    $("fc-count").textContent = rows.length + " files, listed " + stamp(box.listed_at, true);
   })();
 
   /* ---------- the metrics and the band, from the case file ---------- */
@@ -190,8 +199,8 @@
     if (host) {
       [
         { v: D.evidence_panel.model.calls, cap: "sentences written by a model" },
-        { v: D.ladder.length, cap: "dated rungs, one regulation" },
-        { v: D.documents.length, cap: "documents filed, one per step" }
+        { v: D.ladder.length, cap: "dated rungs, three of them the regulation's" },
+        { v: D.documents.length, cap: "documents filed: four rungs and the close" }
       ].forEach(function (item) {
         var cell = el("div", "metric");
         cell.appendChild(el("b", null, String(item.v)));
@@ -269,6 +278,7 @@
     button.addEventListener("click", function () {
       var payload = JSON.parse(JSON.stringify(D.gate));
       payload.dates = { letter_date: "2026-09-03", asserted: { statement_date: "2026-09-02", merchant_message_date: "2026-09-19" } };
+      var count = (payload.sentences || []).length;
       var verdict = G.check(payload);
       result.textContent = "";
       result.classList.add("show");
@@ -277,9 +287,9 @@
       line.appendChild(el("code", null, verdict.codes.join(", ")));
       result.appendChild(line);
       result.appendChild(el("p", null,
-        "The letter is dated 3 September 2026 and encloses the merchant's reply of 19 September 2026, so it cites a document that did not exist when it was written. DATE_ORDER refuses it. The same letter with a coherent order is accepted, which is the sample in the panel above."));
+        "This is the letter in the panel above, backdated to 3 September 2026 while it still encloses the merchant's reply of 19 September 2026, so it cites a document that did not exist when it was written. DATE_ORDER refuses it. The same letter with its real date, 21 September 2026, is accepted."));
       var meta = el("div", "attack-meta");
-      meta.appendChild(el("span", null, "checked against the whole letter, " + verdict.sentences.length + " sentences"));
+      meta.appendChild(el("span", null, "checked against the whole letter, " + count + " sentences, the same letter the panel shows"));
       result.appendChild(meta);
     });
     presets.appendChild(button);
@@ -589,6 +599,21 @@
         "  Bound from " + how + ". The agent filed this document in the case folder earlier; this page is replaying it, and writes nothing to Box."));
       status.textContent = "bound: this is the statement line";
       status.className = "bind-status ok";
+      // the button says it files the rung, so the ladder has to agree
+      if (ladderRows.length) {
+        var first = ladderRows[0];
+        first.pill.textContent = "filed";
+        first.pill.className = "pill filed";
+        if (first.doc) first.doc.hidden = false;
+        clock.started = true;
+        clock.elapsed = Math.max(clock.elapsed, clock.per);
+        paintClock();
+      }
+      var filedNote = $("letter-filed");
+      if (filedNote) {
+        filedNote.hidden = false;
+        filedNote.textContent = "Filed to the case folder as " + doc + " on " + when + ".";
+      }
       // the letter this rebuilds is at the top of the page, so bring it into view
       // and mark the lines the bind just made true
       var hero = $("letter");
@@ -739,6 +764,167 @@
     select(0);
   })();
 
+  /* ---------- portrait: one section per tab ----------
+     On a phone the page is not a column to scroll, it is eight panels behind one
+     tab bar. Every panel owns its content: the hero keeps the headline and the
+     CTA, the letter panel moves into the refusal tab, the ladder and clock into
+     the ladder tab, the folder card into the case-file tab. Nothing is duplicated
+     and nothing is dropped: wide layouts get the original DOM back. */
+  (function () {
+    var host = $("section-tabs");
+    var main = document.querySelector("main.shell");
+    var hero = $("hero");
+    if (!host || !main || !hero) return;
+    var heroCopy = hero.querySelector(".hero-copy");
+    var heroSide = hero.querySelector(".hero-side");
+    if (!heroCopy || !heroSide) return;
+
+    var PLAN = [
+      { id: "start", label: "Start", nodes: [hero] },
+      { id: "claim", label: "The claim", nodes: [heroCopy.querySelector(".boxes"), heroCopy.querySelector(".aside-pair"), heroCopy.querySelector("#metrics")] },
+      { id: "ladder", label: "The ladder", nodes: [$("rail"), heroSide.querySelector(".ladder"), heroSide.querySelector(".clock-bar"), heroSide.querySelector("#demo-note")] },
+      { id: "gate", label: "The gate", nodes: [$("gate")] },
+      { id: "refusal", label: "The refusal", nodes: [$("refusal"), heroSide.querySelector(".panel")] },
+      { id: "sample", label: "The sample", nodes: [$("sample")] },
+      { id: "figure", label: "The figure", nodes: [$("scale-band")] },
+      { id: "proof", label: "The case file", nodes: [$("proof"), heroSide.querySelector(".folder"), document.querySelector("main.shell > footer")] }
+    ];
+
+    var built = null;
+    var mq = window.matchMedia("(max-width: 900px)");
+
+    // in-page links point at sections that now live inside a panel, so a click has
+    // to open the panel that owns the target before scrolling to it
+    function anchorTab(event) {
+      if (!built) return;
+      var link = event.target && event.target.closest ? event.target.closest('a[href^="#"]') : null;
+      if (!link) return;
+      var id = (link.getAttribute("href") || "").slice(1);
+      if (!id) return;
+      var target = document.getElementById(id);
+      if (!target) return;
+      var panel = target.closest(".ptab");
+      if (!panel) return;
+      var index = -1;
+      built.forEach(function (entry, i) { if (entry.panel === panel) index = i; });
+      if (index < 0) return;
+      event.preventDefault();
+      pick(index, false);
+      var top = target.getBoundingClientRect().top + window.scrollY - 116;
+      window.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" });
+    }
+
+    function panelFor(hash) {
+      if (!built || !hash) return -1;
+      var target = document.getElementById(hash);
+      if (!target) return -1;
+      var panel = target.closest(".ptab");
+      var index = -1;
+      built.forEach(function (entry, i) { if (entry.panel === panel) index = i; });
+      return index;
+    }
+
+    function build() {
+      if (built) return built;
+      var cursor = host.nextSibling;
+      var panels = PLAN.map(function (plan, index) {
+        var panel = el("div", "ptab");
+        panel.id = "ptab-" + plan.id;
+        panel.setAttribute("role", "tabpanel");
+        var button = el("button", "stab", plan.label);
+        button.type = "button";
+        button.setAttribute("role", "tab");
+        button.id = "stab-" + plan.id;
+        button.setAttribute("aria-controls", panel.id);
+        button.addEventListener("click", function () { pick(index, true); });
+        host.appendChild(button);
+        // panels go straight under the tab bar, in order, so the footer stays last
+        main.insertBefore(panel, cursor);
+        var moved = plan.nodes.filter(Boolean).map(function (node) {
+          var home = { node: node, parent: node.parentNode, next: node.nextSibling, hid: false };
+          panel.appendChild(node);
+          // a section whose whole content moved into a panel would otherwise leave an empty gap
+          if (node.tagName === "SECTION" && !node.children.length) {
+            home.hid = node.style.display;
+            node.style.display = "none";
+          }
+          return home;
+        });
+        return { panel: panel, button: button, moved: moved };
+      });
+      built = panels;
+      document.addEventListener("click", anchorTab);
+      return panels;
+    }
+
+    function teardown() {
+      if (!built) return;
+      built.forEach(function (entry) {
+        entry.moved.forEach(function (home) {
+          if (home.hid !== false) home.node.style.display = home.hid;
+          if (home.next && home.next.parentNode === home.parent) home.parent.insertBefore(home.node, home.next);
+          else home.parent.appendChild(home.node);
+        });
+        if (entry.panel.parentNode) entry.panel.parentNode.removeChild(entry.panel);
+        if (entry.button.parentNode) entry.button.parentNode.removeChild(entry.button);
+      });
+      document.removeEventListener("click", anchorTab);
+      built = null;
+    }
+
+    function pick(index, scroll) {
+      if (!built) return;
+      built.forEach(function (entry, i) {
+        entry.panel.classList.toggle("active", i === index);
+        entry.button.classList.toggle("active", i === index);
+        entry.button.setAttribute("aria-selected", i === index ? "true" : "false");
+        entry.button.tabIndex = i === index ? 0 : -1;
+      });
+      var bar = built[index].button.parentNode;
+      if (bar && bar.scrollTo) {
+        var button = built[index].button;
+        var left = button.offsetLeft - (bar.clientWidth - button.offsetWidth) / 2;
+        bar.scrollTo({ left: Math.max(0, left), behavior: reduce ? "auto" : "smooth" });
+      }
+      if (scroll) {
+        var target = built[index].panel;
+        var top = target.getBoundingClientRect().top + window.scrollY - 116;
+        window.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" });
+      }
+    }
+
+    host.addEventListener("keydown", function (event) {
+      if (!built) return;
+      var buttons = built.map(function (entry) { return entry.button; });
+      var current = buttons.indexOf(document.activeElement);
+      if (current < 0) return;
+      var next = event.key === "ArrowRight" ? current + 1 : event.key === "ArrowLeft" ? current - 1 : -1;
+      if (next < 0) return;
+      event.preventDefault();
+      var target = (next + buttons.length) % buttons.length;
+      buttons[target].focus();
+      pick(target, true);
+    });
+
+    function apply() {
+      if (mq.matches) {
+        build();
+        if (!built.some(function (entry) { return entry.panel.classList.contains("active"); })) {
+          var fromHash = panelFor((window.location.hash || "").slice(1));
+          pick(fromHash >= 0 ? fromHash : 0, false);
+        }
+        heroSide.style.display = built ? "none" : "";
+      } else {
+        teardown();
+        heroSide.style.display = "";
+      }
+    }
+
+    apply();
+    if (mq.addEventListener) mq.addEventListener("change", apply);
+    else if (mq.addListener) mq.addListener(apply);
+  })();
+
   /* ---------- sections come in as they are reached ---------- */
   (function () {
     var bands = Array.prototype.slice.call(document.querySelectorAll(".band"));
@@ -813,19 +999,17 @@
     entries.forEach(function (item) {
       var li = el("li");
       li.appendChild(el("span", null, item.name));
-      var right = item.type === "folder"
-        ? "folder"
-        : bytes(item.size) + (item.modified_at ? "  ·  " + stamp(item.modified_at) : "");
+      var right = item.type === "folder" ? "folder" : bytes(item.size);
       li.appendChild(el("span", null, right));
       list.appendChild(li);
     });
     if (fromBox) {
       var ev = (box.evidence_items || []).length;
       $("folder-note").textContent =
-        "Read from Box " + stamp(box.listed_at) + ", after this build was uploaded: " +
+        "This list is the Box folder as the connector returned it at " + stamp(box.listed_at, true) + ": " +
         entries.filter(function (i) { return i.type !== "folder"; }).length + " files here" +
         (ev ? " and " + ev + " in 01-evidence" : "") +
-        ". Sizes and times are Box's, not the fixture's. The same interface has a local backend too, so the folder can be rebuilt from the case file without one.";
+        ". The sizes are Box's. The folder was uploaded and read at that time; this build was made from the same documents afterwards, so the read is earlier than the build, not later. The times shown are when the listing was read, not when Box says each file was uploaded.";
     } else {
       $("folder-note").textContent =
         "No Box listing was read for this build, so this list is the local folder and claims nothing about Box.";
@@ -835,7 +1019,7 @@
       open.href = D.box_folder.url;
       open.textContent = "Open this folder in Box";
       open.hidden = false;
-      $("box-folder-caption").textContent = "Filed by the agent, through the connector. Every document in it was uploaded again for this build.";
+      $("box-folder-caption").textContent = "Filed by the agent through the connector. These are the documents in the folder the listing above was read from.";
       $("box-folder-caption").hidden = false;
     }
 

@@ -270,7 +270,12 @@
 
     // a letter cannot enclose, quote or cite a document dated after itself
     var dates = payload.dates || {};
-    if (dates.letter_date) {
+    if (!dates.letter_date) {
+      results.push({
+        index: -1, kind: "date", slot: "letter_date", text: "", status: "refused",
+        codes: [ref("DATE_ORDER", "", { slot: "letter_date", dated: "", letter_date: "" })]
+      });
+    } else if (dates.letter_date) {
       var asserted = dates.asserted || {};
       for (var name in asserted) {
         if (asserted[name] && String(asserted[name]) > String(dates.letter_date)) {

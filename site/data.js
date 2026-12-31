@@ -1,5 +1,5 @@
 window.KASEKA = {
- "built_at": "2026-12-31T13:44:19+08:00",
+ "built_at": "2026-12-31T14:00:00+08:00",
  "product": {
   "name": "Kaseka",
   "descriptor": "A refund-dispute agent that keeps its own case file.",
@@ -15,7 +15,7 @@ window.KASEKA = {
  "case": {
   "schema": "kaseka/case@1",
   "case_id": "ksk-sample-001",
-  "created_at": "2026-12-31T13:44:18+08:00",
+  "created_at": "2026-12-31T14:00:00+08:00",
   "label": "worked sample",
   "rail": "reg-z-billing-error",
   "rail_name": "US card billing error, Regulation Z",
@@ -58,7 +58,7 @@ window.KASEKA = {
    "notice_sent": "2026-09-21",
    "ack_status": "nothing in writing as of 21 October 2026",
    "close_outcome": "Meridian credited $142.00 to the account on 11 December 2026",
-   "close_date": "2026-12-15"
+   "close_date": "2026-12-15T09:00:00+08:00"
   },
   "evidence": [
    {
@@ -67,7 +67,7 @@ window.KASEKA = {
     "kind": "merchant",
     "text": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position.",
     "sha256": "bf07b2f50572e2a4c117e70ad05ff80e1444592c78a69ec782133600a0adfc33",
-    "added_at": "2026-12-31T13:44:18+08:00"
+    "added_at": "2026-12-31T14:00:00+08:00"
    },
    {
     "id": "ev-002",
@@ -75,7 +75,7 @@ window.KASEKA = {
     "kind": "paste",
     "text": "09/02 NORTHGATE HOME SUPPLY #0088 BOISE ID KITCHEN MIXER 142.00",
     "sha256": "ef71b0b60723bd26d1f3982f7860459523e4632854516532e6da10735d78ead9",
-    "added_at": "2026-12-31T13:44:19+08:00"
+    "added_at": "2026-12-31T14:00:00+08:00"
    }
   ],
   "facts": [
@@ -214,9 +214,9 @@ window.KASEKA = {
    {
     "filename": "05-close.txt",
     "rung": "05-close",
-    "filed_at": "2026-12-15",
+    "filed_at": "2026-12-15T09:00:00+08:00",
     "citation": "12 CFR 1026.13(e), (f), (g)",
-    "chars": 280
+    "chars": 289
    }
   ],
   "model": {
@@ -542,8 +542,8 @@ window.KASEKA = {
    "filename": "05-close.txt",
    "rung": "05-close",
    "citation": "12 CFR 1026.13(e), (f), (g)",
-   "filed_at": "2026-12-15",
-   "text": "Kaseka case ksk-sample-001\nDocument: Close (05-close.txt)\nRail: US card billing error, Regulation Z, 12 CFR 1026.13(e), (f), (g)\nRung date: 15 December 2026\nCase closed on 15 December 2026.\nOutcome, as I recorded it: Meridian credited $142.00 to the account on 11 December 2026.\nThe notice was sent 19 days after the statement.\nFiled under 12 CFR 1026.13.\nKeep this folder. It is the record of what was filed, and when.\nSample Cardholder\n"
+   "filed_at": "2026-12-15T09:00:00+08:00",
+   "text": "Kaseka case ksk-sample-001\nDocument: Close (05-close.txt)\nRail: US card billing error, Regulation Z, 12 CFR 1026.13(e), (f), (g)\nRung date: 2026-12-15T09:00:00+08:00\nCase closed on 2026-12-15T09:00:00+08:00.\nOutcome, as I recorded it: Meridian credited $142.00 to the account on 11 December 2026.\nThe notice was sent 19 days after the statement.\nFiled under 12 CFR 1026.13.\nKeep this folder. It is the record of what was filed, and when.\nSample Cardholder\n"
   }
  ],
  "letter": {
@@ -967,8 +967,8 @@ window.KASEKA = {
   {
    "name": "00-case.json",
    "dir": false,
-   "bytes": 7631,
-   "sha256": "3cee9214ad9d8e5e67e6dea66131b13294fafc898d8976ca459f6a59be118790"
+   "bytes": 7661,
+   "sha256": "75b3857a543361ab97892520971fbe050fe8c3296694298586ab4bf5059f8e78"
   },
   {
    "name": "01-evidence/",
@@ -1008,36 +1008,36 @@ window.KASEKA = {
   {
    "name": "05-close.txt",
    "dir": false,
-   "bytes": 438,
-   "sha256": "a6588f45dd3bc971c6a574af06d921bd25f5a6e86b11d77d78f4bab985b53aac"
+   "bytes": 456,
+   "sha256": "42c5ec33c93cb147c4ce1fe0560a1d6bcc68966c57dc43653e8af631214dbfcd"
   }
  ],
  "box_folder": {
   "name": "Kaseka case ksk-sample-001 (worked sample)",
   "url": "https://app.box.com/s/h2cnggaq39ifauf3llhred5mevk1zfzc",
   "note": "The real Box folder this worked sample was filed into, by the agent, through the connector.",
-  "listed_at": "2026-12-31T04:54:31+00:00",
+  "listed_at": "2026-12-31T06:14:47+00:00",
   "items": [
    {
     "id": "452811769447",
     "name": "01-evidence",
     "type": "folder",
     "size": 456,
-    "modified_at": "2026-12-30T19:56:12-08:00"
+    "modified_at": "2026-12-30T20:54:40-08:00"
    },
    {
     "id": "2688796204735",
     "name": "00-case.json",
     "type": "file",
-    "size": 7543,
-    "modified_at": "2026-12-30T20:54:32-08:00"
+    "size": 7661,
+    "modified_at": "2026-12-30T22:14:45-08:00"
    },
    {
     "id": "2688800774241",
     "name": "01-notice.txt",
     "type": "file",
-    "size": 1495,
-    "modified_at": "2026-12-30T20:54:33-08:00"
+    "size": 1469,
+    "modified_at": "2026-12-30T22:11:54-08:00"
    },
    {
     "id": "2688800423454",
@@ -1064,8 +1064,8 @@ window.KASEKA = {
     "id": "2688797744828",
     "name": "05-close.txt",
     "type": "file",
-    "size": 438,
-    "modified_at": "2026-12-30T20:54:36-08:00"
+    "size": 456,
+    "modified_at": "2026-12-30T22:11:55-08:00"
    }
   ],
   "evidence_items": [
@@ -1104,61 +1104,28 @@ window.KASEKA = {
     "name": "00-case.json",
     "how": "new version",
     "status": 201,
-    "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688796204735\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986262811896\",\"sha1\":\"c1f770588367b30372d6a466153cf"
+    "file_id": "2688796204735",
+    "bytes": 7661,
+    "sha1": "744dad33bf36aed44c2a8fc1bb9bf51684889cbb",
+    "sha256": "75b3857a543361ab97892520971fbe050fe8c3296694298586ab4bf5059f8e78"
    },
    {
     "name": "01-notice.txt",
     "how": "new version",
     "status": 201,
-    "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688800774241\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986265257248\",\"sha1\":\"5c02152a37733bd61ff34af3ca203"
-   },
-   {
-    "name": "02-followup.txt",
-    "how": "new version",
-    "status": 201,
-    "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688800423454\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986264081768\",\"sha1\":\"86ed1b04c16f424856cf48b78d360"
-   },
-   {
-    "name": "03-acknowledgment-check.txt",
-    "how": "new version",
-    "status": 201,
-    "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688800360961\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986266988567\",\"sha1\":\"ba880de38460438c8fd0f36463cf2"
-   },
-   {
-    "name": "04-escalation.txt",
-    "how": "new version",
-    "status": 201,
-    "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688799549220\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986264096583\",\"sha1\":\"235938ac4e173c6c231c386cd0aee"
+    "file_id": "2688800774241",
+    "bytes": 1469,
+    "sha1": "f3881e28cfc0054c7f071890aa918022356eeded",
+    "sha256": "7ef729ac605ce6c92a7b9bc8ad2775b7c281331b5593881b32f5aedc028d68c0"
    },
    {
     "name": "05-close.txt",
     "how": "new version",
     "status": 201,
-    "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688797744828\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986262075770\",\"sha1\":\"3d8e2b6154f67f5872be5f5ae5aac"
-   },
-   {
-    "name": "01-evidence/ev-001.json",
-    "how": "new version",
-    "status": 201,
-    "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688800010292\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986261132225\",\"sha1\":\"3284b64b96fabc81a9e9a7644f28f"
-   },
-   {
-    "name": "01-evidence/ev-001.txt",
-    "how": "new version",
-    "status": 201,
-    "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688799713440\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986263933067\",\"sha1\":\"ba2f6d68732c70da5b59d88479315"
-   },
-   {
-    "name": "01-evidence/ev-002.json",
-    "how": "new version",
-    "status": 201,
-    "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688796702864\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986262161448\",\"sha1\":\"babbbbcc0d395a7be58887d823635"
-   },
-   {
-    "name": "01-evidence/ev-002.txt",
-    "how": "new version",
-    "status": 201,
-    "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688800101528\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986261122511\",\"sha1\":\"b916320bfc834dcd8b1313477d250"
+    "file_id": "2688797744828",
+    "bytes": 456,
+    "sha1": "547c01075a6a5770f298a0d5b4ce6f94ca2b3b6a",
+    "sha256": "42c5ec33c93cb147c4ce1fe0560a1d6bcc68966c57dc43653e8af631214dbfcd"
    }
   ]
  },
@@ -1181,7 +1148,7 @@ window.KASEKA = {
    "refusals": 1,
    "refusal_events": [
     {
-     "at": "2026-12-31T13:44:19+08:00",
+     "at": "2026-12-31T14:00:00+08:00",
      "event": "rung.blocked",
      "detail": "01-notice: MISSING_SLOT"
     }
@@ -1201,27 +1168,27 @@ window.KASEKA = {
   },
   "log_tail": [
    {
-    "at": "2026-12-31T13:44:19+08:00",
+    "at": "2026-12-31T14:00:00+08:00",
     "event": "rung.filed",
     "detail": "01-notice -> 01-notice.txt (manual)"
    },
    {
-    "at": "2026-12-31T13:44:19+08:00",
+    "at": "2026-12-31T14:00:00+08:00",
     "event": "rung.filed",
     "detail": "02-followup -> 02-followup.txt (manual)"
    },
    {
-    "at": "2026-12-31T13:44:19+08:00",
+    "at": "2026-12-31T14:00:00+08:00",
     "event": "rung.filed",
     "detail": "03-acknowledgment-check -> 03-acknowledgment-check.txt (manual)"
    },
    {
-    "at": "2026-12-31T13:44:19+08:00",
+    "at": "2026-12-31T14:00:00+08:00",
     "event": "rung.filed",
     "detail": "04-escalation -> 04-escalation.txt (manual)"
    },
    {
-    "at": "2026-12-31T13:44:19+08:00",
+    "at": "2026-12-31T14:00:00+08:00",
     "event": "case.closed",
     "detail": "Meridian credited $142.00 to the account on 11 December 2026"
    }
