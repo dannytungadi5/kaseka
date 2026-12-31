@@ -16,7 +16,7 @@ which this file encodes correctly:
 """
 from datetime import date
 
-from .core import add_days, iso, long_date, money, parse_iso
+from .core import plural, add_days, iso, long_date, money, parse_iso
 
 RAIL_ID = "reg-z-billing-error"
 RAIL_NAME = "US card billing error, Regulation Z"
@@ -112,7 +112,8 @@ COMPUTED = {
         "deadline": "resolve_by",
     },
     "days_to_notice": {
-        "template": "The notice was sent {{date}} days after the statement.",
+        "template": "The notice was sent {{date}} {{count_word}} after the statement.",
+        "count_word": "day",
         "citation": "12 CFR 1026.13(b)(1)",
         "deadline": "days_to_notice",
         "raw": True,
@@ -316,7 +317,10 @@ def render_computed(computed_id, deadlines):
     spec = COMPUTED[computed_id]
     value = deadlines[spec["deadline"]]
     rendered = str(value) if spec.get("raw") else long_date(value)
-    return spec["template"].replace("{{date}}", rendered)
+    template = spec["template"]
+    if "{{count_word}}" in template:
+        template = template.replace("{{count_word}}", plural(value, spec["count_word"]))
+    return template.replace("{{date}}", rendered)
 
 
 def rung_due_on(rung, case, deadlines):

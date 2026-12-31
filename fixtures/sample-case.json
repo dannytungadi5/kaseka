@@ -1,5 +1,5 @@
 {
-  "built_at": "2026-12-31T12:36:48+08:00",
+  "built_at": "2026-12-31T12:42:59+08:00",
   "product": {
     "name": "Kaseka",
     "descriptor": "A refund-dispute agent that keeps its own case file.",
@@ -15,7 +15,7 @@
   "case": {
     "schema": "kaseka/case@1",
     "case_id": "ksk-sample-001",
-    "created_at": "2026-12-31T12:36:47+08:00",
+    "created_at": "2026-12-31T12:42:58+08:00",
     "label": "worked sample",
     "rail": "reg-z-billing-error",
     "rail_name": "US card billing error, Regulation Z",
@@ -66,7 +66,7 @@
         "kind": "merchant",
         "text": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position.",
         "sha256": "bf07b2f50572e2a4c117e70ad05ff80e1444592c78a69ec782133600a0adfc33",
-        "added_at": "2026-12-31T12:36:47+08:00"
+        "added_at": "2026-12-31T12:42:58+08:00"
       },
       {
         "id": "ev-002",
@@ -74,7 +74,7 @@
         "kind": "paste",
         "text": "09/02 NORTHGATE HOME SUPPLY #0088 BOISE ID KITCHEN MIXER 142.00",
         "sha256": "ef71b0b60723bd26d1f3982f7860459523e4632854516532e6da10735d78ead9",
-        "added_at": "2026-12-31T12:36:48+08:00"
+        "added_at": "2026-12-31T12:42:59+08:00"
       }
     ],
     "facts": [
@@ -214,7 +214,7 @@
         "rung": "05-close",
         "filed_at": "2026-12-14",
         "citation": "12 CFR 1026.13(e), (f), (g)",
-        "chars": 261
+        "chars": 260
       }
     ],
     "model": {
@@ -538,7 +538,7 @@
       "rung": "05-close",
       "citation": "12 CFR 1026.13(e), (f), (g)",
       "filed_at": "2026-12-14",
-      "text": "Kaseka case ksk-sample-001\nDocument: Close (05-close.txt)\nRail: US card billing error, Regulation Z, 12 CFR 1026.13(e), (f), (g)\nRung date: 14 December 2026\nCase closed on 14 December 2026.\nOutcome: Meridian credited $142.00 to the account on 12 December 2026.\nThe notice was sent 1 days after the statement.\nFiled under 12 CFR 1026.13.\nKeep this folder. It is the record of what was filed, and when.\nSample Cardholder\n"
+      "text": "Kaseka case ksk-sample-001\nDocument: Close (05-close.txt)\nRail: US card billing error, Regulation Z, 12 CFR 1026.13(e), (f), (g)\nRung date: 14 December 2026\nCase closed on 14 December 2026.\nOutcome: Meridian credited $142.00 to the account on 12 December 2026.\nThe notice was sent 1 day after the statement.\nFiled under 12 CFR 1026.13.\nKeep this folder. It is the record of what was filed, and when.\nSample Cardholder\n"
     }
   ],
   "letter": {
@@ -947,7 +947,7 @@
       "name": "00-case.json",
       "dir": false,
       "bytes": 7541,
-      "sha256": "20b383d25bfafa4d1aa885fa5c529fe1096f1c3827bcd3d34363018393cfe48e"
+      "sha256": "64ffd8ca95c2ec94c8b95e094ec96603df172ebb2c462113f7d3a5a7dc8ebcac"
     },
     {
       "name": "01-evidence/",
@@ -987,8 +987,8 @@
     {
       "name": "05-close.txt",
       "dir": false,
-      "bytes": 419,
-      "sha256": "fec369e865fdbfa5eb0ce2de4d050a11e7f7bbddd6822986c461833a7ccc78c5"
+      "bytes": 418,
+      "sha256": "709aa7751bc1b33d3ed689a91d5fbb8ced951da0b62f60affeae72ef42d92335"
     }
   ],
   "box_folder": {
@@ -1015,7 +1015,7 @@
       "refusals": 1,
       "refusal_events": [
         {
-          "at": "2026-12-31T12:36:48+08:00",
+          "at": "2026-12-31T12:42:59+08:00",
           "event": "rung.blocked",
           "detail": "01-notice: MISSING_SLOT"
         }
@@ -1035,27 +1035,27 @@
     },
     "log_tail": [
       {
-        "at": "2026-12-31T12:36:48+08:00",
+        "at": "2026-12-31T12:42:59+08:00",
         "event": "rung.filed",
         "detail": "01-notice -> 01-notice.txt (manual)"
       },
       {
-        "at": "2026-12-31T12:36:48+08:00",
+        "at": "2026-12-31T12:42:59+08:00",
         "event": "rung.filed",
         "detail": "02-followup -> 02-followup.txt (manual)"
       },
       {
-        "at": "2026-12-31T12:36:48+08:00",
+        "at": "2026-12-31T12:42:59+08:00",
         "event": "rung.filed",
         "detail": "03-acknowledgment-check -> 03-acknowledgment-check.txt (manual)"
       },
       {
-        "at": "2026-12-31T12:36:48+08:00",
+        "at": "2026-12-31T12:42:59+08:00",
         "event": "rung.filed",
         "detail": "04-escalation -> 04-escalation.txt (manual)"
       },
       {
-        "at": "2026-12-31T12:36:48+08:00",
+        "at": "2026-12-31T12:42:59+08:00",
         "event": "case.closed",
         "detail": "Meridian credited $142.00 to the account on 12 December 2026"
       }

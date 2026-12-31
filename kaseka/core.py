@@ -49,6 +49,15 @@ def numbers_in(text):
 _SENTENCE_BREAK = re.compile(r'(?<=[.!?])\s+(?=[A-Z"\u201c(])')
 
 
+def plural(count, singular, plural_form=None):
+    """1 day, 2 days. A generated count is never printed without this."""
+    try:
+        number = int(count)
+    except (TypeError, ValueError):
+        return singular
+    return singular if number == 1 else (plural_form or singular + "s")
+
+
 def sentences(text):
     """Split a document into sentences. A quote must be one of these whole."""
     body = norm(text)

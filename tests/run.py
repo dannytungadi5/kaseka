@@ -4,6 +4,7 @@ Every test states the behaviour it protects in one line, so a failure names the
 promise that broke rather than the function that raised.
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -123,6 +124,38 @@ def test_intake_refuses_without_evidence():
 def full_case():
     st = fresh_store()
     return st, intake.run(FIELDS, st)["case"]
+
+
+BAD_PLURAL = re.compile(r"\b1 (days|weeks|months|rungs|documents|files|items|calls|cycles)\b", re.I)
+
+
+def test_no_generated_document_prints_a_singular_as_a_plural():
+    """A count of one must read "1 day", never "1 days". Every generated document
+    is scanned, not just the one that was wrong."""
+    st, record = full_case()
+    record["typed"]["ack_status"] = "nothing in writing as of 1 February 2027"
+    for rung in rail.RUNGS:
+        engine.run_rung(record, st, rung["id"])
+    engine.close_case(record, st, "the creditor credited the amount", when="2027-03-14")
+    seen = 0
+    for doc in record["documents"]:
+        text = st.read_document(record["case_id"], doc["filename"]) or ""
+        seen += 1
+        bad = BAD_PLURAL.search(text)
+        assert not bad, "%s prints %r" % (doc["filename"], bad.group(0))
+    assert seen >= 5, seen
+
+
+def test_the_days_between_statement_and_notice_comes_from_the_dates():
+    """The sentence is derived, not a fixed phrase: change the gap and the words change."""
+    for gap, expected in ((1, "1 day after"), (12, "12 days after")):
+        st = fresh_store()
+        fields = dict(FIELDS, notice_sent=str(add_days("2026-12-02", gap)))
+        record = intake.run(fields, st)["case"]
+        payload = case_mod.gate_payload(record, rail.RUNG_BY_ID["01-notice"])
+        sentence = payload["computed"]["days_to_notice"]
+        assert expected in sentence, (gap, sentence)
+        assert "1 days" not in sentence, sentence
 
 
 def test_every_rung_letter_passes_the_gate():
