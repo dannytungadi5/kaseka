@@ -3,6 +3,7 @@
 Every test states the behaviour it protects in one line, so a failure names the
 promise that broke rather than the function that raised.
 """
+import json
 import os
 import re
 import shutil
@@ -388,18 +389,53 @@ def test_the_blocked_case_page_asks_for_the_missing_slice():
 def test_the_evidence_endpoint_reports_counts_not_paths():
     st, record = full_case()
     engine.run_rung(record, st)
-    api = engine.evidence_api(record, st)
-    assert api["folder"]["documents_filed"] == 1, api["folder"]
-    assert "sprite_state" in api, "sprite state is reported, not guessed"
-    eq(api["sprite_state"], "not_created", "a local run has no Sprite, and the payload says so")
-    os.environ["SPRITE_NAME"] = "kaseka-1"
+    keys = ("SPRITE_NAME", "SPRITE_ENV_SOCKET", "FLY_COMPUTE_ID")
+    saved = {key: os.environ.get(key) for key in keys}
     try:
+        for key in keys:
+            os.environ.pop(key, None)
+        api = engine.evidence_api(record, st)
+        assert api["folder"]["documents_filed"] == 1, api["folder"]
+        assert "sprite_state" in api, "sprite state is reported, not guessed"
+        eq(api["sprite_state"], "not_created", "a local run has no Sprite, and the payload says so")
+        os.environ["SPRITE_NAME"] = "kaseka-1"
         on_sprite = engine.evidence_api(record, st)
+        eq(on_sprite["sprite_state"], "running", "on a Sprite the payload reports the Sprite")
+        assert "kaseka-1" in on_sprite["sprite_state_note"], on_sprite["sprite_state_note"]
+        assert "case_path" not in str(api), "no filesystem paths in the public payload"
     finally:
-        del os.environ["SPRITE_NAME"]
-    eq(on_sprite["sprite_state"], "running", "on a Sprite the payload reports the Sprite, not not_created")
-    assert "kaseka-1" in on_sprite["sprite_state_note"], on_sprite["sprite_state_note"]
-    assert "case_path" not in str(api), "no filesystem paths in the public payload"
+        for key, value in saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+
+def test_a_dot_segment_path_cannot_leave_the_site():
+    """The static route resolves inside site/ or not at all, however many dots it is handed."""
+    import app as app_module
+    for bad in ("../runtime/case_guard.json", "../../app.py", "fonts/../../kaseka/gate.py",
+                "..", "./../.kaseka-state/cookie.key"):
+        assert app_module.static_file(bad) is None, bad
+    assert app_module.static_file("index.html"), "the real page still resolves"
+    assert app_module.static_file("fonts/fonts.css"), "a real subdirectory still resolves"
+
+
+def test_a_refused_evidence_write_leaves_state_and_evidence_untouched():
+    """Different bytes for a filed evidence item are refused, and nothing moves."""
+    st, record = full_case()
+    engine.run_rung(record, st, "01-notice")
+    before_state = json.dumps(st.read_state(record["case_id"]), sort_keys=True)
+    before_text = st.read_document(record["case_id"], "01-evidence/ev-001.txt")
+    record["evidence"][0]["text"] = "an entirely different statement line"
+    refused = False
+    try:
+        case_mod.save(st, record)
+    except store.OverwriteRefused:
+        refused = True
+    assert refused, "a changed evidence item must be refused"
+    eq(json.dumps(st.read_state(record["case_id"]), sort_keys=True), before_state, "the state did not move")
+    eq(st.read_document(record["case_id"], "01-evidence/ev-001.txt"), before_text, "the evidence did not move")
 
 
 def test_parity_between_the_two_gates():
