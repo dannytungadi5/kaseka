@@ -1,6 +1,7 @@
 """The claim gate.
 
-A letter is a list of sentences. Every sentence is exactly one of three things:
+A letter is a list of sentences. Every sentence is exactly one of three kinds (a template's
+slots then carry a value the case holds, a value the visitor typed, or a quoted document):
 
   template  fixed procedural text, whitelisted for the rung, with slots substituted
   quote     an exact verbatim slice of a named evidence item

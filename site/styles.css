@@ -226,8 +226,8 @@ h1 .strike::after{content:"";position:absolute;left:-.02em;right:-.02em;bottom:-
 .land-body .aside{text-align:left;hyphens:manual;-webkit-hyphens:manual}
 .scope{margin:14px 0 0;font-family:var(--mono);font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--mute)}
 
-/* the three sources, as three labelled cells rather than a sentence */
-.sources{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--ink);margin:16px 0}
+/* the four sources, as four labelled cells rather than a sentence */
+.sources{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--ink);margin:16px 0}
 .src{padding:15px 16px 17px;border-right:1px solid var(--line)}
 .src:last-child{border-right:0}
 .src-n{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;color:var(--mute)}

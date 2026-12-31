@@ -1160,7 +1160,7 @@
         var named = need.length === 1 ? need[0] : need.slice(0, -1).join(", ") + " and " + need[need.length - 1];
         // the date's explanation belongs to the case where the date is what is missing, not
         // to every message the box can print
-        var because = date ? "" : " The date is one of the three because the 60-day window and the acknowledgment deadline are computed from it, and a sentence that prints no date is not a sentence.";
+        var because = date ? "" : " The date is one of the four because the 60-day window and the acknowledgment deadline are computed from it, and a sentence that prints no date is not a sentence.";
         out.appendChild(el("p", "own-missing",
           "Not run: " + named + (need.length === 1 ? " is" : " are") + " still needed." + because));
         return;
