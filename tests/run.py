@@ -714,6 +714,169 @@ def test_a_half_written_evidence_pair_is_completed_on_retry():
         eq(handle.read(), before, "the stored half was not overwritten")
 
 
+# -- this round: a retry converges, the key is validated, the page tells the truth --
+class FlakyState:
+    """A store that takes documents and fails the state save behind them, once."""
+
+    kind = "local"
+
+    def __init__(self, inner, fail_times=1):
+        self.inner = inner
+        self.fail_times = fail_times
+
+    def __getattr__(self, name):
+        if name == "write_state" and self.fail_times > 0:
+            def boom(*args, **kwargs):
+                self.fail_times -= 1
+                raise store.StoreUnavailable("the state save failed")
+            return boom
+        return getattr(self.inner, name)
+
+
+def _documents_in(folder):
+    return sorted(n for n in os.listdir(folder) if n.endswith(".txt"))
+
+
+def test_a_retried_document_write_converges_instead_of_colliding():
+    """Document uploaded, state save failed: the retry files the rung, one copy of the document."""
+    root = os.path.join(ROOT, "runtime", "tests-http-retry")
+    shutil.rmtree(root, ignore_errors=True)
+    module, server, saved, base = app_server(root)
+    try:
+        op, _jar = browser()
+        status, headers, _body = call(op, base + "/new", FIELDS)
+        eq(status, 303, "the intake redirects")
+        case_id = headers["Location"].rsplit("/", 1)[-1]
+
+        real = module.find_case
+        flaky = FlakyState(module.open_store(os.path.join(root, "live")), fail_times=1)
+        module.find_case = lambda wanted: (flaky, real(wanted)[1], False)
+        status, _headers, body = call(op, base + "/case/%s/run" % case_id, {"rung": "01-notice"})
+        eq(status, 503, "a failed state save is a 503")
+        assert "nothing was written" not in body, "the page must not claim nothing was written"
+
+        module.find_case = real
+        status, headers, _body = call(op, base + "/case/%s/run" % case_id, {"rung": "01-notice"})
+        eq(status, 303, "the retry converges instead of colliding")
+        assert "filed" in headers.get("Location", ""), headers.get("Location")
+
+        folder = os.path.join(root, "live", "Kaseka", case_id)
+        eq(_documents_in(folder), ["01-notice.txt"], "exactly one copy of the document")
+        record = module.find_case(case_id)[1]
+        eq([d["filename"] for d in record["documents"]], ["01-notice.txt"], "the state records it once")
+    finally:
+        restore(module, saved)
+        server.shutdown()
+
+
+def test_the_error_page_shows_only_what_is_stored():
+    """A 503 page must not show the document the failed request left unsaved."""
+    root = os.path.join(ROOT, "runtime", "tests-http-unsaved")
+    shutil.rmtree(root, ignore_errors=True)
+    module, server, saved, base = app_server(root)
+    try:
+        op, _jar = browser()
+        status, headers, _body = call(op, base + "/new", FIELDS)
+        eq(status, 303, "the intake redirects")
+        case_id = headers["Location"].rsplit("/", 1)[-1]
+
+        real = module.find_case
+        flaky = FlakyState(module.open_store(os.path.join(root, "live")), fail_times=1)
+        module.find_case = lambda wanted: (flaky, real(wanted)[1], False)
+        status, _headers, body = call(op, base + "/case/%s/run" % case_id, {"rung": "01-notice"})
+        eq(status, 503, "a failed state save is a 503")
+        assert "holds 0 documents" in body, "the page counted a document the state does not hold"
+        assert "not updated" in body, "the banner says what actually happened"
+    finally:
+        restore(module, saved)
+        server.shutdown()
+
+
+def test_a_corrupt_ownership_key_is_replaced_and_never_used():
+    """An empty or truncated key file is not a key: it is replaced whole, and a good one is kept."""
+    import app as app_module
+    root = os.path.join(ROOT, "runtime", "tests-key-corrupt")
+    shutil.rmtree(root, ignore_errors=True)
+    saved = (app_module.STATE_DIR, app_module.SECRET_FILE)
+    app_module.STATE_DIR = os.path.join(root, "state")
+    app_module.SECRET_FILE = os.path.join(app_module.STATE_DIR, "cookie.key")
+    try:
+        app_module.state_dir()
+        for junk in ("", "not-a-key", "a" * 63):
+            with open(app_module.SECRET_FILE, "w", encoding="utf-8") as handle:
+                handle.write(junk)
+            secret = app_module.cookie_secret()
+            eq(len(secret), 64, "a corrupt key %r is replaced by a whole one" % junk[:12])
+            assert app_module.key_is_valid(secret), secret
+            with open(app_module.SECRET_FILE, encoding="utf-8") as handle:
+                eq(handle.read().strip(), secret, "the file holds the key in use")
+
+        with open(app_module.SECRET_FILE, "w", encoding="utf-8") as handle:
+            handle.write("b" * 64)
+        eq(app_module.cookie_secret(), "b" * 64, "a valid key is never overwritten")
+
+        os.chmod(app_module.STATE_DIR, 0o500)
+        with open(app_module.SECRET_FILE, "w", encoding="utf-8") as handle:
+            pass
+        refused = False
+        try:
+            app_module.cookie_secret()
+        except (RuntimeError, OSError):
+            refused = True
+        finally:
+            os.chmod(app_module.STATE_DIR, 0o700)
+        assert refused, "an unusable key must stop the app, not sign with junk"
+    finally:
+        os.chmod(app_module.STATE_DIR, 0o700) if os.path.isdir(app_module.STATE_DIR) else None
+        app_module.STATE_DIR, app_module.SECRET_FILE = saved
+
+
+def test_a_failed_intake_keeps_the_typed_input():
+    """A 503 on /new hands back the words the person typed, not a blank form."""
+    root = os.path.join(ROOT, "runtime", "tests-http-newfail")
+    shutil.rmtree(root, ignore_errors=True)
+    module, server, saved, base = app_server(root)
+    try:
+        op, _jar = browser()
+        module.open_store = lambda root=None: (_ for _ in ()).throw(store.StoreUnavailable("down"))
+        typed = dict(FIELDS)
+        typed["consumer_name"] = "Rizal Hakim"
+        typed["statement_line"] = "12/02 NORTHGATE HOME SUPPLY #0088 BOISE ID KITCHEN MIXER 142.00"
+        status, _headers, body = call(op, base + "/new", typed)
+        eq(status, 503, "a store that throws is a 503")
+        assert "Rizal Hakim" in body, "the typed name came back"
+        assert "12/02 NORTHGATE HOME SUPPLY #0088" in body, "the pasted statement line came back"
+        assert "nothing was written" not in body, "the message must match what happened"
+        assert "Retrying is safe" in body, "and it says a retry is safe"
+    finally:
+        restore(module, saved)
+        server.shutdown()
+
+
+def test_the_ownership_cookie_is_secure_over_https():
+    """Behind TLS the cookie carries Secure; on plain http it does not claim to."""
+    root = os.path.join(ROOT, "runtime", "tests-http-secure")
+    shutil.rmtree(root, ignore_errors=True)
+    module, server, saved, base = app_server(root)
+    try:
+        op, _jar = browser()
+        status, headers, _body = call(op, base + "/new", FIELDS, headers={"X-Forwarded-Proto": "https"})
+        eq(status, 303, "the intake redirects")
+        cookie = headers.get("Set-Cookie", "")
+        assert "Secure" in cookie, cookie
+        assert "HttpOnly" in cookie and "SameSite=Lax" in cookie, cookie
+
+        plain, _jar2 = browser()
+        status, headers, _body = call(plain, base + "/new", FIELDS)
+        eq(status, 303, "the intake redirects on plain http too")
+        assert "Secure" not in headers.get("Set-Cookie", ""), "plain http must not claim Secure"
+        assert "Secure" in module.case_cookie("ksk-test", secure=True)
+        assert "Secure" not in module.case_cookie("ksk-test")
+    finally:
+        restore(module, saved)
+        server.shutdown()
+
+
 TESTS = [value for name, value in sorted(globals().items()) if name.startswith("test_")]
 
 if __name__ == "__main__":
