@@ -10,7 +10,7 @@ Everything in this repository runs today, locally, with no account, no network a
 
 ```
 python3 app.py            # http://127.0.0.1:8080
-python3 tests/run.py      # 24 tests, the whole engine
+python3 tests/run.py      # 33 tests, the whole engine
 python3 scripts/parity.py # the browser gate and the engine gate, same vectors
 ```
 

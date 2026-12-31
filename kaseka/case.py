@@ -200,6 +200,15 @@ def gate_payload(case, rung):
         "computed": computed,
         "declared_numbers": rail.LEGAL_FIGURES,
         "slot_specs": rail.SLOTS,
+        # the dates the letter is allowed to depend on, so the gate can refuse a
+        # letter that cites a document dated after the letter itself
+        "dates": {
+            "letter_date": rail.rung_due_on(rung, case, dl),
+            "asserted": {
+                "statement_date": case["statement"]["date"],
+                "merchant_message_date": (case["typed"].get("merchant_message_date") or None),
+            },
+        },
     }
 
 

@@ -231,6 +231,41 @@ def test_the_attack_box_admits_the_products_own_true_sentence():
     eq(verdict["admitted"], True, "the product's own sentence must pass its own gate")
 
 
+def test_the_gate_refuses_a_letter_that_cites_a_later_document():
+    """The old broken sample: a notice dated 3 September enclosing a reply from 19 September."""
+    st, record = full_case()
+    record["notice"]["sent_on"] = "2026-09-03"
+    payload = case_mod.gate_payload(record, rail.RUNG_BY_ID["01-notice"])
+    verdict = gate.check(payload)
+    eq(verdict["accepted"], False, "a letter dated before its own enclosure must be refused")
+    assert "DATE_ORDER" in verdict["codes"], verdict["codes"]
+
+
+def test_a_true_sentence_survives_the_sentence_after_it_starting_with_a_date():
+    from kaseka.core import is_whole_sentence
+
+    source = "We cannot offer a refund. 2 December 2026 was the delivery date."
+    eq(is_whole_sentence("We cannot offer a refund.", source), True,
+       "the first sentence of a two-sentence source is a whole sentence")
+
+
+def test_the_refusal_reason_names_the_real_fault():
+    """A fragment of a true quote must not be told that none of its words are there."""
+    st, record = full_case()
+    payload = case_mod.gate_payload(record, rail.RUNG_BY_ID["01-notice"])
+    out = subprocess.run(
+        ["node", "-e",
+         "const g=require(%r);const p=JSON.parse(require('fs').readFileSync(0,'utf8'));"
+         "process.stdout.write(g.attack('cannot offer a refund',p).message);"
+         % os.path.join(ROOT, "site", "gate.js")],
+        input=__import__("json").dumps(payload), capture_output=True, text=True, timeout=60,
+    )
+    message = out.stdout.strip()
+    assert message, out.stderr
+    assert "No evidence item contains these words" not in message, message
+    assert "whole sentence" in message, message
+
+
 # -- the engine -------------------------------------------------------------
 def test_the_ladder_files_one_document_per_rung():
     st, record = full_case()

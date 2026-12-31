@@ -58,6 +58,29 @@ def vectors():
 
     add("accepted", lambda p: None)
 
+    def quote_before_a_digit_sentence(p):
+        # "We cannot offer a refund. 2 December 2026 was the delivery date." is two
+        # sentences; quoting the first is honest and both gates must admit it.
+        ev = None
+        for s_ in p["sentences"]:
+            if s_.get("kind") == "quote":
+                ev = s_["evidence_id"]
+                first = s_["text"]
+                break
+        if ev is None:
+            return
+        p["evidence"][ev] = first + " 2 December 2026 was the delivery date."
+        for s_ in p["sentences"]:
+            if s_.get("kind") == "quote":
+                s_["text"] = first
+
+    add("quote_before_a_digit_sentence", quote_before_a_digit_sentence)
+
+    def backdate_letter(p):
+        p["dates"]["letter_date"] = "2027-01-01"
+
+    add("document_after_letter", backdate_letter)
+
     def drop_amount(p):
         p["slots"]["amount"] = {"rendered": None, "source": {"type": "none"}}
         for s in p["sentences"]:

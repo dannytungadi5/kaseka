@@ -25,6 +25,23 @@
     return n < 1024 ? n + " B" : (n / 1024).toFixed(1) + " KB";
   }
 
+  // "2026-12-30T20:54:32-08:00" -> "30 Dec, 20:54", the way Box reports it
+  function stamp(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso);
+    var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    var hh = String(d.getHours()), mm = String(d.getMinutes());
+    if (hh.length < 2) hh = "0" + hh;
+    if (mm.length < 2) mm = "0" + mm;
+    return d.getDate() + " " + months[d.getMonth()] + ", " + hh + ":" + mm;
+  }
+
+  function boxItems() {
+    var box = D.box_folder || {};
+    return (box.read && box.items && box.items.length) ? box.items : null;
+  }
+
   function mmss(seconds) {
     var m = Math.floor(seconds / 60), s = Math.floor(seconds % 60);
     return "+" + m + ":" + (s < 10 ? "0" : "") + s;
@@ -54,12 +71,14 @@
       var cite = el("span", "cite" + (rung.kind === "legal" ? " legal" : ""), rung.citation);
       body.appendChild(cite);
 
-      var pill = el("span", "pill " + rung.status, rung.status);
+      // the demo starts from nothing filed and files each rung as the clock reaches it
+      var pill = el("span", "pill upcoming", "upcoming");
+      body.appendChild(el("span", "doc", rung.document || ""));
       row.appendChild(date);
       row.appendChild(body);
       row.appendChild(pill);
       host.appendChild(row);
-      ladderRows.push({ row: row, pill: pill, rung: rung });
+      ladderRows.push({ row: row, pill: pill, rung: rung, doc: body.querySelector(".doc") });
     });
   }
   renderLadder();
@@ -82,19 +101,21 @@
 
   function paintClock() {
     var reached = Math.floor(clock.elapsed / clock.per);
+    var filed = 0;
     $("demo-clock").innerHTML = "demo <b>" + mmss(clock.elapsed) + "</b>";
     ladderRows.forEach(function (item, index) {
-      var live = index <= reached;
-      item.row.classList.toggle("is-live", live);
-      var status = item.rung.status;
-      if (status !== "filed") {
-        var next = live ? "due" : "upcoming";
-        if (item.pill.textContent !== next) {
-          item.pill.textContent = next;
-          item.pill.className = "pill " + next;
-        }
+      var status = reached > index ? "filed" : (reached === index ? "due" : "upcoming");
+      if (status === "filed") filed += 1;
+      item.row.classList.toggle("is-live", reached >= index);
+      if (item.pill.textContent !== status) {
+        item.pill.textContent = status;
+        item.pill.className = "pill " + status;
       }
+      if (item.doc) item.doc.hidden = status !== "filed";
     });
+    $("clock-state").textContent = filed === 0
+      ? "nothing filed yet"
+      : filed + " of " + ladderRows.length + " rungs filed, in order";
   }
 
   function tick(ts) {
@@ -117,7 +138,10 @@
       this.textContent = "Run the demo clock";
       return;
     }
-    if (Math.floor(clock.elapsed / clock.per) >= D.ladder_day0.length) clock.elapsed = 0;
+    if (Math.floor(clock.elapsed / clock.per) >= D.ladder_day0.length) {
+      clock.elapsed = 0;
+      paintClock();
+    }
     clock.running = true;
     clock.last = 0;
     this.textContent = "Pause";
@@ -137,17 +161,21 @@
   (function () {
     var list = $("fc-list");
     var shown = 0;
-    D.folder.forEach(function (item) {
-      if (item.dir || shown >= 6) return;
+    var fromBox = boxItems();
+    var rows = fromBox ? fromBox.filter(function (i) { return i.type !== "folder"; })
+                       : D.folder.filter(function (i) { return !i.dir; });
+    rows.forEach(function (item) {
+      if (shown >= 6) return;
       var li = el("li");
       var name = el("span", "fname" + (item.name === "00-case.json" ? " dim" : ""), item.name);
       li.appendChild(name);
-      li.appendChild(el("span", "fsize", bytes(item.bytes)));
+      li.appendChild(el("span", "fsize", bytes(item.size || item.bytes) + " · " + stamp(item.modified_at)));
       list.appendChild(li);
       shown += 1;
     });
     $("fc-case").textContent = D.case.case_id;
-    $("fc-count").textContent = D.documents.length + " documents, in order";
+    var box = D.box_folder || {};
+    $("fc-count").textContent = rows.length + " files, read from Box " + stamp(box.listed_at);
   })();
 
   /* ---------- the attack box ---------- */
@@ -234,10 +262,20 @@
     state.sentences.forEach(function (s) {
       if (s.status === "refused") refusedIndices[s.index] = true;
     });
+    // the refused line prints the value the user typed; what is missing is the document
+    // behind it, so the sentence is shown whole and struck rather than shown with a hole
+    var accepted = {};
+    ((D.letter && D.letter.after && D.letter.after.sentences) || []).forEach(function (s) {
+      if (s.template_id) accepted[s.template_id] = s.text;
+    });
     state.sentences.forEach(function (sentence) {
       var refused = refusedIndices[sentence.index];
       var line = el("div", "line");
-      line.textContent = sentence.text;
+      var shown = sentence.text;
+      if (mode !== "after" && shown.indexOf("\u2039") !== -1 && sentence.template_id && accepted[sentence.template_id]) {
+        shown = accepted[sentence.template_id];
+      }
+      line.textContent = shown;
       if (sentence.kind === "quote" && sentence.evidence_id) {
         line.appendChild(el("span", "src", sentence.evidence_id));
       } else if (sentence.kind === "computed") {
@@ -348,7 +386,10 @@
       Array.prototype.forEach.call(letterBody.children, function (line) {
         if (line.classList.contains("struck")) line.style.color = "";
       });
-      beatStatus.textContent = "one sentence prints a figure with no evidence behind it";
+      var struck = letterBody.querySelectorAll(".struck").length;
+      beatStatus.textContent = struck === 1
+        ? "one sentence prints a figure with no document behind it"
+        : struck + " sentences print a figure with no document behind them";
     }, 700);
 
     later(function () {
@@ -380,31 +421,59 @@
     })[0] || {};
     var SOURCE = String(statement.text || "").replace(/\s+/g, " ").trim().toUpperCase();
 
-    // the four parts that make a line the statement line, read off the source itself
-    var PARTS = {
+    // One stored statement record. The bind succeeds only when the pasted line is
+    // that record, and a refusal names the part that does not match, so a correct
+    // date with the wrong merchant is reported as the wrong merchant and not as a
+    // missing one.
+    var RECORD = {
       date: (SOURCE.match(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/) || [""])[0],
+      store: (SOURCE.match(/#\s*\d+/) || [""])[0].replace(/\s+/g, ""),
       merchant: "NORTHGATE HOME SUPPLY",
       amount: (SOURCE.match(/\b\d+\.\d{2}\b/) || [""])[0],
       descriptor: "KITCHEN MIXER",
+      line: SOURCE
     };
 
     function normalise(text) {
       return String(text || "").toUpperCase().replace(/\s+/g, " ").trim();
     }
 
-    // exact on the whole line, or every part present. Nothing cleverer than that:
-    // a fragment that happens to carry the amount is not the statement.
+    function readLine(t) {
+      var date = (t.match(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/) || [""])[0];
+      var store = (t.match(/#\s*\d+/) || [""])[0].replace(/\s+/g, "");
+      var amount = (t.match(/\b\d+\.\d{2}\b/) || [""])[0];
+      var merchant = "";
+      var m = t.match(/#\s*\d+/);
+      if (m) {
+        var words = t.slice(0, t.indexOf(m[0])).trim().split(" ");
+        // the date is not part of the merchant, whether or not it is the right date
+        words = words.filter(function (w) { return !/^\d{1,2}\/\d{1,2}(\/\d{2,4})?$/.test(w); });
+        merchant = words.join(" ").trim();
+      }
+      return { date: date, store: store, amount: amount, merchant: merchant };
+    }
+
     function check(text) {
       var t = normalise(text);
       if (!t) return { ok: false, why: "empty" };
-      if (t === SOURCE) return { ok: true, how: "the whole line" };
-      var missing = [];
-      if (PARTS.date && t.indexOf(PARTS.date) === -1) missing.push("the date");
-      if (PARTS.merchant && t.indexOf(PARTS.merchant) === -1) missing.push("the merchant");
-      if (PARTS.amount && t.indexOf(PARTS.amount) === -1) missing.push("the amount");
-      if (PARTS.descriptor && t.indexOf(PARTS.descriptor) === -1) missing.push("what was bought");
-      if (!missing.length) return { ok: true, how: "all four parts" };
-      return { ok: false, why: missing };
+      if (t === RECORD.line) return { ok: true, how: "the stored line, exactly" };
+      var got = readLine(t);
+      var faults = [];
+      if (!got.date) faults.push("it has no date on it, and the statement line is dated " + RECORD.date);
+      else if (RECORD.date && got.date !== RECORD.date) faults.push("the date reads " + got.date + " and the statement shows " + RECORD.date);
+      if (!got.merchant) faults.push("it names no merchant before the store number");
+      else if (RECORD.merchant && got.merchant !== RECORD.merchant) faults.push("the merchant reads " + got.merchant + " and the statement shows " + RECORD.merchant);
+      if (!got.store) faults.push("it carries no store number, and the statement shows " + RECORD.store);
+      else if (RECORD.store && got.store !== RECORD.store) faults.push("the store number reads " + got.store + " and the statement shows " + RECORD.store);
+      if (!got.amount) faults.push("it has no amount on it, and the charge is " + RECORD.amount);
+      else if (RECORD.amount && got.amount !== RECORD.amount) faults.push("the amount reads " + got.amount + " and the statement shows " + RECORD.amount);
+      if (t.indexOf(RECORD.descriptor) === -1) faults.push("nothing on it says what was bought, and the statement says " + RECORD.descriptor);
+      if (!faults.length) {
+        return { ok: false, why: "not the record", faults: [
+          "every part is here, but this is not the stored line: the order or the wording differs, and the bind takes the record itself, not a line that resembles it"
+        ] };
+      }
+      return { ok: false, why: "faults", faults: faults };
     }
 
     function file(how) {
@@ -438,11 +507,9 @@
         status.textContent = "Nothing pasted. The sentence stays refused.";
         return;
       }
-      var missing = verdict.why.length > 1
-        ? verdict.why.slice(0, -1).join(", ") + " and " + verdict.why[verdict.why.length - 1]
-        : verdict.why[0];
-      status.textContent = "Not the statement line. It is missing " + missing +
-        ". The figure has to come off the statement itself, so this does not bind.";
+      var faults = verdict.faults.map(function (f) { return f.charAt(0).toUpperCase() + f.slice(1); });
+      status.textContent = "Not the statement line. " + faults.join(". ") + "." +
+        " The figure has to come off the statement itself, so this does not bind.";
     }
 
     $("bind-show").addEventListener("click", function () {
@@ -596,25 +663,42 @@
   /* ---------- proof ---------- */
   (function () {
     var list = $("folder-list");
-    D.folder.forEach(function (item) {
+    var box = D.box_folder || {};
+    var fromBox = boxItems();
+    var entries = fromBox || D.folder.map(function (i) {
+      return { name: i.name, type: i.dir ? "folder" : "file", size: i.bytes, modified_at: null };
+    });
+    entries.forEach(function (item) {
       var li = el("li");
       li.style.display = "flex";
       li.style.justifyContent = "space-between";
       li.style.padding = "5px 0";
       li.style.borderBottom = "1px dotted var(--line)";
       li.appendChild(el("span", null, item.name));
-      li.appendChild(el("span", null, item.dir ? item.files.length + " files" : bytes(item.bytes)));
+      var right = item.type === "folder"
+        ? "folder"
+        : bytes(item.size) + (item.modified_at ? "  ·  " + stamp(item.modified_at) : "");
+      li.appendChild(el("span", null, right));
       li.lastChild.style.color = "var(--mute)";
       list.appendChild(li);
     });
-    $("folder-note").textContent =
-      "This case was filed to Box through the connector. The same interface has a local backend too, so the folder can be rebuilt from the case file without one.";
+    if (fromBox) {
+      var ev = (box.evidence_items || []).length;
+      $("folder-note").textContent =
+        "Read from Box " + stamp(box.listed_at) + ", after this build was uploaded: " +
+        entries.filter(function (i) { return i.type !== "folder"; }).length + " files here" +
+        (ev ? " and " + ev + " in 01-evidence" : "") +
+        ". Sizes and times are Box's, not the fixture's. The same interface has a local backend too, so the folder can be rebuilt from the case file without one.";
+    } else {
+      $("folder-note").textContent =
+        "No Box listing was read for this build, so this list is the local folder and claims nothing about Box.";
+    }
     if (D.box_folder && D.box_folder.url) {
       var open = $("box-folder-link");
       open.href = D.box_folder.url;
       open.textContent = "Open this folder in Box";
       open.hidden = false;
-      $("box-folder-caption").textContent = "Filed by the agent, through the connector.";
+      $("box-folder-caption").textContent = "Filed by the agent, through the connector. Every document in it was uploaded again for this build.";
       $("box-folder-caption").hidden = false;
     }
 

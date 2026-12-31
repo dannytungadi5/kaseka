@@ -38,6 +38,7 @@ CODES = {
     "UNKNOWN_KIND": "the sentence is not template, quote or computed",
     "NUMBER_UNSOURCED": "a figure in the letter is not sourced to a slot, a quote or a citation",
     "UNSOURCED_SENTENCE": "no evidence item contains this sentence",
+    "DATE_ORDER": "the letter cites a document dated after the letter itself",
 }
 
 _PLACEHOLDER = re.compile(r"\{\{([a-z_0-9]+)\}\}")
@@ -217,6 +218,16 @@ def check(payload):
                     "for_sentence": None,
                 }
             )
+
+    # a letter cannot enclose, quote or cite a document dated after itself
+    dates = payload.get("dates") or {}
+    letter_date = dates.get("letter_date")
+    if letter_date:
+        for name, value in (dates.get("asserted") or {}).items():
+            if value and str(value) > str(letter_date):
+                result["codes"].append(
+                    _sentence("DATE_ORDER", "", slot=name, dated=str(value), letter_date=str(letter_date))
+                )
 
     rendered = "\n".join(s.get("text") or "" for s in sentences)
 

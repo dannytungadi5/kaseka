@@ -1,5 +1,5 @@
 {
-  "built_at": "2026-12-31T12:42:59+08:00",
+  "built_at": "2026-12-31T12:56:35+08:00",
   "product": {
     "name": "Kaseka",
     "descriptor": "A refund-dispute agent that keeps its own case file.",
@@ -9,13 +9,13 @@
     "rail_source": "12 CFR 1026.13"
   },
   "status_chip": {
-    "headline": "This page needs no server. The case file, the checker and the letters are all here in the browser.",
-    "detail": ""
+    "headline": "Five documents in one Box folder, filed in order, each one gated before it was filed.",
+    "detail": "The case is the folder, not the compute: it reads the same whether or not the agent is awake."
   },
   "case": {
     "schema": "kaseka/case@1",
     "case_id": "ksk-sample-001",
-    "created_at": "2026-12-31T12:42:58+08:00",
+    "created_at": "2026-12-31T12:56:33+08:00",
     "label": "worked sample",
     "rail": "reg-z-billing-error",
     "rail_name": "US card billing error, Regulation Z",
@@ -42,7 +42,7 @@
       "evidence_id": null
     },
     "notice": {
-      "sent_on": "2026-09-03",
+      "sent_on": "2026-09-21",
       "received_on": null
     },
     "billing_cycle_days": 30,
@@ -54,10 +54,10 @@
       "billing_inquiry_address": "Billing Inquiries, PO Box 4412, Boise, ID 83701",
       "statement_date": "2026-09-02",
       "merchant_message_date": "2026-09-19",
-      "notice_sent": "2026-09-03",
-      "ack_status": "nothing in writing as of 3 October 2026",
-      "close_outcome": "Meridian credited $142.00 to the account on 12 December 2026",
-      "close_date": "2026-12-14"
+      "notice_sent": "2026-09-21",
+      "ack_status": "nothing in writing as of 21 October 2026",
+      "close_outcome": "Meridian credited $142.00 to the account on 11 December 2026",
+      "close_date": "2026-12-15"
     },
     "evidence": [
       {
@@ -66,7 +66,7 @@
         "kind": "merchant",
         "text": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position.",
         "sha256": "bf07b2f50572e2a4c117e70ad05ff80e1444592c78a69ec782133600a0adfc33",
-        "added_at": "2026-12-31T12:42:58+08:00"
+        "added_at": "2026-12-31T12:56:33+08:00"
       },
       {
         "id": "ev-002",
@@ -74,7 +74,7 @@
         "kind": "paste",
         "text": "09/02 NORTHGATE HOME SUPPLY #0088 BOISE ID KITCHEN MIXER 142.00",
         "sha256": "ef71b0b60723bd26d1f3982f7860459523e4632854516532e6da10735d78ead9",
-        "added_at": "2026-12-31T12:42:59+08:00"
+        "added_at": "2026-12-31T12:56:35+08:00"
       }
     ],
     "facts": [
@@ -104,7 +104,7 @@
         "name": "Billing error notice",
         "kind": "legal",
         "citation": "12 CFR 1026.13(b)(1)",
-        "due_on": "2026-09-03",
+        "due_on": "2026-09-21",
         "document": "01-notice.txt",
         "requires": [
           "consumer_name",
@@ -118,7 +118,7 @@
           "merchant_refusal"
         ],
         "status": "filed",
-        "filed_at": "2026-09-03T09:00:00+08:00",
+        "filed_at": "2026-09-21T09:00:00+08:00",
         "blocked_by": [],
         "gate_codes": []
       },
@@ -128,7 +128,7 @@
         "name": "Follow-up",
         "kind": "product",
         "citation": "product schedule, no legal deadline",
-        "due_on": "2026-09-10",
+        "due_on": "2026-09-28",
         "document": "02-followup.txt",
         "requires": [
           "consumer_name",
@@ -137,7 +137,7 @@
           "amount"
         ],
         "status": "filed",
-        "filed_at": "2026-09-10T09:00:00+08:00",
+        "filed_at": "2026-09-28T09:00:00+08:00",
         "blocked_by": [],
         "gate_codes": []
       },
@@ -147,14 +147,14 @@
         "name": "Acknowledgment check",
         "kind": "legal",
         "citation": "12 CFR 1026.13(c)(1)",
-        "due_on": "2026-10-03",
+        "due_on": "2026-10-21",
         "document": "03-acknowledgment-check.txt",
         "requires": [
           "notice_sent",
           "ack_status"
         ],
         "status": "filed",
-        "filed_at": "2026-10-03T09:00:00+08:00",
+        "filed_at": "2026-10-21T09:00:00+08:00",
         "blocked_by": [],
         "gate_codes": []
       },
@@ -164,7 +164,7 @@
         "name": "Escalation",
         "kind": "legal",
         "citation": "12 CFR 1026.13(c)(2)",
-        "due_on": "2026-11-02",
+        "due_on": "2026-11-20",
         "document": "04-escalation.txt",
         "requires": [
           "consumer_name",
@@ -175,7 +175,7 @@
           "merchant_refusal"
         ],
         "status": "filed",
-        "filed_at": "2026-11-02T09:00:00+08:00",
+        "filed_at": "2026-11-20T09:00:00+08:00",
         "blocked_by": [],
         "gate_codes": []
       }
@@ -184,37 +184,37 @@
       {
         "filename": "01-notice.txt",
         "rung": "01-notice",
-        "filed_at": "2026-09-03T09:00:00+08:00",
+        "filed_at": "2026-09-21T09:00:00+08:00",
         "citation": "12 CFR 1026.13(b)(1)",
-        "chars": 1219
+        "chars": 1328
       },
       {
         "filename": "02-followup.txt",
         "rung": "02-followup",
-        "filed_at": "2026-09-10T09:00:00+08:00",
+        "filed_at": "2026-09-28T09:00:00+08:00",
         "citation": "product schedule, no legal deadline",
-        "chars": 251
+        "chars": 252
       },
       {
         "filename": "03-acknowledgment-check.txt",
         "rung": "03-acknowledgment-check",
-        "filed_at": "2026-10-03T09:00:00+08:00",
+        "filed_at": "2026-10-21T09:00:00+08:00",
         "citation": "12 CFR 1026.13(c)(1)",
-        "chars": 452
+        "chars": 471
       },
       {
         "filename": "04-escalation.txt",
         "rung": "04-escalation",
-        "filed_at": "2026-11-02T09:00:00+08:00",
+        "filed_at": "2026-11-20T09:00:00+08:00",
         "citation": "12 CFR 1026.13(c)(2)",
-        "chars": 785
+        "chars": 927
       },
       {
         "filename": "05-close.txt",
         "rung": "05-close",
-        "filed_at": "2026-12-14",
+        "filed_at": "2026-12-15",
         "citation": "12 CFR 1026.13(e), (f), (g)",
-        "chars": 260
+        "chars": 280
       }
     ],
     "model": {
@@ -230,14 +230,14 @@
       "started_at": null
     },
     "deadlines": {
-      "notice_date": "2026-09-03",
+      "notice_date": "2026-09-21",
       "window_closes": "2026-11-01",
-      "ack_by": "2026-10-03",
-      "resolve_by": "2026-11-02",
-      "resolve_cap": "2026-12-02",
-      "two_cycles": "2026-11-02",
+      "ack_by": "2026-10-21",
+      "resolve_by": "2026-11-20",
+      "resolve_cap": "2026-12-20",
+      "two_cycles": "2026-11-20",
       "billing_cycle_days": 30,
-      "days_to_notice": 1
+      "days_to_notice": 19
     },
     "next_action_at": null
   },
@@ -248,8 +248,8 @@
       "name": "Billing error notice",
       "kind": "legal",
       "citation": "12 CFR 1026.13(b)(1)",
-      "due_on": "2026-09-03",
-      "due_label": "3 September 2026",
+      "due_on": "2026-09-21",
+      "due_label": "21 September 2026",
       "status": "filed",
       "demo_at": "+0:00",
       "document": "01-notice.txt",
@@ -264,7 +264,7 @@
         "merchant_message_date",
         "merchant_refusal"
       ],
-      "filed_at": "2026-09-03T09:00:00+08:00",
+      "filed_at": "2026-09-21T09:00:00+08:00",
       "blocked_by": []
     },
     {
@@ -273,8 +273,8 @@
       "name": "Follow-up",
       "kind": "product",
       "citation": "product schedule, no legal deadline",
-      "due_on": "2026-09-10",
-      "due_label": "10 September 2026",
+      "due_on": "2026-09-28",
+      "due_label": "28 September 2026",
       "status": "filed",
       "demo_at": "+1:00",
       "document": "02-followup.txt",
@@ -284,7 +284,7 @@
         "notice_sent",
         "amount"
       ],
-      "filed_at": "2026-09-10T09:00:00+08:00",
+      "filed_at": "2026-09-28T09:00:00+08:00",
       "blocked_by": []
     },
     {
@@ -293,8 +293,8 @@
       "name": "Acknowledgment check",
       "kind": "legal",
       "citation": "12 CFR 1026.13(c)(1)",
-      "due_on": "2026-10-03",
-      "due_label": "3 October 2026",
+      "due_on": "2026-10-21",
+      "due_label": "21 October 2026",
       "status": "filed",
       "demo_at": "+2:00",
       "document": "03-acknowledgment-check.txt",
@@ -302,7 +302,7 @@
         "notice_sent",
         "ack_status"
       ],
-      "filed_at": "2026-10-03T09:00:00+08:00",
+      "filed_at": "2026-10-21T09:00:00+08:00",
       "blocked_by": []
     },
     {
@@ -311,8 +311,8 @@
       "name": "Escalation",
       "kind": "legal",
       "citation": "12 CFR 1026.13(c)(2)",
-      "due_on": "2026-11-02",
-      "due_label": "2 November 2026",
+      "due_on": "2026-11-20",
+      "due_label": "20 November 2026",
       "status": "filed",
       "demo_at": "+3:00",
       "document": "04-escalation.txt",
@@ -324,7 +324,7 @@
         "ack_status",
         "merchant_refusal"
       ],
-      "filed_at": "2026-11-02T09:00:00+08:00",
+      "filed_at": "2026-11-20T09:00:00+08:00",
       "blocked_by": []
     }
   ],
@@ -335,8 +335,8 @@
       "name": "Billing error notice",
       "kind": "legal",
       "citation": "12 CFR 1026.13(b)(1)",
-      "due_on": "2026-09-03",
-      "due_label": "3 September 2026",
+      "due_on": "2026-09-21",
+      "due_label": "21 September 2026",
       "status": "blocked",
       "demo_at": "+0:00",
       "document": "01-notice.txt",
@@ -362,8 +362,8 @@
       "name": "Follow-up",
       "kind": "product",
       "citation": "product schedule, no legal deadline",
-      "due_on": "2026-09-10",
-      "due_label": "10 September 2026",
+      "due_on": "2026-09-28",
+      "due_label": "28 September 2026",
       "status": "due",
       "demo_at": "+1:00",
       "document": "02-followup.txt",
@@ -382,8 +382,8 @@
       "name": "Acknowledgment check",
       "kind": "legal",
       "citation": "12 CFR 1026.13(c)(1)",
-      "due_on": "2026-10-03",
-      "due_label": "3 October 2026",
+      "due_on": "2026-10-21",
+      "due_label": "21 October 2026",
       "status": "due",
       "demo_at": "+2:00",
       "document": "03-acknowledgment-check.txt",
@@ -400,8 +400,8 @@
       "name": "Escalation",
       "kind": "legal",
       "citation": "12 CFR 1026.13(c)(2)",
-      "due_on": "2026-11-02",
-      "due_label": "2 November 2026",
+      "due_on": "2026-11-20",
+      "due_label": "20 November 2026",
       "status": "due",
       "demo_at": "+3:00",
       "document": "04-escalation.txt",
@@ -424,8 +424,8 @@
       "name": "Billing error notice",
       "kind": "legal",
       "citation": "12 CFR 1026.13(b)(1)",
-      "due_on": "2026-09-03",
-      "due_label": "3 September 2026",
+      "due_on": "2026-09-21",
+      "due_label": "21 September 2026",
       "status": "filed",
       "demo_at": "+0:00",
       "document": "01-notice.txt",
@@ -440,7 +440,7 @@
         "merchant_message_date",
         "merchant_refusal"
       ],
-      "filed_at": "2026-09-03T09:00:00+08:00",
+      "filed_at": "2026-09-21T09:00:00+08:00",
       "blocked_by": []
     },
     {
@@ -449,8 +449,8 @@
       "name": "Follow-up",
       "kind": "product",
       "citation": "product schedule, no legal deadline",
-      "due_on": "2026-09-10",
-      "due_label": "10 September 2026",
+      "due_on": "2026-09-28",
+      "due_label": "28 September 2026",
       "status": "upcoming",
       "demo_at": "+1:00",
       "document": "02-followup.txt",
@@ -469,8 +469,8 @@
       "name": "Acknowledgment check",
       "kind": "legal",
       "citation": "12 CFR 1026.13(c)(1)",
-      "due_on": "2026-10-03",
-      "due_label": "3 October 2026",
+      "due_on": "2026-10-21",
+      "due_label": "21 October 2026",
       "status": "upcoming",
       "demo_at": "+2:00",
       "document": "03-acknowledgment-check.txt",
@@ -487,8 +487,8 @@
       "name": "Escalation",
       "kind": "legal",
       "citation": "12 CFR 1026.13(c)(2)",
-      "due_on": "2026-11-02",
-      "due_label": "2 November 2026",
+      "due_on": "2026-11-20",
+      "due_label": "20 November 2026",
       "status": "upcoming",
       "demo_at": "+3:00",
       "document": "04-escalation.txt",
@@ -509,36 +509,36 @@
       "filename": "01-notice.txt",
       "rung": "01-notice",
       "citation": "12 CFR 1026.13(b)(1)",
-      "filed_at": "2026-09-03T09:00:00+08:00",
-      "text": "Kaseka case ksk-sample-001\nDocument: Billing error notice (01-notice.txt)\nRail: US card billing error, Regulation Z, 12 CFR 1026.13(b)(1)\nRung date: 3 September 2026\nSample Cardholder\nOne Example Street, Boise, Idaho\n3 September 2026\nMeridian Card Services\nBilling Inquiries, PO Box 4412, Boise, ID 83701\nDear Meridian Card Services,\nI am writing to dispute a billing error on the account ending 8842.\nThis letter is a billing error notice under 12 CFR 1026.13(b).\nThe charge appears on the statement dated 2 September 2026.\nThe amount in dispute is $142.00.\nI asked Northgate Home Supply for a refund and was refused. Their reply, quoted exactly, was:\nWe have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position.\nThe 60-day window for this notice closes on 1 November 2026.\nI request that you credit $142.00 to the account and send the written explanation described in 12 CFR 1026.13(f)(1).\nPlease send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires.\nA written acknowledgment is due by 3 October 2026, 30 days after the notice.\nUnder 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open.\nSincerely,\nSample Cardholder\nEnclosed: the statement line dated 2 September 2026, and the merchant's reply dated 19 September 2026.\n"
+      "filed_at": "2026-09-21T09:00:00+08:00",
+      "text": "Kaseka case ksk-sample-001\nDocument: Billing error notice (01-notice.txt)\nRail: US card billing error, Regulation Z, 12 CFR 1026.13(b)(1)\nRung date: 21 September 2026\nSample Cardholder\nOne Example Street, Boise, Idaho\n21 September 2026\nMeridian Card Services\nBilling Inquiries, PO Box 4412, Boise, ID 83701\nDear Meridian Card Services,\nI am writing to dispute a billing error on the account ending 8842.\nThis letter is a billing error notice under 12 CFR 1026.13(b).\nThe charge appears on the statement dated 2 September 2026.\nThe amount in dispute is $142.00.\nI asked Northgate Home Supply for a refund. Their reply, quoted exactly, was:\nWe have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position.\nThe dates and the account details in this letter are what I state from my own records; the enclosures are what I can show.\nThe 60-day window for this notice closes on 1 November 2026.\nI request that you credit $142.00 to the account and send the written explanation described in 12 CFR 1026.13(f)(1).\nPlease send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires.\nA written acknowledgment is due by 21 October 2026, 30 days after the notice.\nUnder 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open.\nSincerely,\nSample Cardholder\nEnclosed: the statement line dated 2 September 2026, and the merchant's reply dated 19 September 2026.\n"
     },
     {
       "filename": "02-followup.txt",
       "rung": "02-followup",
       "citation": "product schedule, no legal deadline",
-      "filed_at": "2026-09-10T09:00:00+08:00",
-      "text": "Kaseka case ksk-sample-001\nDocument: Follow-up (02-followup.txt)\nRail: US card billing error, Regulation Z, product schedule, no legal deadline\nRung date: 10 September 2026\nDear Meridian Card Services,\nI am following up on my billing error notice dated 3 September 2026.\nPlease confirm in writing that the notice was received and that an investigation is open.\nThe amount in dispute is $142.00.\nSincerely,\nSample Cardholder\n"
+      "filed_at": "2026-09-28T09:00:00+08:00",
+      "text": "Kaseka case ksk-sample-001\nDocument: Follow-up (02-followup.txt)\nRail: US card billing error, Regulation Z, product schedule, no legal deadline\nRung date: 28 September 2026\nDear Meridian Card Services,\nI am following up on my billing error notice dated 21 September 2026.\nPlease confirm in writing that the notice was received and that an investigation is open.\nThe amount in dispute is $142.00.\nSincerely,\nSample Cardholder\n"
     },
     {
       "filename": "03-acknowledgment-check.txt",
       "rung": "03-acknowledgment-check",
       "citation": "12 CFR 1026.13(c)(1)",
-      "filed_at": "2026-10-03T09:00:00+08:00",
-      "text": "Kaseka case ksk-sample-001\nDocument: Acknowledgment check (03-acknowledgment-check.txt)\nRail: US card billing error, Regulation Z, 12 CFR 1026.13(c)(1)\nRung date: 3 October 2026\nAcknowledgment check, 30 days after the notice.\n12 CFR 1026.13(c)(1) requires a written acknowledgment within 30 days of receiving a billing error notice.\nThe notice was sent on 3 September 2026.\nWhat has arrived in writing from the creditor: nothing in writing as of 3 October 2026.\nA written acknowledgment is due by 3 October 2026, 30 days after the notice.\nWhere nothing has arrived, the record below is the finding that opens the escalation rung.\n"
+      "filed_at": "2026-10-21T09:00:00+08:00",
+      "text": "Kaseka case ksk-sample-001\nDocument: Acknowledgment check (03-acknowledgment-check.txt)\nRail: US card billing error, Regulation Z, 12 CFR 1026.13(c)(1)\nRung date: 21 October 2026\nAcknowledgment check, 30 days after the notice.\n12 CFR 1026.13(c)(1) requires a written acknowledgment within 30 days of receiving a billing error notice.\nThe notice was sent on 21 September 2026.\nWhat has arrived in writing from the creditor, as I record it: nothing in writing as of 21 October 2026.\nA written acknowledgment is due by 21 October 2026, 30 days after the notice.\nWhere nothing has arrived, the record below is the finding that opens the escalation rung.\n"
     },
     {
       "filename": "04-escalation.txt",
       "rung": "04-escalation",
       "citation": "12 CFR 1026.13(c)(2)",
-      "filed_at": "2026-11-02T09:00:00+08:00",
-      "text": "Kaseka case ksk-sample-001\nDocument: Escalation (04-escalation.txt)\nRail: US card billing error, Regulation Z, 12 CFR 1026.13(c)(2)\nRung date: 2 November 2026\nI am filing a complaint about a billing error that Meridian Card Services has not resolved.\nThe notice was sent on 3 September 2026. The amount in dispute is $142.00.\nWhat arrived in writing from the creditor: nothing in writing as of 3 October 2026.\nWe have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position.\nThe creditor must resolve the dispute by 2 November 2026, two complete billing cycles after the notice.\nI am asking for the credit of $142.00 and for the written explanation described in 12 CFR 1026.13(f)(1).\nIf the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.\nSincerely,\nSample Cardholder\n"
+      "filed_at": "2026-11-20T09:00:00+08:00",
+      "text": "Kaseka case ksk-sample-001\nDocument: Escalation (04-escalation.txt)\nRail: US card billing error, Regulation Z, 12 CFR 1026.13(c)(2)\nRung date: 20 November 2026\nI am filing a complaint about a billing error that Meridian Card Services has not resolved.\nThe notice was sent on 21 September 2026. The amount in dispute is $142.00.\nWhat arrived in writing from the creditor, as I record it: nothing in writing as of 21 October 2026.\nWe have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position.\nThe dates and the account details in this letter are what I state from my own records; the enclosures are what I can show.\nThe creditor must resolve the dispute by 20 November 2026, two complete billing cycles after the notice.\nI am asking for the credit of $142.00 and for the written explanation described in 12 CFR 1026.13(f)(1).\nIf the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.\nSincerely,\nSample Cardholder\n"
     },
     {
       "filename": "05-close.txt",
       "rung": "05-close",
       "citation": "12 CFR 1026.13(e), (f), (g)",
-      "filed_at": "2026-12-14",
-      "text": "Kaseka case ksk-sample-001\nDocument: Close (05-close.txt)\nRail: US card billing error, Regulation Z, 12 CFR 1026.13(e), (f), (g)\nRung date: 14 December 2026\nCase closed on 14 December 2026.\nOutcome: Meridian credited $142.00 to the account on 12 December 2026.\nThe notice was sent 1 day after the statement.\nFiled under 12 CFR 1026.13.\nKeep this folder. It is the record of what was filed, and when.\nSample Cardholder\n"
+      "filed_at": "2026-12-15",
+      "text": "Kaseka case ksk-sample-001\nDocument: Close (05-close.txt)\nRail: US card billing error, Regulation Z, 12 CFR 1026.13(e), (f), (g)\nRung date: 15 December 2026\nCase closed on 15 December 2026.\nOutcome, as I recorded it: Meridian credited $142.00 to the account on 11 December 2026.\nThe notice was sent 19 days after the statement.\nFiled under 12 CFR 1026.13.\nKeep this folder. It is the record of what was filed, and when.\nSample Cardholder\n"
     }
   ],
   "letter": {
@@ -571,7 +571,7 @@
         {
           "index": 2,
           "kind": "computed",
-          "text": "3 September 2026",
+          "text": "21 September 2026",
           "status": "ok",
           "codes": [],
           "computed_id": "notice_date_line"
@@ -644,7 +644,7 @@
         {
           "index": 10,
           "kind": "template",
-          "text": "I asked Northgate Home Supply for a refund and was refused. Their reply, quoted exactly, was:",
+          "text": "I asked Northgate Home Supply for a refund. Their reply, quoted exactly, was:",
           "status": "ok",
           "codes": [],
           "template_id": "01.merchant"
@@ -660,6 +660,14 @@
         },
         {
           "index": 12,
+          "kind": "template",
+          "text": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show.",
+          "status": "ok",
+          "codes": [],
+          "template_id": "01.assertion"
+        },
+        {
+          "index": 13,
           "kind": "computed",
           "text": "The 60-day window for this notice closes on 1 November 2026.",
           "status": "ok",
@@ -667,7 +675,7 @@
           "computed_id": "window_close"
         },
         {
-          "index": 13,
+          "index": 14,
           "kind": "template",
           "text": "I request that you credit ‹amount› to the account and send the written explanation described in 12 CFR 1026.13(f)(1).",
           "status": "refused",
@@ -684,7 +692,7 @@
           "template_id": "01.request"
         },
         {
-          "index": 14,
+          "index": 15,
           "kind": "template",
           "text": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires.",
           "status": "ok",
@@ -692,15 +700,15 @@
           "template_id": "01.ack"
         },
         {
-          "index": 15,
+          "index": 16,
           "kind": "computed",
-          "text": "A written acknowledgment is due by 3 October 2026, 30 days after the notice.",
+          "text": "A written acknowledgment is due by 21 October 2026, 30 days after the notice.",
           "status": "ok",
           "codes": [],
           "computed_id": "ack_due"
         },
         {
-          "index": 16,
+          "index": 17,
           "kind": "template",
           "text": "Under 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open.",
           "status": "ok",
@@ -708,7 +716,7 @@
           "template_id": "01.hold"
         },
         {
-          "index": 17,
+          "index": 18,
           "kind": "template",
           "text": "Sincerely,",
           "status": "ok",
@@ -716,7 +724,7 @@
           "template_id": "01.close"
         },
         {
-          "index": 18,
+          "index": 19,
           "kind": "template",
           "text": "Sample Cardholder",
           "status": "ok",
@@ -724,7 +732,7 @@
           "template_id": "01.signature"
         },
         {
-          "index": 19,
+          "index": 20,
           "kind": "template",
           "text": "Enclosed: the statement line dated 2 September 2026, and the merchant's reply dated 19 September 2026.",
           "status": "ok",
@@ -742,8 +750,8 @@
         }
       ],
       "stats": {
-        "sentences": 20,
-        "templates": 16,
+        "sentences": 21,
+        "templates": 17,
         "quotes": 1,
         "computed": 3,
         "figures": 28
@@ -773,7 +781,7 @@
         {
           "index": 2,
           "kind": "computed",
-          "text": "3 September 2026",
+          "text": "21 September 2026",
           "status": "ok",
           "codes": [],
           "computed_id": "notice_date_line"
@@ -837,7 +845,7 @@
         {
           "index": 10,
           "kind": "template",
-          "text": "I asked Northgate Home Supply for a refund and was refused. Their reply, quoted exactly, was:",
+          "text": "I asked Northgate Home Supply for a refund. Their reply, quoted exactly, was:",
           "status": "ok",
           "codes": [],
           "template_id": "01.merchant"
@@ -853,6 +861,14 @@
         },
         {
           "index": 12,
+          "kind": "template",
+          "text": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show.",
+          "status": "ok",
+          "codes": [],
+          "template_id": "01.assertion"
+        },
+        {
+          "index": 13,
           "kind": "computed",
           "text": "The 60-day window for this notice closes on 1 November 2026.",
           "status": "ok",
@@ -860,7 +876,7 @@
           "computed_id": "window_close"
         },
         {
-          "index": 13,
+          "index": 14,
           "kind": "template",
           "text": "I request that you credit $142.00 to the account and send the written explanation described in 12 CFR 1026.13(f)(1).",
           "status": "ok",
@@ -868,7 +884,7 @@
           "template_id": "01.request"
         },
         {
-          "index": 14,
+          "index": 15,
           "kind": "template",
           "text": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires.",
           "status": "ok",
@@ -876,15 +892,15 @@
           "template_id": "01.ack"
         },
         {
-          "index": 15,
+          "index": 16,
           "kind": "computed",
-          "text": "A written acknowledgment is due by 3 October 2026, 30 days after the notice.",
+          "text": "A written acknowledgment is due by 21 October 2026, 30 days after the notice.",
           "status": "ok",
           "codes": [],
           "computed_id": "ack_due"
         },
         {
-          "index": 16,
+          "index": 17,
           "kind": "template",
           "text": "Under 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open.",
           "status": "ok",
@@ -892,7 +908,7 @@
           "template_id": "01.hold"
         },
         {
-          "index": 17,
+          "index": 18,
           "kind": "template",
           "text": "Sincerely,",
           "status": "ok",
@@ -900,7 +916,7 @@
           "template_id": "01.close"
         },
         {
-          "index": 18,
+          "index": 19,
           "kind": "template",
           "text": "Sample Cardholder",
           "status": "ok",
@@ -908,7 +924,7 @@
           "template_id": "01.signature"
         },
         {
-          "index": 19,
+          "index": 20,
           "kind": "template",
           "text": "Enclosed: the statement line dated 2 September 2026, and the merchant's reply dated 19 September 2026.",
           "status": "ok",
@@ -918,8 +934,8 @@
       ],
       "needs": [],
       "stats": {
-        "sentences": 20,
-        "templates": 16,
+        "sentences": 21,
+        "templates": 17,
         "quotes": 1,
         "computed": 3,
         "figures": 30
@@ -946,8 +962,8 @@
     {
       "name": "00-case.json",
       "dir": false,
-      "bytes": 7541,
-      "sha256": "64ffd8ca95c2ec94c8b95e094ec96603df172ebb2c462113f7d3a5a7dc8ebcac"
+      "bytes": 7543,
+      "sha256": "2ab0a7510891c506e91dc81fcb66956441bbf78b16f9efde5dd2b3600b332371"
     },
     {
       "name": "01-evidence/",
@@ -963,38 +979,183 @@
     {
       "name": "01-notice.txt",
       "dir": false,
-      "bytes": 1385,
-      "sha256": "0383c070d127892b5e562668953c3231f3855adde09521b62887c23f3e0f9d64"
+      "bytes": 1495,
+      "sha256": "33479a9ae577f57538f4e4dace175cdd5f8573b72db589161da4166843c55a0e"
     },
     {
       "name": "02-followup.txt",
       "dir": false,
-      "bytes": 424,
-      "sha256": "370a9e62858e912406dea97bd3bca18e03249a93eb21b5b28db69d29a64e7c1c"
+      "bytes": 425,
+      "sha256": "728d82b09724bc040f4bfc892c10a4633e04c87a3c57f2b5b734d2ed9067946c"
     },
     {
       "name": "03-acknowledgment-check.txt",
       "dir": false,
-      "bytes": 630,
-      "sha256": "e6f76c10faadffbf7b12d6e2b035eef12d9304b220a95669bae1a7e9d612cd03"
+      "bytes": 650,
+      "sha256": "c4cc619560966a970fcb099a3d41a7ade8566546271ff646c23fd0065ebe1c74"
     },
     {
       "name": "04-escalation.txt",
       "dir": false,
-      "bytes": 944,
-      "sha256": "5a9564479870d872432404d59aee0ec5bf84c340a7699dacf0d55134bee752e0"
+      "bytes": 1087,
+      "sha256": "3c8e8f8916e4abef7bcd589fefb36d0ea32d523e520f9265044fb8bcf97981e5"
     },
     {
       "name": "05-close.txt",
       "dir": false,
-      "bytes": 418,
-      "sha256": "709aa7751bc1b33d3ed689a91d5fbb8ced951da0b62f60affeae72ef42d92335"
+      "bytes": 438,
+      "sha256": "a6588f45dd3bc971c6a574af06d921bd25f5a6e86b11d77d78f4bab985b53aac"
     }
   ],
   "box_folder": {
     "name": "Kaseka case ksk-sample-001 (worked sample)",
     "url": "https://app.box.com/s/h2cnggaq39ifauf3llhred5mevk1zfzc",
-    "note": "The real Box folder this worked sample was filed into, by the agent, through the connector."
+    "note": "The real Box folder this worked sample was filed into, by the agent, through the connector.",
+    "listed_at": "2026-12-31T04:54:31+00:00",
+    "items": [
+      {
+        "id": "452811769447",
+        "name": "01-evidence",
+        "type": "folder",
+        "size": 456,
+        "modified_at": "2026-12-30T19:56:12-08:00"
+      },
+      {
+        "id": "2688796204735",
+        "name": "00-case.json",
+        "type": "file",
+        "size": 7543,
+        "modified_at": "2026-12-30T20:54:32-08:00"
+      },
+      {
+        "id": "2688800774241",
+        "name": "01-notice.txt",
+        "type": "file",
+        "size": 1495,
+        "modified_at": "2026-12-30T20:54:33-08:00"
+      },
+      {
+        "id": "2688800423454",
+        "name": "02-followup.txt",
+        "type": "file",
+        "size": 425,
+        "modified_at": "2026-12-30T20:54:33-08:00"
+      },
+      {
+        "id": "2688800360961",
+        "name": "03-acknowledgment-check.txt",
+        "type": "file",
+        "size": 650,
+        "modified_at": "2026-12-30T20:54:34-08:00"
+      },
+      {
+        "id": "2688799549220",
+        "name": "04-escalation.txt",
+        "type": "file",
+        "size": 1087,
+        "modified_at": "2026-12-30T20:54:35-08:00"
+      },
+      {
+        "id": "2688797744828",
+        "name": "05-close.txt",
+        "type": "file",
+        "size": 438,
+        "modified_at": "2026-12-30T20:54:36-08:00"
+      }
+    ],
+    "evidence_items": [
+      {
+        "id": "2688800010292",
+        "name": "ev-001.json",
+        "type": "file",
+        "size": 133,
+        "modified_at": "2026-12-30T20:54:37-08:00"
+      },
+      {
+        "id": "2688799713440",
+        "name": "ev-001.txt",
+        "type": "file",
+        "size": 129,
+        "modified_at": "2026-12-30T20:54:38-08:00"
+      },
+      {
+        "id": "2688796702864",
+        "name": "ev-002.json",
+        "type": "file",
+        "size": 130,
+        "modified_at": "2026-12-30T20:54:39-08:00"
+      },
+      {
+        "id": "2688800101528",
+        "name": "ev-002.txt",
+        "type": "file",
+        "size": 64,
+        "modified_at": "2026-12-30T20:54:39-08:00"
+      }
+    ],
+    "read": true,
+    "uploads": [
+      {
+        "name": "00-case.json",
+        "how": "new version",
+        "status": 201,
+        "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688796204735\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986262811896\",\"sha1\":\"c1f770588367b30372d6a466153cf"
+      },
+      {
+        "name": "01-notice.txt",
+        "how": "new version",
+        "status": 201,
+        "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688800774241\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986265257248\",\"sha1\":\"5c02152a37733bd61ff34af3ca203"
+      },
+      {
+        "name": "02-followup.txt",
+        "how": "new version",
+        "status": 201,
+        "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688800423454\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986264081768\",\"sha1\":\"86ed1b04c16f424856cf48b78d360"
+      },
+      {
+        "name": "03-acknowledgment-check.txt",
+        "how": "new version",
+        "status": 201,
+        "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688800360961\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986266988567\",\"sha1\":\"ba880de38460438c8fd0f36463cf2"
+      },
+      {
+        "name": "04-escalation.txt",
+        "how": "new version",
+        "status": 201,
+        "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688799549220\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986264096583\",\"sha1\":\"235938ac4e173c6c231c386cd0aee"
+      },
+      {
+        "name": "05-close.txt",
+        "how": "new version",
+        "status": 201,
+        "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688797744828\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986262075770\",\"sha1\":\"3d8e2b6154f67f5872be5f5ae5aac"
+      },
+      {
+        "name": "01-evidence/ev-001.json",
+        "how": "new version",
+        "status": 201,
+        "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688800010292\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986261132225\",\"sha1\":\"3284b64b96fabc81a9e9a7644f28f"
+      },
+      {
+        "name": "01-evidence/ev-001.txt",
+        "how": "new version",
+        "status": 201,
+        "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688799713440\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986263933067\",\"sha1\":\"ba2f6d68732c70da5b59d88479315"
+      },
+      {
+        "name": "01-evidence/ev-002.json",
+        "how": "new version",
+        "status": 201,
+        "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688796702864\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986262161448\",\"sha1\":\"babbbbcc0d395a7be58887d823635"
+      },
+      {
+        "name": "01-evidence/ev-002.txt",
+        "how": "new version",
+        "status": 201,
+        "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688800101528\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986261122511\",\"sha1\":\"b916320bfc834dcd8b1313477d250"
+      }
+    ]
   },
   "evidence_panel": {
     "case_id": "ksk-sample-001",
@@ -1015,7 +1176,7 @@
       "refusals": 1,
       "refusal_events": [
         {
-          "at": "2026-12-31T12:42:59+08:00",
+          "at": "2026-12-31T12:56:35+08:00",
           "event": "rung.blocked",
           "detail": "01-notice: MISSING_SLOT"
         }
@@ -1035,29 +1196,29 @@
     },
     "log_tail": [
       {
-        "at": "2026-12-31T12:42:59+08:00",
+        "at": "2026-12-31T12:56:35+08:00",
         "event": "rung.filed",
         "detail": "01-notice -> 01-notice.txt (manual)"
       },
       {
-        "at": "2026-12-31T12:42:59+08:00",
+        "at": "2026-12-31T12:56:35+08:00",
         "event": "rung.filed",
         "detail": "02-followup -> 02-followup.txt (manual)"
       },
       {
-        "at": "2026-12-31T12:42:59+08:00",
+        "at": "2026-12-31T12:56:35+08:00",
         "event": "rung.filed",
         "detail": "03-acknowledgment-check -> 03-acknowledgment-check.txt (manual)"
       },
       {
-        "at": "2026-12-31T12:42:59+08:00",
+        "at": "2026-12-31T12:56:35+08:00",
         "event": "rung.filed",
         "detail": "04-escalation -> 04-escalation.txt (manual)"
       },
       {
-        "at": "2026-12-31T12:42:59+08:00",
+        "at": "2026-12-31T12:56:35+08:00",
         "event": "case.closed",
-        "detail": "Meridian credited $142.00 to the account on 12 December 2026"
+        "detail": "Meridian credited $142.00 to the account on 11 December 2026"
       }
     ]
   },
@@ -1070,28 +1231,28 @@
         "id": "01-notice",
         "demo_due": true,
         "demo_at": "+0:00",
-        "real_date": "2026-09-03",
+        "real_date": "2026-09-21",
         "citation": "12 CFR 1026.13(b)(1)"
       },
       {
         "id": "02-followup",
         "demo_due": false,
         "demo_at": "+1:00",
-        "real_date": "2026-09-10",
+        "real_date": "2026-09-28",
         "citation": "product schedule, no legal deadline"
       },
       {
         "id": "03-acknowledgment-check",
         "demo_due": false,
         "demo_at": "+2:00",
-        "real_date": "2026-10-03",
+        "real_date": "2026-10-21",
         "citation": "12 CFR 1026.13(c)(1)"
       },
       {
         "id": "04-escalation",
         "demo_due": false,
         "demo_at": "+3:00",
-        "real_date": "2026-11-02",
+        "real_date": "2026-11-20",
         "citation": "12 CFR 1026.13(c)(2)"
       }
     ],

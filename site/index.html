@@ -26,7 +26,10 @@
       <div class="hero-copy">
         <p class="eyebrow">For US cardholders whose refund was refused</p>
         <h1>Other agents draft.<br> This one refuses.</h1>
-        <p class="lede">Paste the refusal, and <strong>Kaseka</strong> gives you dated letters that cannot invent facts. No model writes a sentence: a fact enters a letter only as a whole sentence of a document you supplied, or the letter does not build. That is why it can be trusted with a deadline, and why the checker, not a model, decides what goes in.</p>
+        <p class="lede">Paste the refusal, and <strong>Kaseka</strong> gives you a dated letter it will not write from guesswork. No model writes a sentence. Every sentence in a letter is one of three things: procedure the rung declares, a whole sentence of a document you supplied, or a date the engine recomputes from the case. Every figure has to trace to one of those three, and when one does not, the letter does not build.</p>
+        <p class="aside">That refusal has a cost, and it is yours: you go and find the missing document, then file again. A drafting tool is faster because it never stops to ask you for anything.</p>
+        <p class="aside">Try the bank's own dispute button first. It is free, it starts the same clock, and it settles most disputes. Kaseka is for after that button has failed: a refusal in writing, a date you have to hit, and a record that has to hold if the bank loses the paperwork.</p>
+        <p class="aside">The nearest thing to this is a dispute-letter generator, or a general model drafting with citations. Both can put a sentence in a letter that reads like a fact you never supplied, and neither will refuse to file. The refusal is the part that is new.</p>
 
         <div class="status-chip" id="status-chip">
           <span class="dot" aria-hidden="true"></span>
@@ -57,7 +60,8 @@
           <button class="btn" id="clock-step" type="button">Step</button>
           <span class="demo-clock" id="demo-clock">demo <b>+0:00</b></span>
         </div>
-        <p class="rail-note" id="demo-note">Demo clock, one minute per rung, played fast. The dates beside each rung are the real ones and they come from the regulation, not from us.</p>
+        <p class="clock-state" id="clock-state">nothing filed yet</p>
+        <p class="rail-note" id="demo-note">Demo clock, one minute per rung, played fast. The ladder starts unfiled and files each rung as the clock reaches it. The dates beside each rung are the real ones: three of them are the regulation's, and the follow-up date is the product's own schedule.</p>
 
         <div class="folder-card" id="hero-folder">
           <div class="fc-head">
@@ -76,7 +80,7 @@
       <div class="sec-head">
         <span class="sec-num">01</span>
         <h2 class="sec-title">Four rungs, four dates, one regulation.</h2>
-        <p class="sec-sub">Every date is read off the regulation and shown next to the rung that uses it. Each rung also declares the evidence it needs. Without that evidence the rung does not fire, and the page says which slice is missing.</p>
+        <p class="sec-sub">Three of these four dates are read off the regulation. The fourth, the follow-up, is the product's own schedule: 12 CFR 1026.13 says nothing about when to chase a creditor who has gone quiet, so that date is ours and the table says so on its own row. Each rung also declares the evidence it needs. Without that evidence the rung does not fire, and the page says which slice is missing.</p>
       </div>
       <div class="table-wrap">
         <table class="req-table" id="req-table">
@@ -139,6 +143,10 @@
 
     <section class="pad" id="counters-section">
       <div class="counters" id="counters"></div>
+    </section>
+
+    <section class="pad" id="scale">
+      <p class="scale">In 2024 the CFPB logged 92,100 credit-card complaints: 3% of everything it received, and 32% more than the year before. That figure is from the bureau's own <a href="https://files.consumerfinance.gov/f/documents/cfpb_cr-annual-report_2025-05.pdf" target="_blank" rel="noopener">Consumer Response Annual Report for 2024</a>, figure 3. It counts only what reached a regulator. A dispute that dies inside the bank's own queue never appears in it, which is the case this page is about.</p>
     </section>
 
     <hr class="rule">

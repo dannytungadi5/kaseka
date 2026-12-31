@@ -46,7 +46,10 @@ def numbers_in(text):
     return _NUM.findall(text or "")
 
 
-_SENTENCE_BREAK = re.compile(r'(?<=[.!?])\s+(?=[A-Z"\u201c(])')
+# A sentence can start with a digit or a currency sign: "We cannot offer a refund.
+# 2 December 2026 was the delivery date." is two sentences, and quoting the first
+# one is honest. Missing that boundary refused a true quote.
+_SENTENCE_BREAK = re.compile(r'(?<=[.!?])\s+(?=[A-Z"\u201c(0-9$])')
 
 
 def plural(count, singular, plural_form=None):

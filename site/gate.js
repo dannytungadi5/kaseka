@@ -30,13 +30,14 @@
     UNKNOWN_COMPUTED: "no computation has that id",
     UNKNOWN_KIND: "the sentence is not template, quote or computed",
     NUMBER_UNSOURCED: "a figure in the letter is not sourced to a slot, a quote or a citation",
-    UNSOURCED_SENTENCE: "no evidence item contains this sentence"
+    UNSOURCED_SENTENCE: "no evidence item contains this sentence",
+    DATE_ORDER: "the letter cites a document dated after the letter itself"
   };
 
   function sentences(text) {
     var body = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
     if (!body) return [];
-    return body.split(/(?<=[.!?])\s+(?=[A-Z"\u201c(])/).map(function (part) {
+    return body.split(/(?<=[.!?])\s+(?=[A-Z"\u201c(0-9$])/).map(function (part) {
       return part.trim();
     }).filter(Boolean);
   }
@@ -71,6 +72,22 @@
 
   function digitsKey(token) {
     return String(token).replace(/,/g, "");
+  }
+
+  /* The refusal has to say what actually failed. If the words do appear, the
+     reason is that they are not one whole sentence of the document, and the
+     message says so instead of claiming none of the words are there. */
+  function nearestMessage(nearest) {
+    if (!nearest || !nearest.overlap) {
+      return "Refused. No evidence item contains these words, so this sentence cannot enter a letter.";
+    }
+    if (nearest.overlap >= 0.999) {
+      return "Refused. Every word of this sentence appears in " + nearest.evidence_id +
+        ", but not as one whole sentence of it. A quote has to be a complete sentence, so this one cannot enter a letter.";
+    }
+    return "Refused. This sentence is not one whole sentence of any evidence item. The closest, " +
+      nearest.evidence_id + ", contains " + Math.round(nearest.overlap * 100) +
+      "% of its words, which is not the same as containing the sentence.";
   }
 
   function overlap(a, b) {
@@ -251,6 +268,24 @@
       }
     }
 
+    // a letter cannot enclose, quote or cite a document dated after itself
+    var dates = payload.dates || {};
+    if (dates.letter_date) {
+      var asserted = dates.asserted || {};
+      for (var name in asserted) {
+        if (asserted[name] && String(asserted[name]) > String(dates.letter_date)) {
+          results.push({
+            index: -1,
+            kind: "date",
+            slot: name,
+            text: "",
+            status: "refused",
+            codes: [ref("DATE_ORDER", "", { slot: name, dated: String(asserted[name]), letter_date: String(dates.letter_date) })]
+          });
+        }
+      }
+    }
+
     var codes = {};
     for (i = 0; i < results.length; i++) for (j = 0; j < results[i].codes.length; j++) codes[results[i].codes[j].code] = 1;
     var codeList = Object.keys(codes).sort();
@@ -327,7 +362,7 @@
     return {
       admitted: false,
       code: "UNSOURCED_SENTENCE",
-      message: "Refused. No evidence item contains these words, so this sentence cannot enter a letter.",
+      message: nearestMessage(nearest),
       text: text,
       nearest: nearest,
       checked: Object.keys(evidence).length

@@ -28,7 +28,7 @@ FIELDS = {
     "amount": "142.00",
     "statement_date": "2026-09-02",
     "merchant_message_date": "2026-09-19",
-    "notice_sent": "2026-09-03",
+    "notice_sent": "2026-09-21",
     "error_type": "not_delivered",
     "statement_line": "09/02 NORTHGATE HOME SUPPLY #0088 BOISE ID KITCHEN MIXER 142.00",
     "merchant_message": (
@@ -90,7 +90,7 @@ def build():
     case["typed"]["ack_status"] = "nothing in writing as of " + _pretty(_due_date(case, "03-acknowledgment-check"))
     engine.run_rung(case, st, "03-acknowledgment-check", when=_due_date(case, "03-acknowledgment-check"))
     engine.run_rung(case, st, "04-escalation", when=_due_date(case, "04-escalation"))
-    engine.close_case(case, st, "Meridian credited $142.00 to the account on 12 December 2026", when="2026-12-14")
+    engine.close_case(case, st, "Meridian credited $142.00 to the account on 11 December 2026", when="2026-12-15")
 
     ladder = engine.ladder_view(case)
     documents = []
@@ -123,8 +123,8 @@ def build():
             "rail_source": rail.RAIL_SOURCE,
         },
         "status_chip": {
-            "headline": "This page needs no server. The case file, the checker and the letters are all here in the browser.",
-            "detail": "",
+            "headline": "Five documents in one Box folder, filed in order, each one gated before it was filed.",
+            "detail": "The case is the folder, not the compute: it reads the same whether or not the agent is awake.",
         },
         "case": json.loads(json.dumps({k: v for k, v in case.items() if k not in ("log",)})),
         "ladder": ladder,
@@ -155,17 +155,44 @@ def build():
             for e in case["evidence"]
         ],
         "folder": st.list_folder(case["case_id"]),
-        "box_folder": {
-            "name": "Kaseka case ksk-sample-001 (worked sample)",
-            "url": "https://app.box.com/s/h2cnggaq39ifauf3llhred5mevk1zfzc",
-            "note": "The real Box folder this worked sample was filed into, by the agent, through the connector.",
-        },
+        "box_folder": box_folder_block(),
         "evidence_panel": engine.evidence_api(case, st),
         "demo_clock": engine.demo_clock_state(case, 0),
         "gate": payload,
         "attacks": attacks,
     }
     return data, case
+
+
+BOX_LISTING = os.path.join(ROOT, "fixtures", "box-listing.json")
+
+
+def box_folder_block():
+    """What the Box folder actually contains, from a listing read after the upload.
+
+    Never from the fixture: if there is no listing on disk, the page says so instead
+    of claiming a folder it has not read.
+    """
+    block = {
+        "name": "Kaseka case ksk-sample-001 (worked sample)",
+        "url": "https://app.box.com/s/h2cnggaq39ifauf3llhred5mevk1zfzc",
+        "note": "The real Box folder this worked sample was filed into, by the agent, through the connector.",
+        "listed_at": None,
+        "items": [],
+        "evidence_items": [],
+        "read": False,
+    }
+    try:
+        with open(BOX_LISTING) as handle:
+            listing = json.load(handle)
+    except (OSError, ValueError):
+        return block
+    block["read"] = True
+    block["listed_at"] = listing.get("when")
+    block["items"] = listing.get("folder", {}).get("items", [])
+    block["evidence_items"] = listing.get("evidence", {}).get("items", [])
+    block["uploads"] = listing.get("actions", [])
+    return block
 
 
 def case_payload_for_attack(case):
