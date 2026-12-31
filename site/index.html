@@ -6,7 +6,7 @@
 <title>Kaseka: a billing-error notice agent that keeps its own case file</title>
 <meta name="description" content="Kaseka turns a refused refund into a billing-error notice under 12 CFR 1026.13, and keeps the case file with a clock. Every letter is locked to evidence, every step is its own document, and the escalation ladder runs on dates cited from 12 CFR 1026.13.">
 <meta property="og:title" content="Kaseka: a billing-error notice agent that keeps its own case file">
-<meta property="og:description" content="A billing-error notice agent that keeps its own case file. The page runs its checker over a worked sample: every sentence is procedure, a whole sentence of a supplied document, or a recomputed date, and a letter that cannot be traced does not build.">
+<meta property="og:description" content="A billing-error notice agent that keeps its own case file. The page runs its checker over a worked sample, and over your own two pastes without sending them anywhere: every sentence is procedure, a whole sentence of a supplied document, or a recomputed date, and a letter that cannot be traced does not build.">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="styles.css">
 <link rel="icon" href="favicon.svg">
@@ -38,6 +38,17 @@
 
 <main class="shell">
 
+  <nav class="strip" id="anchor-strip" aria-label="Sections">
+    <a href="#hero">Start</a>
+    <a href="#claim-boxes">Claim</a>
+    <a href="#rail">Ladder</a>
+    <a href="#gate">Gate</a>
+    <a href="#refusal">Refusal</a>
+    <a href="#sample">Sample</a>
+    <a href="#scale-band">Figure</a>
+    <a href="#proof">Case file</a>
+  </nav>
+
   <div class="section-tabs" id="section-tabs" role="tablist" aria-label="Sections"></div>
 
   <section class="hero" id="hero">
@@ -52,7 +63,7 @@
         <a class="cta cta-lg" href="#gate">Run the gate on the sample <span class="arw" aria-hidden="true">&#8594;</span></a>
         <a class="ghost" href="#proof">Read the case file</a>
       </div>
-      <p class="scope">The worked sample only: no case of your own, no upload, nothing leaves this page.</p>
+      <p class="scope">The worked sample is filed end to end. Your own two pastes can be gated here, and nothing is uploaded, sent or filed.</p>
 
       
     </div>
@@ -128,7 +139,7 @@
         <div class="box">
           <span class="box-n">01</span>
           <p class="box-lead">The guarantee</p>
-          <p>In the product, <b>Kaseka</b> takes the merchant's refusal and writes the billing-error notice to your bank under <b>12 CFR 1026.13</b>, which starts a clock the bank has to answer. <b>This page runs it on the worked sample below</b>: nothing here takes a case of your own. <b>No model writes a sentence.</b> A value you typed is marked <b>typed</b> where it appears in the letter, so a typed figure is never read as something a document said.</p>
+          <p>In the product, <b>Kaseka</b> takes the merchant's refusal and writes the billing-error notice to your bank under <b>12 CFR 1026.13</b>, which starts a clock the bank has to answer. <b>This page runs it on the worked sample below, and on your own two pastes in the gate</b>: the sample is filed end to end, and your own text is gated and not filed. <b>No model writes a sentence.</b> A value you typed is marked <b>typed</b> where it appears in the letter, so a typed figure is never read as something a document said.</p>
         </div>
         <div class="box">
           <span class="box-n">02</span>
@@ -209,7 +220,7 @@
       <h2>Try to make it assert something it cannot source.</h2>
       <span>The same checker the engine runs before it files</span>
     </div>
-    <p class="gate-scope"><b>What this box does:</b> it runs the checker over the worked sample case on this page. It does not start a new case and it does not send anything to a bank.</p>
+    <p class="gate-scope"><b>What these boxes do:</b> the first runs the checker over the worked sample; the second runs it over your own two pastes. Neither sends anything to a bank, and the second files nothing: it builds the notice skeleton from your words and tells you what is missing.</p>
 
     <div class="flow" aria-label="How the gate decides">
       <div class="step">
@@ -250,6 +261,33 @@
       <div class="gate-presets" id="attack-presets"></div>
       <div class="gate-result" id="attack-result" aria-live="polite"></div>
     </div>
+
+    <div class="own-box" id="own-box">
+      <div class="own-head">
+        <span>Your own case</span>
+        <span>same checker, your words</span>
+      </div>
+      <p class="own-note"><b>Paste your own two documents and the same gate runs on them, here, in your browser.</b> Nothing is sent, uploaded or filed, and this does not build your letter: it tells you which of the three sources each sentence of the notice would need, and which are missing from what you pasted.</p>
+      <div class="own-grid">
+        <label class="own-field">
+          <span>The merchant's refusal, as they wrote it</span>
+          <textarea id="own-message" rows="3" spellcheck="false" placeholder="We have reviewed your request and cannot offer a refund because..."></textarea>
+        </label>
+        <label class="own-field">
+          <span>The statement line that shows the charge</span>
+          <textarea id="own-line" rows="3" spellcheck="false" placeholder="09/02 NORTHGATE HOME SUPPLY #0088 BOISE ID KITCHEN MIXER 142.00"></textarea>
+        </label>
+        <label class="own-field own-field-date">
+          <span>The statement's date</span>
+          <input id="own-date" type="date" />
+        </label>
+      </div>
+      <div class="gate-actions">
+        <button id="own-run" class="btn btn-ink" type="button">Run the gate on my own text</button>
+        <span class="gate-hint">nothing leaves this page</span>
+      </div>
+      <div class="own-result" id="own-result" aria-live="polite"></div>
+    </div>
   </section>
 
   <section class="band" id="refusal">
@@ -273,7 +311,7 @@
             <button class="btn btn-ink" id="bind-run" type="button">Bind it and file the rung</button>
             <div class="bind-status" id="bind-status">waiting for the statement line</div>
           </div>
-          <p class="bind-note">This box binds the worked sample's own statement line. A second case would bind its own, and nothing here is hardcoded to this one beyond the sample it names.</p>
+          <p class="bind-note">This box binds the worked sample's own statement line. A second case would bind its own, and nothing here is hardcoded to this one beyond the sample it names. Nothing on this page writes to Box either: the folder below is read from Box, and this box only replays it.</p>
           <p class="bind-source" id="bind-source" hidden></p>
           <p class="bind-filed" id="bind-filed" hidden></p>
         </div>
@@ -333,6 +371,7 @@
 </main>
 
 <script src="gate.js"></script>
+<script src="intake.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
 </body>

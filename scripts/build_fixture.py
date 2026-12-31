@@ -176,6 +176,23 @@ def build():
         "evidence_panel": engine.evidence_api(case, st),
         "demo_clock": engine.demo_clock_state(case, 0),
         "gate": payload,
+        # what a client-side intake needs to build the same letter skeleton for a
+        # visitor's own two pastes: the rung's plan, the computed sentence templates and
+        # the legal figures the rung declares
+        "own_case": {
+            "plan": rail.RUNGS[[r["id"] for r in rail.RUNGS].index("01-notice")]["plan"],
+            "computed": {
+                cid: {
+                    "template": spec["template"],
+                    "deadline": spec["deadline"],
+                    "raw": bool(spec.get("raw")),
+                    "count_word": spec.get("count_word"),
+                }
+                for cid, spec in rail.COMPUTED.items()
+            },
+            "declared_numbers": payload.get("declared_numbers") or [],
+            "slot_specs": payload.get("slot_specs") or {},
+        },
         "attacks": attacks,
     }
     return data, case

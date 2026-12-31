@@ -175,6 +175,34 @@ async function layer1(browser) {
   await page.close();
 }
 
+async function layer1b(browser) {
+  const page = await newPage(browser);
+
+  await check(1, 'the own-case box gates two pastes in the browser', async () => {
+    await page.click('#section-tabs .stab, .navlinks a[href="#gate"]').catch(() => {});
+    await page.evaluate(() => {
+      document.getElementById('own-message').value = 'We have reviewed your request and cannot offer a refund because the item was delivered as described.';
+      document.getElementById('own-line').value = '09/02 NORTHGATE HOME SUPPLY #0088 BOISE ID KITCHEN MIXER 142.00';
+      document.getElementById('own-date').value = '2026-09-02';
+      document.getElementById('own-run').click();
+    });
+    await new Promise((r) => setTimeout(r, 400));
+    const out = await page.evaluate(() => ({
+      verdict: (document.querySelector('.own-verdict') || {}).textContent || '',
+      sentences: document.querySelectorAll('.own-list li').length,
+      missing: (document.querySelector('.own-missing') || {}).textContent || '',
+      admitted: [...document.querySelectorAll('.own-list .tag')].filter((t) => t.textContent === 'ok').length
+    }));
+    ok(out.verdict.indexOf('refused') === 0, 'the verdict line says refused, got: ' + out.verdict);
+    ok(out.sentences >= 20, 'every sentence is listed, got ' + out.sentences);
+    ok(out.admitted >= 8, 'the sentences the pastes do support are admitted, got ' + out.admitted);
+    ok(out.missing.indexOf('your name') !== -1, 'the missing slots are named, got: ' + out.missing.slice(0, 60));
+  });
+
+  await check(1, 'the own-case box leaves no script error', () => eq(page.__errors, [], 'page errors'));
+  await page.close();
+}
+
 /* ---------- layer 2: regression ---------- */
 async function layer2(browser) {
   const page = await newPage(browser, 1576, 1000);
@@ -568,6 +596,7 @@ async function layer5(browser) {
 (async () => {
   const browser = await puppeteer.launch({ executablePath: CHROME, args: ['--no-sandbox', '--font-render-hinting=none'] });
   await layer1(browser);
+  await layer1b(browser);
   await layer2(browser);
   await layer3(browser);
   await layer4(browser);

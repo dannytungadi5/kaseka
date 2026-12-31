@@ -79,6 +79,13 @@ def parse_statement_line(line):
         rest = line[len(out["mmdd"]):].strip()
     else:
         rest = line
+    # a statement line reads MERCHANT [CITY] STORE# ... : the merchant is what sits before
+    # the store marker, and the token right after it is the city, not part of the name
+    store = re.search(r"#\S+", rest)
+    if store:
+        # the name is what precedes the store marker; the city, the state and the product
+        # words that follow it are not part of the merchant
+        rest = rest[: store.start()]
     rest = _MONEY.sub("", rest)
     rest = re.sub(r"#\S+", "", rest)
     rest = re.sub(r"\b[A-Z]{2}\b", "", rest)

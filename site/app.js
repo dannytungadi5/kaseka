@@ -225,22 +225,8 @@
   Array.prototype.forEach.call(document.querySelectorAll('.cta[href="#gate"]'), function (link) {
     link.addEventListener("click", function () {
       window.setTimeout(function () {
-        if (!input) return;
-        input.focus({ preventScroll: true });
-        // one screen should hold both the gate's heading and the field the reader types
-        // into: scroll to the panel when they fit together, to the field when they do not
-        var bar = document.getElementById("section-tabs");
-        var barH = bar && getComputedStyle(bar).display !== "none" ? bar.getBoundingClientRect().height : 0;
-        var gate = document.getElementById("gate");
-        var room = window.innerHeight - barH - 20;
-        var need = gate ? input.getBoundingClientRect().bottom - gate.getBoundingClientRect().top : Infinity;
-        if (gate && need <= room) {
-          var top = gate.getBoundingClientRect().top + window.scrollY - barH - 10;
-          window.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" });
-        } else {
-          input.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
-        }
-      }, 60);
+        if (input) input.focus({ preventScroll: true });
+      }, 120);
     });
   });
 
@@ -401,7 +387,7 @@
       } else if (sentence.kind === "computed") {
         line.appendChild(el("span", "src", "computed"));
       } else if (typedIn(sentence.template_id)) {
-        line.appendChild(el("span", "src", "typed"));
+        line.appendChild(el("span", "src", "you typed this"));
       }
       if (mode === "after" && refused) {
         line.classList.add("ok");
@@ -759,8 +745,9 @@
     // a reload on desktop lands on the document that was open, like the section tabs
     var wanted = (window.location.hash || "").slice(1);
     var startAt = 0;
+    var linked = false;
     D.documents.forEach(function (doc, index) {
-      if (wanted && String(doc.filename).replace(/\.txt$/, "") === wanted) startAt = index;
+      if (wanted && String(doc.filename).replace(/\.txt$/, "") === wanted) { startAt = index; linked = true; }
     });
 
     D.documents.forEach(function (doc, index) {
@@ -812,6 +799,18 @@
     host.appendChild(bar);
     host.appendChild(panels);
     select(startAt, true);
+    if (linked) {
+      // a link to a document lands on the document, not on the top of the page
+      window.setTimeout(function () {
+        // the section tabs are built after this block, so the panel is opened here
+        var buttons = document.querySelectorAll("#section-tabs .stab");
+        Array.prototype.forEach.call(buttons, function (b, i) {
+          if (b.textContent.trim().toLowerCase() === "sample") b.click();
+        });
+        var tab = document.getElementById("doctab-" + startAt);
+        if (tab) tab.scrollIntoView({ block: "start", behavior: "auto" });
+      }, 120);
+    }
   })();
 
   /* ---------- portrait: one section per tab ----------
@@ -861,8 +860,7 @@
       event.preventDefault();
       pick(index, false);
       if (window.history && history.replaceState) history.replaceState(null, "", "#" + id);
-      var top = target.getBoundingClientRect().top + window.scrollY - tabOffset();
-      window.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" });
+      jumpTo(target);
     }
 
     // the bar is two rows on a phone and one on a tablet, so measure it rather than
@@ -870,9 +868,42 @@
     function tabOffset() {
       var bar = document.getElementById("section-tabs");
       var nav = document.querySelector(".nav");
-      var barH = bar ? bar.getBoundingClientRect().height : 0;
       var navH = nav ? Math.max(0, nav.getBoundingClientRect().height) : 0;
-      return Math.round(barH + navH);
+      var barH = 0;
+      if (bar) {
+        var cs = getComputedStyle(bar);
+        if (cs.display !== "none" && (cs.position === "sticky" || cs.position === "fixed")) {
+          barH = bar.getBoundingClientRect().height;
+        }
+      }
+      return Math.round(navH + barH);
+    }
+
+    // one offset for every anchor on the page, published so native jumps use it too
+    function publishOffset() {
+      var value = tabOffset();
+      document.documentElement.style.setProperty("--anchor", value + "px");
+      return value;
+    }
+    publishOffset();
+    window.addEventListener("resize", publishOffset);
+
+    // the only place that scrolls: an element lands just under the sticky chrome
+    function jumpTo(element) {
+      if (!element) return;
+      var offset = tabOffset();
+      var target = element;
+      // the gate is the one anchor whose point is the field: if the heading and the field
+      // cannot share a screen, land on the field rather than on a heading nobody can type into
+      var field = document.getElementById("attack-input");
+      if (field && element.contains(field)) {
+        var room = window.innerHeight - offset - 20;
+        var need = field.getBoundingClientRect().bottom - element.getBoundingClientRect().top;
+        if (need > room) target = field;
+      }
+      var top = target.getBoundingClientRect().top + window.scrollY - offset;
+      if (target === field) top = field.getBoundingClientRect().top + window.scrollY - Math.max(offset, (window.innerHeight - field.getBoundingClientRect().height) / 2);
+      window.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" });
     }
 
     function panelFor(hash) {
@@ -957,11 +988,7 @@
       if (!silent && built[index].hash && window.history && history.replaceState) {
         history.replaceState(null, "", built[index].hash);
       }
-      if (scroll) {
-        var target = built[index].panel;
-        var top = target.getBoundingClientRect().top + window.scrollY - tabOffset();
-        window.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" });
-      }
+      if (scroll) jumpTo(built[index].panel);
     }
 
     host.addEventListener("keydown", function (event) {
@@ -1047,6 +1074,64 @@
     foot.appendChild(el("span", "mini-why", why || "one sentence has no source"));
     card.appendChild(foot);
     host.appendChild(card);
+  })();
+
+  /* ---------- the visitor's own case ----------
+     Their two pastes, the same gate, nothing sent anywhere. The result lists every
+     sentence with its verdict and then the slots nothing in their pastes can fill, so
+     the answer is "here is what is missing", never "here is your letter". */
+  (function () {
+    var run = $("own-run");
+    var out = $("own-result");
+    if (!run || !out || !window.KasekaIntake) return;
+    run.addEventListener("click", function () {
+      var statementLine = ($("own-line") || {}).value || "";
+      var message = ($("own-message") || {}).value || "";
+      var date = ($("own-date") || {}).value || "";
+      out.textContent = "";
+      if (!statementLine.trim() || !message.trim()) {
+        var need = el("p", "own-missing", "Both pastes are needed: the merchant's refusal and the statement line. Without them there is nothing to gate.");
+        out.appendChild(need);
+        return;
+      }
+      var built = window.KasekaIntake.build({
+        statementLine: statementLine,
+        merchantMessage: message,
+        statementDate: date || null,
+        noticeDate: (function () {
+          // the notice a visitor would send today, not the day this page was built
+          var d = new Date();
+          var m = d.getMonth() + 1, day = d.getDate();
+          return d.getFullYear() + "-" + (m < 10 ? "0" : "") + m + "-" + (day < 10 ? "0" : "") + day;
+        })()
+      }, D);
+      var verdict = built.verdict;
+      var head = el("div", "own-verdict " + (verdict.accepted ? "ok" : "refused"),
+        verdict.accepted ? "accepted: every sentence traces to a source" :
+          "refused: " + verdict.codes.join(", "));
+      out.appendChild(head);
+
+      var list = el("ul", "own-list");
+      verdict.sentences.slice(0, 24).forEach(function (sentence) {
+        var li = el("li");
+        var tag = el("span", "tag " + (sentence.status === "refused" ? "refused" : "ok"),
+          sentence.status === "refused" ? "refused" : "ok");
+        var body = el("span", null, sentence.text || "");
+        li.appendChild(tag);
+        li.appendChild(body);
+        list.appendChild(li);
+      });
+      out.appendChild(list);
+
+      if (built.missing.length) {
+        var names = built.missing.map(function (m) { return m.label; });
+        out.appendChild(el("p", "own-missing",
+          "What your pastes do not carry, and what the notice would need: " + names.join(", ") + ". " +
+          "Each of those is a slot the letter prints, and a slot with nothing behind it is why the letter does not build."));
+      }
+      out.appendChild(el("p", "own-foot",
+        "Built from your two pastes in this browser. Nothing was sent, uploaded or filed, and no letter was written for you."));
+    });
   })();
 
   /* ---------- sections come in as they are reached ---------- */
@@ -1155,6 +1240,7 @@
       $("box-folder-caption").hidden = false;
     }
 
+    var boxEvidence = ((D.box_folder && D.box_folder.evidence_items) || []).length;
     var kv = $("evidence-kv");
     var panel = D.evidence_panel;
     var rows = [
@@ -1162,8 +1248,9 @@
       ["rail", panel.rail],
       ["status", panel.status],
       ["compute required", panel.sprite_state === "not_created" ? "none" : panel.sprite_state],
-      ["items in the folder", panel.folder.files + ": " + panel.folder.documents_filed +
-        " documents, the state file, and 4 evidence files in the 01-evidence subfolder"],
+      ["items in the folder", panel.folder.files + " items: " + panel.folder.documents_filed +
+        " documents and the state file, plus the 01-evidence folder" +
+        (boxEvidence ? ", which holds " + boxEvidence + " files in Box" : "")],
       ["documents filed", panel.folder.documents_filed],
       ["evidence items", panel.folder.evidence_items],
       ["letters accepted", panel.gate.letters_accepted + " of " + panel.gate.letters_built],

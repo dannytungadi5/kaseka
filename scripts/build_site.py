@@ -22,7 +22,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, "site")
 DIST = os.path.join(ROOT, "dist")
-FILES = ["index.html", "styles.css", "app.js", "gate.js", "data.js", "logo.svg", "favicon.svg"]
+FILES = ["index.html", "styles.css", "app.js", "gate.js", "intake.js", "data.js", "logo.svg", "favicon.svg"]
 # the two fonts are self-hosted: no Google hotlink, no network call at runtime
 ASSET_DIRS = [os.path.join("fonts", "fonts.css"), os.path.join("fonts", "instrument-sans.woff2"),
               os.path.join("fonts", "jetbrains-mono.woff2")]

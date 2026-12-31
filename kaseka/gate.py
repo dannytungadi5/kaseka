@@ -38,11 +38,14 @@ CODES = {
     "UNKNOWN_COMPUTED": "no computation has that id",
     "UNKNOWN_KIND": "the sentence is not template, quote or computed",
     "NUMBER_UNSOURCED": "a figure in the letter is not sourced to a slot, a quote or a citation",
+    "STALE_DATE": "this is the letter's own sentence, but the date in it was changed",
     "UNSOURCED_SENTENCE": "no evidence item contains this sentence",
     "DATE_ORDER": "the letter cites a document dated after the letter itself",
 }
 
 _PLACEHOLDER = re.compile(r"\{\{([a-z_0-9]+)\}\}")
+# a slot that is missing prints ‹name›; the name is not a figure in the letter
+_SLOT_MARK = re.compile(r"\u2039[a-z_0-9]+\u203a")
 # A citation is allowed to carry its own figures: 12 CFR 1026.13(f)(1) is one token.
 _CITE = re.compile(r"\b\d+\s*CFR\s*[\d.]+(?:\([a-z0-9]+\))*")
 
@@ -314,13 +317,13 @@ def check(payload):
     for sentence in sentences:
         kind = sentence.get("kind")
         if kind in ("quote", "computed"):
-            for token in numbers_in(_CITE.sub("", sentence.get("text") or "")):
+            for token in numbers_in(_SLOT_MARK.sub("", _CITE.sub("", sentence.get("text") or ""))):
                 allowed.add(digits_key(token))
     for name in used_slots:
         for token in numbers_in(str((slots.get(name) or {}).get("rendered") or "")):
             allowed.add(digits_key(token))
     for index, sentence in enumerate(sentences):
-        for token in numbers_in(_CITE.sub("", sentence.get("text") or "")):
+        for token in numbers_in(_SLOT_MARK.sub("", _CITE.sub("", sentence.get("text") or ""))):
             if digits_key(token) not in allowed:
                 results[index]["codes"].append(_sentence("NUMBER_UNSOURCED", sentence.get("text"), figure=token))
                 results[index]["status"] = "refused"
@@ -342,6 +345,56 @@ def check(payload):
             "figures": len(numbers_in(rendered)),
         },
     }
+
+
+_STALE_MASK = (
+    (re.compile(r"\b\d{1,2}\s+[A-Z][a-z]+\s+\d{4}\b"), "\u0001"),
+    (re.compile(r"\b\d{4}-\d{2}-\d{2}\b"), "\u0001"),
+    (re.compile(r"\$?\d[\d,]*\.?\d*"), "\u0001"),
+)
+_STALE_TOKEN = re.compile(r"\b\d{1,2}\s+[A-Z][a-z]+\s+\d{4}\b|\$?\d[\d,]*\.?\d*")
+
+
+def _starts_sentence(text, body):
+    at = str(body or "").find(text)
+    if at <= 0:
+        return True
+    return bool(re.search(r"[.!?]\s+$", str(body)[:at]))
+
+
+def _mask(text):
+    out = str(text or "")
+    for pattern, replacement in _STALE_MASK:
+        out = pattern.sub(replacement, out)
+    return " ".join(out.split())
+
+
+def stale_against_letter(text, payload):
+    """The letter's own sentence with one value changed is a stale date, not an
+    unsourced sentence: naming the wrong fault sends the reader to fix the wrong thing."""
+    candidates = list((payload or {}).get("sentences") or [])
+    for name, value in ((payload or {}).get("computed") or {}).items():
+        if isinstance(value, str):
+            candidates.append({"text": value, "computed_id": name})
+    for candidate in candidates:
+        rendered = (candidate or {}).get("text") or ""
+        if not rendered or rendered == text:
+            continue
+        if _mask(rendered) != _mask(text):
+            continue
+        got_all = _STALE_TOKEN.findall(text)
+        want_all = _STALE_TOKEN.findall(rendered)
+        got = want = None
+        for k in range(max(len(got_all), len(want_all))):
+            a = got_all[k] if k < len(got_all) else None
+            b = want_all[k] if k < len(want_all) else None
+            if a != b:
+                got, want = a, b
+                break
+        if not want:
+            continue
+        return {"got": got, "want": want, "id": candidate.get("template_id") or candidate.get("computed_id") or "template"}
+    return None
 
 
 def attack(text, payload):
@@ -366,6 +419,17 @@ def attack(text, payload):
 
     if not fold(text):
         return {"admitted": False, "code": "EMPTY", "message": "Nothing pasted.", "text": text}
+
+    stale = stale_against_letter(text, payload)
+    if stale:
+        return {
+            "admitted": False,
+            "code": "STALE_DATE",
+            "message": "Refused. This is the letter's own sentence (" + stale["id"] + "), but it reads "
+            + str(stale["got"]) + " where the engine computes " + str(stale["want"])
+            + ". A date in a letter is computed from the case, not typed, so this one cannot enter it.",
+            "text": text,
+        }
 
     for rendered in payload.get("sentences") or []:
         if fold(rendered.get("text")) == fold(text):
@@ -426,7 +490,7 @@ def attack(text, payload):
         message = (
             "Refused. This sentence is not one whole sentence of any evidence item. The closest, "
             + str(nearest.get("evidence_id")) + ", contains " + str(int(round(nearest.get("overlap") * 100)))
-            + "% of its words, which is not the same as containing the sentence."
+            + "% of its words, counted as unique words and not meaning, which is not the same as containing the sentence."
         )
     if nearest and nearest.get("overlap", 0) >= 0.999:
         body_raw = str(nearest.get("body") or "")
@@ -440,6 +504,8 @@ def attack(text, payload):
             differs.append("the quotation marks around it")
         elif low in body_low and text not in body_raw:
             differs.append("the capital letters")
+        elif low in body_low and text in body_raw and re.search(r"[.!?]\s*$", text) and not _starts_sentence(text, body_raw):
+            differs.append("the fact that it starts in the middle of the document's sentence")
         elif bare != text and bare.lower() in body_low:
             differs.append("the punctuation at the end")
         elif bare == text and (low + ".") in body_low:

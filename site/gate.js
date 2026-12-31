@@ -15,11 +15,14 @@
 })(typeof self !== "undefined" ? self : this, function () {
   var MIN_QUOTE_CHARS = 12;
   var PLACEHOLDER = /\{\{([a-z_0-9]+)\}\}/g;
+  // a slot that is missing prints ‹name›; the name is not a figure in the letter
+  var SLOT_MARK = /\u2039[a-z_0-9]+\u203a/g;
   var CITE = /\b\d+\s*CFR\s*[\d.]+(?:\([a-z0-9]+\))*/g;
   var NUM = /\d[\d,]*(?:\.\d+)?/g;
 
   var CODES = {
     MISSING_SLOT: "a slot the sentence needs has no evidence behind it",
+    STALE_DATE: "this is the letter's own sentence, but the date in it was changed",
     UNSOURCED_QUOTE: "the quoted words are not in the evidence item they name",
     SHORT_QUOTE: "the quote is too short to mean anything on its own",
     NO_EVIDENCE_ITEM: "the sentence names an evidence item that does not exist",
@@ -94,6 +97,48 @@
   /* The refusal has to say what actually failed. If the words do appear, the
      reason is that they are not one whole sentence of the document, and the
      message says so instead of claiming none of the words are there. */
+  function startsSentence(text, body) {
+    var at = String(body).indexOf(text);
+    if (at <= 0) return true;
+    var before = String(body).slice(0, at);
+    return /[.!?]\s+$/.test(before);
+  }
+
+  // A sentence the letter itself prints, with one date or figure changed, is not an
+  // unsourced sentence: it is the engine's own sentence with a stale value, and saying
+  // "no evidence contains these words" about it names the wrong fault.
+  function staleAgainstLetter(text, payload) {
+    var rendered = ((payload && payload.sentences) || []).slice();
+    var computedMap = (payload && payload.computed) || {};
+    Object.keys(computedMap).forEach(function (id) {
+      if (typeof computedMap[id] === "string") rendered.push({ text: computedMap[id], computed_id: id });
+    });
+    var mask = function (value) {
+      return String(value == null ? "" : value)
+        .replace(/\b\d{1,2}\s+[A-Z][a-z]+\s+\d{4}\b/g, "\u0001")
+        .replace(/\b\d{4}-\d{2}-\d{2}\b/g, "\u0001")
+        .replace(/\$?\d[\d,]*\.?\d*/g, "\u0001")
+        .replace(/\s+/g, " ")
+        .trim();
+    };
+    for (var i = 0; i < rendered.length; i++) {
+      var candidate = rendered[i];
+      if (!candidate || !candidate.text) continue;
+      if (candidate.text === text) continue;
+      if (mask(candidate.text) !== mask(text)) continue;
+      var TOKEN = /\b\d{1,2}\s+[A-Z][a-z]+\s+\d{4}\b|\$?\d[\d,]*\.?\d*/g;
+      var gotAll = String(text).match(TOKEN) || [];
+      var wantAll = String(candidate.text).match(TOKEN) || [];
+      var got = null, want = null;
+      for (var k = 0; k < Math.max(gotAll.length, wantAll.length); k++) {
+        if (gotAll[k] !== wantAll[k]) { got = gotAll[k]; want = wantAll[k]; break; }
+      }
+      if (!want) continue;
+      return { got: got, want: want, id: candidate.template_id || candidate.computed_id || "template" };
+    }
+    return null;
+  }
+
   function nearestMessage(nearest) {
     if (!nearest || !nearest.overlap) {
       return "Refused. No evidence item contains these words, so this sentence cannot enter a letter.";
@@ -111,7 +156,9 @@
         differs.push("the quotation marks around it");
       } else if (bodyLow.indexOf(low) >= 0 && bodyRaw.indexOf(t) < 0) {
         // the words are there in some other casing: that is the whole difference
-        differs.push(/[A-Z]/.test(t) && low === t.replace(/[A-Z]/g, function (c) { return c.toLowerCase(); }) ? "the capital letters" : "the capital letters");
+        differs.push("the capital letters");
+      } else if (bodyLow.indexOf(low) >= 0 && bodyRaw.indexOf(t) >= 0 && /[.!?]\s*$/.test(t) && !startsSentence(t, bodyRaw)) {
+        differs.push("the fact that it starts in the middle of the document's sentence");
       } else if (bare !== t && bodyLow.indexOf(bare.toLowerCase()) >= 0) {
         differs.push("the punctuation at the end");
       } else if (bare === t && bodyLow.indexOf(low + ".") >= 0) {
@@ -126,7 +173,7 @@
     }
     return "Refused. This sentence is not one whole sentence of any evidence item. The closest, " +
       nearest.evidence_id + ", contains " + Math.round(nearest.overlap * 100) +
-      "% of its words, which is not the same as containing the sentence.";
+      "% of its words, counted as unique words and not meaning, which is not the same as containing the sentence.";
   }
 
   function overlap(a, b) {
@@ -314,7 +361,7 @@
     for (i = 0; i < declared.length; i++) allowed[declared[i]] = 1;
     for (i = 0; i < sentences.length; i++) {
       if (sentences[i].kind === "quote" || sentences[i].kind === "computed") {
-        var nums = numbersIn((sentences[i].text || "").replace(CITE, ""));
+        var nums = numbersIn((sentences[i].text || "").replace(CITE, "").replace(SLOT_MARK, ""));
         for (j = 0; j < nums.length; j++) allowed[digitsKey(nums[j])] = 1;
       }
     }
@@ -324,7 +371,7 @@
       for (j = 0; j < rn.length; j++) allowed[digitsKey(rn[j])] = 1;
     }
     for (i = 0; i < sentences.length; i++) {
-      var scan = numbersIn((sentences[i].text || "").replace(CITE, ""));
+      var scan = numbersIn((sentences[i].text || "").replace(CITE, "").replace(SLOT_MARK, ""));
       for (j = 0; j < scan.length; j++) {
         if (!allowed[digitsKey(scan[j])]) {
           results[i].codes.push(ref("NUMBER_UNSOURCED", sentences[i].text, { figure: scan[j] }));
@@ -390,6 +437,16 @@
   function attack(text, payload) {
     payload = payload || {};
     text = String(text == null ? "" : text).trim();
+    var stale = staleAgainstLetter(text, payload);
+    if (stale) {
+      return {
+        admitted: false,
+        code: "STALE_DATE",
+        message: "Refused. This is the letter's own sentence (" + stale.id + "), but it reads " + stale.got +
+          " where the engine computes " + stale.want + ". A date in a letter is computed from the case, not typed, so this one cannot enter it.",
+        text: text
+      };
+    }
     var evidence = payload.evidence || {};
     var templates = payload.templates || {};
     var computed = payload.computed || {};
