@@ -877,6 +877,30 @@ def test_the_ownership_cookie_is_secure_over_https():
         server.shutdown()
 
 
+def test_the_panel_button_fills_a_typed_slot():
+    """A typed slot is satisfied by the value the panel hands over, so rung 01 can be run from the page."""
+    st, record = full_case()
+    del record["typed"]["consumer_address"]
+    case_mod.save(st, record)
+    verdict = engine.evaluate(record, "01-notice")["verdict"]
+    assert "SLOT_EMPTY" in verdict["codes"] or any(n["slot"] == "consumer_address" for n in verdict["needs"]), \
+        "the rung is blocked on the address before the panel fills it"
+    assert not verdict["accepted"], "rung 01 cannot run without the address"
+
+    engine.add_evidence_and_rebind(record, st, "consumer_address",
+                                   "your address as it appears on the statement",
+                                   "One Example Street, Boise, Idaho")
+    eq(record["typed"]["consumer_address"], "One Example Street, Boise, Idaho", "the typed slot holds the value")
+    stored = st.read_state(record["case_id"])
+    eq(stored["typed"]["consumer_address"], "One Example Street, Boise, Idaho", "and it was saved, not just held")
+
+    verdict = engine.evaluate(stored, "01-notice")["verdict"]
+    assert verdict["accepted"], "with the address in place the rung is accepted: %r" % (verdict["codes"],)
+    result = engine.run_rung(stored, st, "01-notice")
+    assert result["filed"], result
+    eq(result["document"], "01-notice.txt")
+
+
 TESTS = [value for name, value in sorted(globals().items()) if name.startswith("test_")]
 
 if __name__ == "__main__":
