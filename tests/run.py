@@ -438,6 +438,12 @@ def test_the_readme_sizes_are_the_sizes_that_ship():
     import os
 
     dist = os.path.join(ROOT, "dist")
+    if not os.path.isdir(dist):
+        # a fresh clone has no dist/: build it once and measure that build. Reading a
+        # missing directory is what turned this check red on a first run and green on every
+        # run after it, which reads as a broken repo to anyone who runs the suite once.
+        subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "build_site.py")],
+                       cwd=ROOT, capture_output=True, text=True, check=True)
     six = ["index.html", "styles.css", "app.js", "gate.js", "intake.js", "data.js"]
     six_bytes = sum(os.path.getsize(os.path.join(dist, f)) for f in six)
     total_bytes = 0

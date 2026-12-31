@@ -1047,12 +1047,12 @@
     else if (mq.addListener) mq.addListener(apply);
   })();
 
-  /* the landing's own footer: the folder is named, and not offered as a link. The Box
-     connector cannot create a shared link, so a visitor cannot open the folder, and a
-     link that refuses them would be the page claiming access it does not have. */
+  /* the landing's own footer: the folder link comes from the case data. The link was made
+     by the folder's owner in Box, not by the agent, and it opens signed out: a reader can
+     check the filing instead of taking the page's word for it. */
   (function () {
-    var label = $("land-box");
-    if (label && D.box_folder && D.box_folder.case_id) label.textContent = "Box folder, not shared";
+    var link = $("land-box");
+    if (link && D.box_folder && D.box_folder.url) link.href = D.box_folder.url;
   })();
 
   /* ---------- the proof, on the first screen of the Start panel ----------
@@ -1141,8 +1141,11 @@
       if (!date) need.push("the statement's date");
       if (need.length) {
         var named = need.length === 1 ? need[0] : need.slice(0, -1).join(", ") + " and " + need[need.length - 1];
+        // the date's explanation belongs to the case where the date is what is missing, not
+        // to every message the box can print
+        var because = date ? "" : " The date is one of the three because the 60-day window and the acknowledgment deadline are computed from it, and a sentence that prints no date is not a sentence.";
         out.appendChild(el("p", "own-missing",
-          "Not run: " + named + (need.length === 1 ? " is" : " are") + " still needed. The date is one of the three because the 60-day window and the acknowledgment deadline are computed from it, and a sentence that prints no date is not a sentence."));
+          "Not run: " + named + (need.length === 1 ? " is" : " are") + " still needed." + because));
         return;
       }
       var built = window.KasekaIntake.build({
@@ -1309,10 +1312,13 @@
       $("folder-note").textContent =
         "No Box listing was read for this build, so this list is the local folder and claims nothing about Box.";
     }
-    if (D.box_folder && D.box_folder.listed_at) {
-      // the folder is not shared, so this says what the page actually shows: a listing the
-      // build read through the connector, and a folder that opens for its owner only
-      $("box-folder-caption").textContent = "Filed by the agent through the connector, and read back as the listing above. The folder is not shared: this page shows what is in it, and opening it is the owner's, in Box.";
+    if (D.box_folder && D.box_folder.url) {
+      var open = $("box-folder-link");
+      open.href = D.box_folder.url;
+      open.textContent = "Open this folder in Box";
+      open.hidden = false;
+      // checked signed out: the link opens the folder with no login, so say that plainly
+      $("box-folder-caption").textContent = "Filed by the agent through the connector, and read back as the listing above. The folder is open by link, made by its owner in Box rather than by the agent, and it opens with no login: the same six documents are in it, so the filing can be checked here rather than taken on trust. The case in it is synthetic.";
       $("box-folder-caption").hidden = false;
     }
 

@@ -417,6 +417,16 @@
       }
     }
 
+    // the row that prints the offending date has to agree with the verdict: a letter-level
+    // refusal beside a sentence that still reads OK is the page arguing with itself
+    function isoFrom(value) {
+      var ms = asDate(value);
+      if (ms === null) return "";
+      var d = new Date(ms);
+      return d.getUTCFullYear() + "-" + (d.getUTCMonth() < 9 ? "0" : "") + (d.getUTCMonth() + 1) +
+        "-" + (d.getUTCDate() < 10 ? "0" : "") + d.getUTCDate();
+    }
+
     // a letter cannot enclose, quote or cite a document dated after itself
     var dates = payload.dates || {};
     if (!dates.letter_date) {
@@ -434,6 +444,15 @@
       var asserted = dates.asserted || {};
       for (var name in asserted) {
         if (asserted[name] && after(asserted[name], dates.letter_date)) {
+          var wantIso = isoFrom(asserted[name]);
+          if (wantIso) {
+            for (var r = 0; r < results.length; r++) {
+              if (results[r].status !== "ok" || !results[r].text) continue;
+              if (dateInText(results[r].text) !== wantIso) continue;
+              results[r].codes.push(ref("DATE_ORDER", results[r].text, { slot: name, dated: String(asserted[name]), letter_date: String(dates.letter_date) }));
+              results[r].status = "refused";
+            }
+          }
           results.push({
             index: -1,
             kind: "date",

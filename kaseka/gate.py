@@ -135,6 +135,14 @@ def _sentence(code, text, **extra):
     return out
 
 
+def _iso_from(value):
+    """The date as yyyy-mm-dd, whatever shape it arrived in."""
+    got = as_date(value)
+    if got is None:
+        return ""
+    return got.strftime("%Y-%m-%d")
+
+
 def check(payload):
     """Validate one letter. Returns the verdict the case page and the site both render."""
     sentences = payload.get("sentences") or []
@@ -316,6 +324,19 @@ def check(payload):
             if value and after(value, letter_date):
                 date_codes.append(_date_ref(name, value))
 
+    # the row that prints the offending date has to agree with the verdict: a letter-level
+    # refusal beside a sentence that still reads OK is the page arguing with itself
+    for code in date_codes:
+        dated = code.get("dated") or ""
+        want = _iso_from(dated)
+        if want:
+            for res in results:
+                if res.get("status") != "ok" or not res.get("text"):
+                    continue
+                if _date_in_text(res["text"]) == want:
+                    res["codes"].append(_sentence("DATE_ORDER", res["text"], slot=code.get("slot"),
+                                                  dated=dated, letter_date=str(letter_date or "")))
+                    res["status"] = "refused"
     for code in date_codes:
         results.append({
             "index": -1,

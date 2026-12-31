@@ -273,6 +273,12 @@ async function layer1b(browser) {
     }));
     ok(/cites a document dated after/.test(out.verdict), 'the verdict names the date order, got: ' + out.verdict);
     ok(/1 June 2027/.test(out.text), 'the statement date it prints is the one that was given');
+    // the row carrying that date must agree with the verdict, not read OK beside it
+    const row = await page.evaluate(() => {
+      const li = [...document.querySelectorAll('.own-list li')].find((n) => /statement dated/.test(n.textContent));
+      return li ? li.querySelector('.tag').textContent : '';
+    });
+    eq(row, 'refused', 'the sentence that prints the later date is refused with it');
   });
 
   await check(1, 'a statement whose window has closed is refused at the top of the result', async () => {
@@ -324,6 +330,27 @@ async function layer1b(browser) {
     ok(out.windowOk, 'the closing-date sentence is admitted, got: ' + out.windowRow.slice(0, 70));
     ok(/31 January 2027/.test(out.windowRow), 'the admitted sentence prints the computed date, got: ' + out.windowRow.slice(0, 70));
     ok(!/already closed/.test(out.verdict || ''), 'the verdict does not claim a closed window, got: ' + out.verdict);
+  });
+
+  await check(1, 'the folder card offers the link it can actually open, and never denies it', async () => {
+    await page.evaluate(() => {
+      const link = document.getElementById('box-folder-link');
+      if (link) link.scrollIntoView();
+    });
+    const out = await page.evaluate(() => {
+      const link = document.getElementById('box-folder-link');
+      const land = document.getElementById('land-box');
+      return {
+        href: link && !link.hidden ? link.getAttribute('href') : '',
+        landHref: land ? land.getAttribute('href') : '',
+        caption: (document.getElementById('box-folder-caption') || {}).textContent || '',
+        body: document.body.textContent.replace(/\s+/g, ' ')
+      };
+    });
+    ok(/^https:\/\/app\.box\.com\/s\//.test(out.href || ''), 'the card links to the folder it names, got: ' + out.href);
+    ok(/^https:\/\/app\.box\.com\/s\//.test(out.landHref || ''), 'the footer link points at the same folder, got: ' + out.landHref);
+    ok(/open by link/i.test(out.caption), 'the card says the folder is open by link, got: ' + out.caption.slice(0, 80));
+    ok(!/not shared/i.test(out.body), 'nothing on the page claims the folder is not shared while it links to it');
   });
 
   await check(1, 'the own-case box leaves no script error', () => eq(page.__errors, [], 'page errors'));
