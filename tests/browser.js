@@ -353,6 +353,45 @@ async function layer1b(browser) {
     ok(!/not shared/i.test(out.body), 'nothing on the page claims the folder is not shared while it links to it');
   });
 
+  await check(1, 'a two-date sentence is refused when either date is out of order', async () => {
+    await page.evaluate(() => {
+      document.getElementById('own-message').value = 'We have reviewed your request and cannot offer a refund. Signed for on 3 March 2027.';
+      document.getElementById('own-line').value = '09/02 NORTHGATE HOME SUPPLY #0088 BOISE ID KITCHEN MIXER 142.00';
+      document.getElementById('own-date').value = '2026-09-02';
+      document.getElementById('own-run').click();
+    });
+    await new Promise((r) => setTimeout(r, 400));
+    const out = await page.evaluate(() => {
+      const row = [...document.querySelectorAll('.own-list li')].find((li) => /^Enclosed:/.test(li.textContent.replace(/^\s*(refused|ok)/, '').trim()));
+      return {
+        row: row ? row.textContent.replace(/\s+/g, ' ') : '',
+        tag: row ? row.querySelector('.tag').textContent : '',
+        verdict: (document.querySelector('.own-verdict') || {}).textContent || ''
+      };
+    });
+    ok(out.row.indexOf('3 March 2027') !== -1, 'the enclosed sentence carries both dates, got: ' + out.row.slice(0, 100));
+    ok(out.tag === 'refused', 'the two-date sentence is refused, not left ok, got: ' + out.tag);
+    ok(/cites a document dated after/.test(out.verdict), 'the verdict says why, got: ' + out.verdict);
+  });
+
+  await check(1, 'a document reload keeps the document and shows its tabs', async () => {
+    await page.evaluate(() => { window.location.hash = '#01-notice'; });
+    await page.reload({ waitUntil: 'networkidle0' });
+    await new Promise((r) => setTimeout(r, 700));
+    const out = await page.evaluate(() => {
+      const active = document.querySelector('#sample .tab.active');
+      const tab = document.getElementById('doctab-0');
+      return {
+        hash: window.location.hash,
+        activeDoc: active ? active.textContent.trim() : '',
+        tabTop: tab ? Math.round(tab.getBoundingClientRect().top) : null
+      };
+    });
+    eq(out.hash, '#01-notice', 'the document hash survives the reload');
+    eq(out.activeDoc, '01-notice', 'the document it names is the one open');
+    ok(out.tabTop !== null && out.tabTop > 0 && out.tabTop < 800, 'the document tabs are on screen, top ' + out.tabTop);
+  });
+
   await check(1, 'the own-case box leaves no script error', () => eq(page.__errors, [], 'page errors'));
   await page.close();
 }

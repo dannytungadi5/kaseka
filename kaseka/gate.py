@@ -135,8 +135,36 @@ def _sentence(code, text, **extra):
     return out
 
 
+def _has_date_hole(text):
+    """A computed sentence is a sentence about a date. Without the date it is a hole."""
+    body = str(text or "")
+    if not body.strip():
+        return True
+    if re.search(r"\b(on|by|dated|after|before)\b\s*[,.;:]", body):
+        return True
+    if re.search(r"\s{2,}", body):
+        return True
+    return False
+
+
+def _dates_in_text(text):
+    """Every date in a sentence, not just the first: the enclosed sentence carries two."""
+    out = []
+    for match in re.finditer(r"(\d{1,2})\s+([A-Z][a-z]+)\s+(\d{4})", str(text or "")):
+        month = _MONTHS.get(match.group(2).lower())
+        if not month:
+            continue
+        day = match.group(1).rjust(2, "0")
+        out.append("%s-%02d-%s" % (match.group(3), month, day))
+    return out
+
+
 def _iso_from(value):
     """The date as yyyy-mm-dd, whatever shape it arrived in."""
+    text = str(value or "").strip()
+    m = re.match(r"^(\d{4})-(\d{1,2})-(\d{1,2})", text)
+    if m:
+        return "%s-%02d-%02d" % (m.group(1), int(m.group(2)), int(m.group(3)))
     got = as_date(value)
     if got is None:
         return ""
@@ -220,9 +248,10 @@ def check(payload):
             canonical = computed.get(computed_id)
             if canonical is None:
                 result["codes"].append(_sentence("UNKNOWN_COMPUTED", text, computed_id=computed_id))
-            elif not fold(canonical) or not fold(text):
-                # a computed sentence that prints nothing is not a sentence: the date it
-                # should carry is missing, and one hole matching another hole is not a match
+            elif not fold(canonical) or not fold(text) or _has_date_hole(canonical):
+                # a computed sentence that prints nothing, or prints a date's connector with no
+                # date after it, is not a sentence: the date it should carry is missing, and
+                # one hole matching another hole is not a match
                 result["codes"].append(
                     _sentence("EMPTY_COMPUTED", text, computed_id=computed_id, rendered=str(canonical))
                 )
@@ -333,10 +362,11 @@ def check(payload):
             for res in results:
                 if res.get("status") != "ok" or not res.get("text"):
                     continue
-                if _date_in_text(res["text"]) == want:
-                    res["codes"].append(_sentence("DATE_ORDER", res["text"], slot=code.get("slot"),
-                                                  dated=dated, letter_date=str(letter_date or "")))
-                    res["status"] = "refused"
+                if want not in _dates_in_text(res["text"]):
+                    continue
+                res["codes"].append(_sentence("DATE_ORDER", res["text"], slot=code.get("slot"),
+                                              dated=dated, letter_date=str(letter_date or "")))
+                res["status"] = "refused"
     for code in date_codes:
         results.append({
             "index": -1,

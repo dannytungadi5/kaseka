@@ -118,6 +118,19 @@
     return m[3] + "-" + (month < 10 ? "0" : "") + month + "-" + (m[1].length === 1 ? "0" + m[1] : m[1]);
   }
 
+  // every date in a sentence, not just the first: the enclosed sentence carries the
+  // statement's date and the reply's, and checking only the first let the second through
+  function datesInText(text) {
+    var out = [], m, body = String(text || "");
+    var re = /(\d{1,2})\s+([A-Z][a-z]+)\s+(\d{4})/g;
+    while ((m = re.exec(body))) {
+      var month = monthNumber(m[2]);
+      if (!month) continue;
+      out.push(m[3] + "-" + (month < 10 ? "0" : "") + month + "-" + (m[1].length === 1 ? "0" + m[1] : m[1]));
+    }
+    return out;
+  }
+
   function closedBefore(canonical, letterDate) {
     var windowDate = dateInText(canonical);
     var a = asDate(windowDate), b = asDate(letterDate);
@@ -325,9 +338,10 @@
         var canonical = computed[s.computed_id];
         if (canonical === undefined) {
           result.codes.push(ref("UNKNOWN_COMPUTED", text, { computed_id: s.computed_id }));
-        } else if (!fold(canonical) || !fold(text)) {
-          // a computed sentence that prints nothing is not a sentence: the date it should
-          // carry is missing, and one hole matching another hole is not a match
+        } else if (!fold(canonical) || !fold(text) || hasDateHole(canonical)) {
+          // a computed sentence that prints nothing, or prints a date's connector with no
+          // date after it, is not a sentence: the date it should carry is missing, and one
+          // hole matching another hole is not a match
           result.codes.push(ref("EMPTY_COMPUTED", text, { computed_id: s.computed_id, rendered: String(canonical) }));
         } else if (fold(canonical) !== fold(text)) {
           result.codes.push(ref("COMPUTED_MISMATCH", text, { computed_id: s.computed_id, expected: canonical }));
@@ -448,7 +462,7 @@
           if (wantIso) {
             for (var r = 0; r < results.length; r++) {
               if (results[r].status !== "ok" || !results[r].text) continue;
-              if (dateInText(results[r].text) !== wantIso) continue;
+              if (datesInText(results[r].text).indexOf(wantIso) < 0) continue;
               results[r].codes.push(ref("DATE_ORDER", results[r].text, { slot: name, dated: String(asserted[name]), letter_date: String(dates.letter_date) }));
               results[r].status = "refused";
             }
@@ -491,6 +505,16 @@
 
   /* Where a value in the letter came from, so a refusal about it names the right source:
      the engine computed it, a pasted document says it, or the visitor gave it. */
+  // a computed sentence is a sentence about a date. If the date is not there, the sentence
+  // is a hole: "closes on ." or "due by , 30 days after the notice." must not pass as one.
+  function hasDateHole(text) {
+    var body = String(text == null ? "" : text);
+    if (!body.trim()) return true;
+    if (/\b(on|by|dated|after|before)\b\s*[,.;:]/.test(body)) return true;
+    if (/\s{2,}/.test(body)) return true;
+    return false;
+  }
+
   function valueSource(want, payload) {
     var slots = (payload && payload.slots) || {};
     var specs = (payload && payload.slot_specs) || {};

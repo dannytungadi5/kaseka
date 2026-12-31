@@ -808,7 +808,24 @@
           if (b.textContent.trim().toLowerCase() === "sample") b.click();
         });
         var tab = document.getElementById("doctab-" + startAt);
-        if (tab) tab.scrollIntoView({ block: "start", behavior: "auto" });
+        if (!tab) return;
+        // switching the section rewrites the hash to #sample, which loses the document the
+        // reader asked for: put the document's own hash back
+        var wantedName = String(D.documents[startAt].filename).replace(/\.txt$/, "");
+        if (window.history && history.replaceState) history.replaceState(null, "", "#" + wantedName);
+        // then bring the document's tab into view, in its own bar and on the screen, just
+        // under the sticky chrome rather than under it
+        if (bar.scrollTo) bar.scrollTo({ left: Math.max(0, tab.offsetLeft - 12), behavior: "auto" });
+        var chrome = 0;
+        [document.querySelector(".nav"), document.getElementById("section-tabs")].forEach(function (node) {
+          if (!node) return;
+          var cs = getComputedStyle(node);
+          if (cs.display !== "none" && (cs.position === "sticky" || cs.position === "fixed")) {
+            chrome += node.getBoundingClientRect().height;
+          }
+        });
+        var y = bar.getBoundingClientRect().top + window.scrollY - Math.round(chrome) - 8;
+        window.scrollTo({ top: Math.max(0, y), behavior: "auto" });
       }, 120);
     }
   })();

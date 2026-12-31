@@ -243,6 +243,24 @@ def vectors():
         p["dates"]["asserted"]["statement_date"] = "2027-02-01"
 
     add("statement_after_letter", statement_after_letter)
+
+    def two_date_sentence_out_of_order(p):
+        # the enclosed sentence carries the statement's date and the reply's. With the reply
+        # dated after the letter, that one sentence has to be refused, not just the letter.
+        p["dates"] = {"letter_date": "2026-12-01",
+                      "asserted": {"statement_date": "2026-12-02", "merchant_message_date": "2026-12-19"}}
+
+    add("two_date_sentence_out_of_order", two_date_sentence_out_of_order)
+
+    def computed_with_a_date_hole(p):
+        # the date a computed sentence must carry is missing: "closes on ." is a hole, and a
+        # hole is not a sentence that passed
+        p["computed"]["window_close"] = "The 60-day window for this notice closes on ."
+        for s_ in p["sentences"]:
+            if s_.get("computed_id") == "window_close":
+                s_["text"] = p["computed"]["window_close"]
+
+    add("computed_date_hole", computed_with_a_date_hole)
     return out, payload
 
 
@@ -316,6 +334,13 @@ def main():
         "window_closed": "WINDOW_CLOSED",
         "empty_computed": "EMPTY_COMPUTED",
         "statement_after_letter": "DATE_ORDER",
+        "two_date_sentence_out_of_order": "DATE_ORDER",
+        "computed_date_hole": "EMPTY_COMPUTED",
+    }
+    # the sentence, not only the letter, has to carry the refusal: the row that prints the
+    # offending date must not read OK beside a verdict that refuses it
+    SHAPE_REQUIRE = {
+        "two_date_sentence_out_of_order": ("01.enclosures", "refused"),
     }
     failures = 0
     print("%-28s %-8s %-24s %s" % ("vector", "py", "codes", "js"))
@@ -330,6 +355,16 @@ def main():
         ok = py["accepted"] == jsvec["accepted"] and py_codes == js_codes and py_shape == js_shape
         if py_shape != js_shape:
             print("%-28s SHAPE py=%s js=%s" % (vec["name"], py_shape[-3:], js_shape[-3:]))
+        need = SHAPE_REQUIRE.get(vec["name"])
+        if need:
+            tpl, status = need
+            py_row = [r for r in py["sentences"] if r.get("template_id") == tpl]
+            js_row = [r for r in (jsvec.get("sentences") or []) if r.get("template_id") == tpl]
+            if not py_row or py_row[0].get("status") != status or not js_row or js_row[0].get("status") != status:
+                ok = False
+                print("%-28s SHAPE %s is %s in py, %s in js"
+                      % (vec["name"], tpl, (py_row[0].get("status") if py_row else "missing"),
+                         (js_row[0].get("status") if js_row else "missing")))
         want = EXPECT.get(vec["name"])
         if want and (want not in py_codes or want not in js_codes):
             ok = False
