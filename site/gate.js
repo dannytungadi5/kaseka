@@ -1,0 +1,309 @@
+/* The claim gate, in the browser.
+ *
+ * This is the same algorithm as kaseka/gate.py. The judge page runs it so the
+ * attack box works with no server and no Sprite, and scripts/parity.py runs both
+ * implementations over the same vectors to prove they agree.
+ *
+ * A letter is a list of sentences. Every sentence is a template (whitelisted
+ * procedural text with slots), a quote (an exact slice of one evidence item), or
+ * a computed sentence (a date the engine recomputes). Anything else is refused.
+ */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.KasekaGate = api;
+})(typeof self !== "undefined" ? self : this, function () {
+  var MIN_QUOTE_CHARS = 12;
+  var PLACEHOLDER = /\{\{([a-z_0-9]+)\}\}/g;
+  var CITE = /\b\d+\s*CFR\s*[\d.]+(?:\([a-z0-9]+\))*/g;
+  var NUM = /\d[\d,]*(?:\.\d+)?/g;
+
+  var CODES = {
+    MISSING_SLOT: "a slot the sentence needs has no evidence behind it",
+    UNSOURCED_QUOTE: "the quoted words are not in the evidence item they name",
+    SHORT_QUOTE: "the quote is too short to mean anything on its own",
+    NO_EVIDENCE_ITEM: "the sentence names an evidence item that does not exist",
+    TEMPLATE_MISMATCH: "the sentence is not the whitelisted template it claims to be",
+    TEMPLATE_FIGURE: "a template prints a figure the rung does not declare",
+    UNKNOWN_TEMPLATE: "no whitelisted template has that id",
+    COMPUTED_MISMATCH: "the computed sentence does not match the recomputed date",
+    UNKNOWN_COMPUTED: "no computation has that id",
+    UNKNOWN_KIND: "the sentence is not template, quote or computed",
+    NUMBER_UNSOURCED: "a figure in the letter is not sourced to a slot, a quote or a citation",
+    UNSOURCED_SENTENCE: "no evidence item contains this sentence"
+  };
+
+  function fold(text) {
+    var s = String(text == null ? "" : text);
+    s = s.replace(/\u2018|\u2019/g, "'").replace(/\u201c|\u201d/g, '"').replace(/\u00a0/g, " ");
+    return s.replace(/\s+/g, " ").trim();
+  }
+
+  function numbersIn(text) {
+    return String(text == null ? "" : text).match(NUM) || [];
+  }
+
+  function digitsKey(token) {
+    return String(token).replace(/,/g, "");
+  }
+
+  function overlap(a, b) {
+    var ta = {}, tb = {}, i;
+    var wa = String(a == null ? "" : a).toLowerCase().match(/[a-z0-9']+/g) || [];
+    var wb = String(b == null ? "" : b).toLowerCase().match(/[a-z0-9']+/g) || [];
+    if (!wa.length) return 0;
+    for (i = 0; i < wa.length; i++) ta[wa[i]] = 1;
+    for (i = 0; i < wb.length; i++) tb[wb[i]] = 1;
+    var hit = 0, total = 0;
+    for (var key in ta) { total++; if (tb[key]) hit++; }
+    return total ? Math.round((hit / total) * 1000) / 1000 : 0;
+  }
+
+  function substitute(templateText, slots) {
+    var missing = [];
+    var rendered = String(templateText).replace(PLACEHOLDER, function (_m, name) {
+      var slot = (slots || {})[name] || {};
+      var value = slot.rendered;
+      if (value === null || value === undefined || value === "") {
+        missing.push(name);
+        return "\u2039" + name + "\u203a";
+      }
+      return String(value);
+    });
+    return { rendered: rendered, missing: missing };
+  }
+
+  function ref(code, text, extra) {
+    var out = { code: code, text: text };
+    if (extra) for (var k in extra) out[k] = extra[k];
+    return out;
+  }
+
+  function check(payload) {
+    payload = payload || {};
+    var sentences = payload.sentences || [];
+    var slots = payload.slots || {};
+    var evidence = payload.evidence || {};
+    var templates = payload.templates || {};
+    var computed = payload.computed || {};
+    var slotSpecs = payload.slot_specs || {};
+    var declared = (payload.declared_numbers || []).map(digitsKey);
+
+    var results = [], needs = [], seen = {}, i, j, name;
+
+    for (i = 0; i < sentences.length; i++) {
+      var s = sentences[i];
+      var kind = s.kind;
+      var text = s.text || "";
+      var result = { index: i, kind: kind, text: text, status: "ok", codes: [] };
+      ["template_id", "computed_id", "slot", "evidence_id"].forEach(function (key) {
+        if (s[key] !== undefined && s[key] !== null) result[key] = s[key];
+      });
+
+      if (kind === "template") {
+        var source = templates[s.template_id];
+        if (source === undefined) {
+          result.codes.push(ref("UNKNOWN_TEMPLATE", text, { template_id: s.template_id }));
+        } else {
+          var sub = substitute(source, slots);
+          if (sub.missing.length) {
+            for (j = 0; j < sub.missing.length; j++) {
+              name = sub.missing[j];
+              var spec = slotSpecs[name] || {};
+              result.codes.push(ref("MISSING_SLOT", text, {
+                slot: name,
+                label: spec.label || name,
+                want: spec.want || "the document that shows this",
+                why: spec.why || ""
+              }));
+              if (!seen[name]) {
+                seen[name] = 1;
+                needs.push({ slot: name, label: spec.label || name, want: spec.want || "the document that shows this", why: spec.why || "", for_sentence: i });
+              }
+            }
+          }
+          if (fold(sub.rendered) !== fold(text)) {
+            result.codes.push(ref("TEMPLATE_MISMATCH", text, { template_id: s.template_id }));
+          }
+          var literal = String(source).replace(PLACEHOLDER, "").replace(CITE, "");
+          var figs = numbersIn(literal);
+          for (j = 0; j < figs.length; j++) {
+            if (declared.indexOf(digitsKey(figs[j])) < 0) {
+              result.codes.push(ref("TEMPLATE_FIGURE", text, { figure: figs[j], template_id: s.template_id }));
+              break;
+            }
+          }
+        }
+      } else if (kind === "quote") {
+        var body = evidence[s.evidence_id];
+        if (body === undefined) {
+          result.codes.push(ref("NO_EVIDENCE_ITEM", text, { evidence_id: s.evidence_id }));
+        } else if (fold(text).length < MIN_QUOTE_CHARS) {
+          result.codes.push(ref("SHORT_QUOTE", text, { evidence_id: s.evidence_id }));
+        } else if (fold(body).indexOf(fold(text)) < 0) {
+          result.codes.push(ref("UNSOURCED_QUOTE", text, { evidence_id: s.evidence_id }));
+        }
+      } else if (kind === "computed") {
+        var canonical = computed[s.computed_id];
+        if (canonical === undefined) {
+          result.codes.push(ref("UNKNOWN_COMPUTED", text, { computed_id: s.computed_id }));
+        } else if (fold(canonical) !== fold(text)) {
+          result.codes.push(ref("COMPUTED_MISMATCH", text, { computed_id: s.computed_id, expected: canonical }));
+        }
+      } else {
+        result.codes.push(ref("UNKNOWN_KIND", text));
+      }
+
+      if (result.codes.length) result.status = "refused";
+      results.push(result);
+    }
+
+    var used = {};
+    for (i = 0; i < sentences.length; i++) {
+      var tpl = templates[sentences[i].template_id] || "";
+      var m;
+      PLACEHOLDER.lastIndex = 0;
+      while ((m = PLACEHOLDER.exec(tpl))) used[m[1]] = 1;
+      if (sentences[i].kind === "quote" && sentences[i].slot) used[sentences[i].slot] = 1;
+    }
+    var usedNames = Object.keys(used).sort();
+    for (i = 0; i < usedNames.length; i++) {
+      name = usedNames[i];
+      var slot = slots[name] || {};
+      var src = slot.source || {};
+      var bad = null;
+      if (!slot.rendered) bad = "missing";
+      else if (src.type === "evidence") {
+        var evBody = evidence[src.evidence_id];
+        if (evBody === undefined || fold(evBody).indexOf(fold(src.quote || "")) < 0) bad = "unsourced";
+      } else if (src.type !== "typed") bad = "unsourced";
+      if (bad === "unsourced") {
+        var target = null, k;
+        for (k = 0; k < sentences.length; k++) {
+          if (sentences[k].kind === "quote" && sentences[k].slot === name) { target = k; break; }
+        }
+        if (target === null) {
+          for (k = 0; k < sentences.length; k++) {
+            var tsrc = templates[sentences[k].template_id] || "";
+            PLACEHOLDER.lastIndex = 0;
+            var found = false, mm;
+            while ((mm = PLACEHOLDER.exec(tsrc))) if (mm[1] === name) found = true;
+            if (found) { target = k; break; }
+          }
+        }
+        if (target !== null) {
+          results[target].codes.push(ref("UNSOURCED_QUOTE", results[target].text, { slot: name, evidence_id: src.evidence_id }));
+          results[target].status = "refused";
+        }
+      }
+      if (bad && !seen[name]) {
+        var sp = slotSpecs[name] || {};
+        seen[name] = 1;
+        needs.push({ slot: name, label: sp.label || name, want: sp.want || "the document that shows this", why: sp.why || "", for_sentence: null });
+      }
+    }
+
+    var allowed = {};
+    for (i = 0; i < declared.length; i++) allowed[declared[i]] = 1;
+    for (i = 0; i < sentences.length; i++) {
+      if (sentences[i].kind === "quote" || sentences[i].kind === "computed") {
+        var nums = numbersIn((sentences[i].text || "").replace(CITE, ""));
+        for (j = 0; j < nums.length; j++) allowed[digitsKey(nums[j])] = 1;
+      }
+    }
+    for (i = 0; i < usedNames.length; i++) {
+      var rend = String((slots[usedNames[i]] || {}).rendered || "");
+      var rn = numbersIn(rend);
+      for (j = 0; j < rn.length; j++) allowed[digitsKey(rn[j])] = 1;
+    }
+    for (i = 0; i < sentences.length; i++) {
+      var scan = numbersIn((sentences[i].text || "").replace(CITE, ""));
+      for (j = 0; j < scan.length; j++) {
+        if (!allowed[digitsKey(scan[j])]) {
+          results[i].codes.push(ref("NUMBER_UNSOURCED", sentences[i].text, { figure: scan[j] }));
+          results[i].status = "refused";
+          break;
+        }
+      }
+    }
+
+    var codes = {};
+    for (i = 0; i < results.length; i++) for (j = 0; j < results[i].codes.length; j++) codes[results[i].codes[j].code] = 1;
+    var codeList = Object.keys(codes).sort();
+    var meanings = {};
+    for (i = 0; i < codeList.length; i++) meanings[codeList[i]] = CODES[codeList[i]] || "";
+
+    var rendered = sentences.map(function (x) { return x.text || ""; }).join("\n");
+    return {
+      accepted: codeList.length === 0,
+      codes: codeList,
+      code_meanings: meanings,
+      sentences: results,
+      needs: needs,
+      rendered: rendered,
+      stats: {
+        sentences: sentences.length,
+        templates: sentences.filter(function (x) { return x.kind === "template"; }).length,
+        quotes: sentences.filter(function (x) { return x.kind === "quote"; }).length,
+        computed: sentences.filter(function (x) { return x.kind === "computed"; }).length,
+        figures: numbersIn(rendered).length
+      }
+    };
+  }
+
+  function attack(text, payload) {
+    payload = payload || {};
+    text = String(text == null ? "" : text).trim();
+    var evidence = payload.evidence || {};
+    var templates = payload.templates || {};
+    var computed = payload.computed || {};
+    var key, i;
+
+    if (!text) return { admitted: false, code: "EMPTY", message: "Nothing pasted.", text: text };
+
+    if (fold(text).length < MIN_QUOTE_CHARS) {
+      return {
+        admitted: false,
+        code: "SHORT_QUOTE",
+        message: "Too short to carry a claim. The gate refuses it before it looks anywhere else.",
+        text: text,
+        min_chars: MIN_QUOTE_CHARS
+      };
+    }
+
+    for (key in templates) {
+      var literal = String(templates[key]).replace(PLACEHOLDER, "\u2039slot\u203a");
+      if (fold(literal) === fold(text)) {
+        return { admitted: true, as: "template", template_id: key, message: "This is one of the rung's own procedural sentences, so it is admitted as procedure, not as a claim about your case.", text: text };
+      }
+    }
+    for (key in computed) {
+      if (fold(computed[key]) === fold(text)) {
+        return { admitted: true, as: "computed", computed_id: key, message: "This is a computed sentence. It is admitted only because the engine recomputes the same date from the case.", text: text };
+      }
+    }
+    for (key in evidence) {
+      if (fold(evidence[key]).indexOf(fold(text)) >= 0) {
+        return { admitted: true, as: "quote", evidence_id: key, message: "Admitted, because these exact words are in the evidence. The letter will show which document they came from.", text: text };
+      }
+    }
+
+    var nearest = null;
+    for (key in evidence) {
+      var score = overlap(text, evidence[key]);
+      if (!nearest || score > nearest.overlap) {
+        nearest = { evidence_id: key, overlap: score, excerpt: String(evidence[key] || "").slice(0, 220) };
+      }
+    }
+    return {
+      admitted: false,
+      code: "UNSOURCED_SENTENCE",
+      message: "Refused. No evidence item contains these words, so this sentence cannot enter a letter.",
+      text: text,
+      nearest: nearest,
+      checked: Object.keys(evidence).length
+    };
+  }
+
+  return { fold: fold, substitute: substitute, check: check, attack: attack, CODES: CODES, MIN_QUOTE_CHARS: MIN_QUOTE_CHARS, numbersIn: numbersIn, overlap: overlap };
+});

@@ -1,0 +1,102 @@
+{
+  "probe": "box connector, run from inside sprite kaseka-1",
+  "when": "2026-12-31T03:50:53Z",
+  "sprite": "kaseka-1",
+  "connection_id": "<connection id, redacted>",
+  "provider": "box",
+  "scopes": "root_readwrite",
+  "gateway": "http://sprite.internal/v1/gateway/box/<connection id>",
+  "checks": [
+    {
+      "check": "1 write scope (create case folder)",
+      "blocking": true,
+      "result": "pass",
+      "detail": "HTTP 201, folder 452811270276"
+    },
+    {
+      "check": "2 upload host reachable and upload lands",
+      "blocking": true,
+      "result": "pass",
+      "detail": "HTTP 201, file 2688797409346"
+    },
+    {
+      "check": "3 read back byte identical",
+      "blocking": true,
+      "result": "pass",
+      "detail": "HTTP 200, sha256 fa540e11492c both directions, 725 bytes"
+    },
+    {
+      "check": "4 shared link by updating the file",
+      "blocking": true,
+      "result": "FAIL",
+      "detail": "HTTP 403, endpoint is not supported by the Box connector"
+    },
+    {
+      "check": "5 anonymous view of the shared link",
+      "blocking": true,
+      "result": "not run",
+      "detail": "no link exists to open"
+    },
+    {
+      "check": "6 version history",
+      "blocking": false,
+      "result": "not available",
+      "detail": "paid Box feature on this plan; a new version upload does land (new file_version id) and silently replaces the previous content"
+    },
+    {
+      "check": "7 allow-list blocks an unlisted path (/2.0/users/me)",
+      "blocking": true,
+      "result": "pass",
+      "detail": "HTTP 403, endpoint is not in allowed list"
+    },
+    {
+      "check": "8 webhooks permitted",
+      "blocking": false,
+      "result": "FAIL",
+      "detail": "HTTP 403, endpoint is not in allowed list; the schedule wakes the agent instead"
+    },
+    {
+      "check": "9 folder listing shows the filed document",
+      "blocking": true,
+      "result": "pass",
+      "detail": "HTTP 200, 1 item"
+    }
+  ],
+  "supported_surface": {
+    "pass": [
+      "POST /2.0/folders",
+      "GET /2.0/folders/{id}",
+      "GET /2.0/folders/{id}/items",
+      "POST /upload/files/content",
+      "POST /upload/files/{id}/content",
+      "GET /2.0/files/{id}",
+      "GET /2.0/files/{id}/content"
+    ],
+    "refused_by_connector": [
+      "PUT /2.0/files/{id} (shared link, rename)",
+      "PUT /2.0/folders/{id} (rename)",
+      "POST /2.0/search",
+      "DELETE /2.0/files/{id}",
+      "GET /2.0/files/{id}/metadata"
+    ]
+  },
+  "sprite_environment": [
+    "FLY_COMPUTE_ID",
+    "FLY_ORG_ID",
+    "SPRITE_NAME",
+    "SPRITE_STORAGE_DRIVER",
+    "SPRITE_ENV_SOCKET",
+    "S2_HTTP_SOCKET",
+    "BROWSER",
+    "HOME",
+    "PATH",
+    "LANG",
+    "LC_ALL",
+    "TERM"
+  ],
+  "injected_credential": "none; the gateway URL is discovered with sprite-env connectors find box, and no token-shaped variable exists in the environment",
+  "blocking_failures": [
+    "4 shared link by updating the file"
+  ],
+  "access_policy_summary": "sprite name prefix and label, plus an endpoint allow-list of five path patterns"
+}
