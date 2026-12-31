@@ -8,6 +8,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -102,6 +103,26 @@ def vectors():
                       "asserted": {"merchant_reply": "19 September 2026"}}
 
     add("human_dates_in_order", human_dates_in_order)
+
+    def no_asserted_map(p):
+        # a letter date with no asserted dates beside it cannot be ordered
+        p["dates"] = {"letter_date": "2026-12-01"}
+
+    add("no_asserted_map", no_asserted_map)
+
+    def unreadable_dates(p):
+        # a date nobody can parse is refused, never compared as text
+        p["dates"] = {"letter_date": "9/3/2026", "asserted": {"merchant_reply": "9/19/2026"}}
+
+    add("unreadable_dates", unreadable_dates)
+
+    def empty_letter_future_date(p):
+        # no sentences at all, and a date after the letter: the date check has nowhere
+        # to hang, which used to raise in the engine and pass silently in the browser
+        p["sentences"] = []
+        p["dates"] = {"letter_date": "2026-01-01", "asserted": {"merchant_reply": "2027-01-01"}}
+
+    add("empty_letter_future_date", empty_letter_future_date)
 
     def drop_amount(p):
         p["slots"]["amount"] = {"rendered": None, "source": {"type": "none"}}
@@ -228,7 +249,15 @@ def main():
         vec["attack"] = None
     attack_vectors = [{"name": f"attack-{i}", "text": t} for i, t in enumerate(ATTACKS)]
     bundle = {"check": vecs, "attack": attack_vectors, "base": payload}
-    path = os.path.join(ROOT, "fixtures", "gate-vectors.json")
+    # the vectors are an artefact, not a scratch file: a parity run compares, and only
+    # --write refreshes fixtures/gate-vectors.json
+    committed = os.path.join(ROOT, "fixtures", "gate-vectors.json")
+    if "--write" in sys.argv:
+        with open(committed, "w", encoding="utf-8") as handle:
+            json.dump(bundle, handle, indent=1, ensure_ascii=False)
+    # the run always compares against the vectors it just built, in a scratch file, so a
+    # stale committed fixture can never line up against the wrong vector
+    path = os.path.join(tempfile.gettempdir(), "kaseka-gate-vectors.json")
     with open(path, "w", encoding="utf-8") as handle:
         json.dump(bundle, handle, indent=1, ensure_ascii=False)
 
@@ -240,6 +269,9 @@ def main():
         "document_after_letter": "DATE_ORDER",
         "no_dates_at_all": "DATE_ORDER",
         "human_dates_out_of_order": "DATE_ORDER",
+        "no_asserted_map": "DATE_ORDER",
+        "unreadable_dates": "DATE_ORDER",
+        "empty_letter_future_date": "DATE_ORDER",
     }
     failures = 0
     print("%-28s %-8s %-24s %s" % ("vector", "py", "codes", "js"))
@@ -247,7 +279,13 @@ def main():
         py = gate.check(vec["payload"])
         py_codes = py["codes"]
         js_codes = jsvec["codes"]
-        ok = py["accepted"] == jsvec["accepted"] and py_codes == js_codes
+        # the shape of the verdict, not only its summary: a refusal hung on the wrong
+        # sentence agrees on codes and accepted while being a different answer
+        py_shape = [(r.get("index"), r.get("kind"), r.get("status")) for r in py["sentences"]]
+        js_shape = [(r.get("index"), r.get("kind"), r.get("status")) for r in (jsvec.get("sentences") or [])]
+        ok = py["accepted"] == jsvec["accepted"] and py_codes == js_codes and py_shape == js_shape
+        if py_shape != js_shape:
+            print("%-28s SHAPE py=%s js=%s" % (vec["name"], py_shape[-3:], js_shape[-3:]))
         want = EXPECT.get(vec["name"])
         if want and (want not in py_codes or want not in js_codes):
             ok = False

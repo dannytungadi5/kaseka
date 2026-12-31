@@ -133,7 +133,7 @@ def build():
         "built_at": SAMPLE_CLOCK,
         "product": {
             "name": "Kaseka",
-            "descriptor": "A refund-dispute agent that keeps its own case file.",
+            "descriptor": "A billing-error notice agent that keeps its own case file.",
             "line": "Kaseka turns a refused refund into a case file with a clock.",
             "tagline": "Somebody owes you. Kaseka keeps the clock.",
             "rail": rail.RAIL_NAME,

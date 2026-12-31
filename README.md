@@ -1,6 +1,6 @@
 # Kaseka
 
-A refund-dispute agent that keeps its own case file.
+A billing-error notice agent that keeps its own case file.
 
 Paste a refused refund. Kaseka builds the case file, writes every escalation step, and files each step as its own numbered document, on dates cited from one regulation. The letters cannot contain a fact you did not supply, and the case still reads when the compute is gone.
 
@@ -35,16 +35,16 @@ Live now: the Box grant and the Sprite, proved by the probe in `fixtures/box-pro
 
 ## What is in here
 
-29 files, product only.
+38 files, product only.
 
 | path | what |
 | --- | --- |
 | `README.md`, `app.py`, `.gitignore` | the server, standard library only, and the notes you are reading |
 | `kaseka/` (10 files) | the engine: the rail, the gate, the case, intake, the store and its two backends, the views |
-| `site/` (5 files) | the page: markup, styles, the gate in the browser, the renderer, and the generated data |
-| `scripts/` (6 files) | build the data and the bundle, prove the two gate implementations agree, probe the connector |
-| `tests/` (2 files) | the suite, and the conformance suite for both stores |
-| `fixtures/` (3 files) | the worked sample, the gate vectors, and the record of the real connector run |
+| `site/` (10 files) | the page: markup, styles, the gate in the browser, the renderer, the generated data, two icons and two fonts |
+| `scripts/` (8 files) | build the data and the bundle, prove the two gate implementations agree, probe the connector, package a release, and check that a rebuild writes the same bytes |
+| `tests/` (3 files) | the engine suite, the browser suite, and the conformance suite for both stores |
+| `fixtures/` (4 files) | the worked sample, the gate vectors, the Box listing the page reads, and the record of the real connector runs |
 
 ## Box, measured
 
@@ -110,7 +110,7 @@ the whole deployment:
 python3 scripts/build_site.py        # writes dist/, regenerating data.js first
 ```
 
-`dist/` is `index.html`, `styles.css`, `app.js`, `gate.js` and `data.js`, about 106 KB,
+`dist/` is `index.html`, `styles.css`, `app.js`, `gate.js` and `data.js`, 171,031 bytes,
 with every path relative. Deploy it with whichever host is approved:
 
 ```

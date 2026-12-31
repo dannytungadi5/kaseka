@@ -190,7 +190,7 @@
     });
     $("fc-case").textContent = D.case.case_id;
     var box = D.box_folder || {};
-    $("fc-count").textContent = rows.length + " files, listed " + stamp(box.listed_at, true);
+    $("fc-count").textContent = rows.length + " files, read " + stamp(box.listed_at, true);
   })();
 
   /* ---------- the metrics and the band, from the case file ---------- */
@@ -224,7 +224,7 @@
   /* ---------- a CTA takes the keyboard with it ---------- */
   Array.prototype.forEach.call(document.querySelectorAll('.cta[href="#gate"]'), function (link) {
     link.addEventListener("click", function () {
-      window.setTimeout(function () { input.focus(); }, 60);
+      window.setTimeout(function () { input.focus({ preventScroll: true }); }, 60);
     });
   });
 
@@ -338,6 +338,26 @@
   var LETTER_CUT = 12;
   var letterExpanded = false;
 
+  // a value the user typed is used as typed and never shown as if a document said it,
+  // so a line that carries one is marked typed, the same weight as computed
+  // A typed value is marked where a reader would otherwise doubt it: the statement date
+  // and the merchant's name, the two typed facts the letter turns on. Tagging every line
+  // that happens to contain a typed value put ten tags on the page, which is noise.
+  var TYPED_SLOTS = ["statement_date", "merchant_name"];
+  var TYPED_TEMPLATES = {};
+  (function () {
+    var templates = (D.gate && D.gate.templates) || {};
+    Object.keys(templates).forEach(function (id) {
+      var source = String(templates[id] || "");
+      TYPED_SLOTS.forEach(function (slot) {
+        if (source.indexOf("{{" + slot + "}}") !== -1) TYPED_TEMPLATES[id] = true;
+      });
+    });
+  })();
+  function typedIn(templateId) {
+    return !!(templateId && TYPED_TEMPLATES[templateId]);
+  }
+
   function renderLetterInto(body, state, mode, cap) {
     body.textContent = "";
     var refusedIndices = {};
@@ -364,6 +384,8 @@
         line.appendChild(el("span", "src", sentence.evidence_id));
       } else if (sentence.kind === "computed") {
         line.appendChild(el("span", "src", "computed"));
+      } else if (typedIn(sentence.template_id)) {
+        line.appendChild(el("span", "src", "typed"));
       }
       if (mode === "after" && refused) {
         line.classList.add("ok");
@@ -731,7 +753,9 @@
 
       var head = el("div", "tl-head");
       head.appendChild(el("h3", null, doc.filename));
-      head.appendChild(el("span", "cite", doc.citation));
+      var cite = el("span", "cite");
+      cite.innerHTML = citeCase(doc.citation);
+      head.appendChild(cite);
       head.appendChild(el("span", "when", doc.filed_at.replace("T", " ").slice(0, 16)));
       panel.appendChild(head);
 
@@ -811,8 +835,18 @@
       event.preventDefault();
       pick(index, false);
       if (window.history && history.replaceState) history.replaceState(null, "", "#" + id);
-      var top = target.getBoundingClientRect().top + window.scrollY - 116;
+      var top = target.getBoundingClientRect().top + window.scrollY - tabOffset();
       window.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" });
+    }
+
+    // the bar is two rows on a phone and one on a tablet, so measure it rather than
+    // carrying a constant: a fixed offset clipped the panel under the bar
+    function tabOffset() {
+      var bar = document.getElementById("section-tabs");
+      var header = document.querySelector("header");
+      var barH = bar ? bar.getBoundingClientRect().height : 40;
+      var headH = header ? Math.max(0, header.getBoundingClientRect().height) : 64;
+      return Math.round(barH + Math.min(headH, 64));
     }
 
     function panelFor(hash) {
@@ -855,7 +889,7 @@
           }
           return home;
         });
-        return { panel: panel, button: button, moved: moved, hide: plan.hide || [] };
+        return { panel: panel, button: button, moved: moved, hide: plan.hide || [], hash: plan.hash };
       });
       built = panels;
       document.addEventListener("click", anchorTab);
@@ -899,7 +933,7 @@
       }
       if (scroll) {
         var target = built[index].panel;
-        var top = target.getBoundingClientRect().top + window.scrollY - 116;
+        var top = target.getBoundingClientRect().top + window.scrollY - tabOffset();
         window.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" });
       }
     }
@@ -1006,6 +1040,12 @@
     bands.forEach(function (band) { watcher.observe(band); });
   })();
 
+  // a citation is quoted, not shouted: inside an upper-case label the paragraph letter
+  // has to stay lower case, or 1026.13(b)(1) prints as 1026.13(B)(1)
+  function citeCase(text) {
+    return String(text).replace(/(\d+\s*CFR\s*[\d.]+(?:\([a-z0-9]+\))*)/g, '<span class="cite-case">$1</span>');
+  }
+
   /* ---------- counters ---------- */
   (function () {
     var data = [
@@ -1019,7 +1059,9 @@
       var cell = el("div", "counter");
       var num = el("div", "num", d.prefix + "0" + d.suffix);
       cell.appendChild(num);
-      cell.appendChild(el("div", "cap", d.cap));
+      var cap = el("div", "cap");
+      cap.innerHTML = citeCase(d.cap);
+      cell.appendChild(cap);
       host.appendChild(cell);
       return { num: num, d: d };
     });

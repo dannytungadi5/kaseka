@@ -116,11 +116,12 @@ def as_date(value):
 
 
 def after(first, second):
-    """Is the first date later than the second? Falls back to text order."""
+    """Is the first date later than the second? An unreadable date is refused, never
+    compared as text: "9/3/2026" against "9/19/2026" is not an order anyone can check."""
     a, b = as_date(first), as_date(second)
-    if a and b:
-        return a > b
-    return str(first) > str(second)
+    if a is None or b is None:
+        return True
+    return a > b
 
 
 def _sentence(code, text, **extra):
@@ -276,18 +277,35 @@ def check(payload):
     # a letter cannot enclose, quote or cite a document dated after itself, and a
     # letter that arrives without dates is refused rather than waved through: the
     # check is part of the guarantee, so it cannot be skipped by leaving a field out
+    # The date check belongs to the letter, not to a sentence: it gets its own result,
+    # the way gate.js builds one. Appending to the loop's last `result` put the refusal
+    # on whichever sentence happened to be last, and raised when there were none.
     dates = payload.get("dates") or {}
     letter_date = dates.get("letter_date")
+    date_codes = []
+
+    def _date_ref(slot, dated=""):
+        return _sentence("DATE_ORDER", "", slot=slot, dated=str(dated or ""), letter_date=str(letter_date or ""))
+
     if not letter_date:
-        result["codes"].append(
-            _sentence("DATE_ORDER", "", slot="letter_date", dated="", letter_date="")
-        )
+        date_codes.append(_date_ref("letter_date"))
+    elif not (dates.get("asserted") or {}):
+        # a letter date with nothing to check it against cannot be ordered at all
+        date_codes.append(_date_ref("asserted"))
     else:
         for name, value in (dates.get("asserted") or {}).items():
             if value and after(value, letter_date):
-                result["codes"].append(
-                    _sentence("DATE_ORDER", "", slot=name, dated=str(value), letter_date=str(letter_date))
-                )
+                date_codes.append(_date_ref(name, value))
+
+    for code in date_codes:
+        results.append({
+            "index": -1,
+            "kind": "date",
+            "text": "",
+            "status": "refused",
+            "codes": [code],
+            "slot": code.get("slot"),
+        })
 
     rendered = "\n".join(s.get("text") or "" for s in sentences)
 

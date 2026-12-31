@@ -92,8 +92,9 @@
       var differs = [];
       if (/^[\s]*["\u201c'\u2018]/.test(t) && bodyLow.indexOf(unquoted.toLowerCase()) >= 0) {
         differs.push("the quotation marks around it");
-      } else if (/^[a-z]/.test(t) && bodyRaw.indexOf(t[0].toUpperCase() + low.slice(1)) >= 0) {
-        differs.push("the capital letter it starts with");
+      } else if (bodyLow.indexOf(low) >= 0 && bodyRaw.indexOf(t) < 0) {
+        // the words are there in some other casing: that is the whole difference
+        differs.push(/[A-Z]/.test(t) && low === t.replace(/[A-Z]/g, function (c) { return c.toLowerCase(); }) ? "the capital letters" : "the capital letters");
       } else if (bare !== t && bodyLow.indexOf(bare.toLowerCase()) >= 0) {
         differs.push("the punctuation at the end");
       } else if (bare === t && bodyLow.indexOf(low + ".") >= 0) {
@@ -159,8 +160,9 @@
   }
   function after(first, second) {
     var a = asDate(first), b = asDate(second);
-    if (a !== null && b !== null) return a > b;
-    return String(first) > String(second);
+    // a date that cannot be read is refused, not compared as text
+    if (a === null || b === null) return true;
+    return a > b;
   }
 
   function ref(code, text, extra) {
@@ -321,6 +323,12 @@
       results.push({
         index: -1, kind: "date", slot: "letter_date", text: "", status: "refused",
         codes: [ref("DATE_ORDER", "", { slot: "letter_date", dated: "", letter_date: "" })]
+      });
+    } else if (dates.letter_date && !Object.keys(dates.asserted || {}).length) {
+      // a letter date with nothing to check it against cannot be ordered at all
+      results.push({
+        index: -1, kind: "date", slot: "asserted", text: "", status: "refused",
+        codes: [ref("DATE_ORDER", "", { slot: "asserted", dated: "", letter_date: String(dates.letter_date) })]
       });
     } else if (dates.letter_date) {
       var asserted = dates.asserted || {};
