@@ -391,7 +391,14 @@ def test_the_evidence_endpoint_reports_counts_not_paths():
     api = engine.evidence_api(record, st)
     assert api["folder"]["documents_filed"] == 1, api["folder"]
     assert "sprite_state" in api, "sprite state is reported, not guessed"
-    eq(api["sprite_state"], "not_created", "no Sprite exists in this build")
+    eq(api["sprite_state"], "not_created", "a local run has no Sprite, and the payload says so")
+    os.environ["SPRITE_NAME"] = "kaseka-1"
+    try:
+        on_sprite = engine.evidence_api(record, st)
+    finally:
+        del os.environ["SPRITE_NAME"]
+    eq(on_sprite["sprite_state"], "running", "on a Sprite the payload reports the Sprite, not not_created")
+    assert "kaseka-1" in on_sprite["sprite_state_note"], on_sprite["sprite_state_note"]
     assert "case_path" not in str(api), "no filesystem paths in the public payload"
 
 
