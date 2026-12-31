@@ -176,12 +176,18 @@ def add_evidence_and_rebind(case, store, slot, label, text, quote=None):
 
     The document is stored whole. The fact binds only the slice the slot needs,
     which for an amount is the figure on the statement line, not the line itself.
+    A typed slot is satisfied by the value itself, so the text goes into
+    case["typed"][slot]: without that the panel's button could never fill it and
+    the rung could never be run from the page.
     """
+    spec = rail.SLOTS.get(slot) or {}
     evidence_id = case_mod.add_evidence(case, label, text)
-    render = (rail.SLOTS.get(slot) or {}).get("render") or "verbatim"
+    render = spec.get("render") or "verbatim"
     if quote is None:
         quote = slice_for_slot(slot, text)
     case_mod.set_fact(case, slot, evidence_id, quote, render=render)
+    if spec.get("source") == "typed":
+        case["typed"][slot] = (text or "").strip()
     case_mod.log(case, "evidence.added", f"{evidence_id} bound to {slot}")
     case_mod.save(store, case)
     return evidence_id
