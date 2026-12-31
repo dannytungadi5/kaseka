@@ -3,6 +3,7 @@
 One entry point does the work, `run_rung`, and both the daily automation and the
 "run the next rung now" button call it. Nothing here needs a model.
 """
+import os
 from datetime import datetime, timedelta
 
 from . import case as case_mod
@@ -256,16 +257,27 @@ def demo_clock_state(case, elapsed_seconds):
     }
 
 
+def sprite_state():
+    """What is serving this page, so the evidence endpoint cannot claim otherwise."""
+    name = os.environ.get("SPRITE_NAME") or ""
+    if name:
+        return "running", "Served from Sprite %s. The case state is still the folder." % name
+    if os.environ.get("SPRITE_ENV_SOCKET") or os.environ.get("FLY_COMPUTE_ID"):
+        return "running", "Served from a Sprite. The case state is still the folder."
+    return "not_created", "Nothing on this page needs a running agent. The state is the folder."
+
+
 def evidence_api(case, store):
     """Counts and statuses, not paths. Enough to prove the work, nothing to leak."""
     filed = [d for d in case.get("documents", [])]
+    state, note = sprite_state()
     return {
         "case_id": case["case_id"],
         "rail": case["rail"],
         "status": case["status"],
         "label": case["label"],
-        "sprite_state": "not_created",
-        "sprite_state_note": "Nothing on this page needs a running agent. The state is the folder.",
+        "sprite_state": state,
+        "sprite_state_note": note,
         "folder": {
             "backend": store.kind,
             "files": len(store.list_folder(case["case_id"])),
