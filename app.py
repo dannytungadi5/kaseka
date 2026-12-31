@@ -406,6 +406,11 @@ class Handler(BaseHTTPRequestHandler):
                     message=("The case folder is not answering right now, so this case was not opened and its folder was not completed. "
                              "Your input is still here. Retrying is safe: it starts a fresh case and cannot touch an existing one. %s" % error),
                     prefill=fields), "text/html; charset=utf-8")
+            except BaseException:
+                # anything else that escapes still gives the slot back, and it does so
+                # before the generic 500 is written: the reservation is never left behind
+                guard_release(self, "case")
+                raise
             if not result["ok"]:
                 guard_release(self, "case")
                 return self.send(200, views.new_case_page(message=f"{result['code']}: {result['message']}", prefill=fields))
