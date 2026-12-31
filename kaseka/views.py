@@ -168,7 +168,7 @@ def case_page(case, store, message=None):
 </body></html>"""
 
 
-def new_case_page(message=None):
+def new_case_page(message=None, store=None):
     banner = f'<div class="banner">{_e(message)}</div>' if message else ""
     if getattr(store, "needs_reconnect", False):
         banner = (
