@@ -81,6 +81,15 @@ def run_all():
             raise AssertionError("the store is additive only, so a replace must raise")
         except store_mod.OverwriteRefused:
             pass
+        # the same bytes again is a no-op, so a retry after a failed state save converges
+        first = box.write_document(CASE, "02-second.txt", "Dear Meridian,\n")
+        again = box.write_document(CASE, "02-second.txt", "Dear Meridian,\n")
+        assert first == again, (first, again)
+        assert box.read_document(CASE, "02-second.txt").strip() == "Dear Meridian,"
+        after = len(client.calls)
+        box.write_document(CASE, "02-second.txt", "Dear Meridian,\n")
+        eq_uploads = len([c for c in client.calls[after:] if c["method"] == "POST"])
+        assert eq_uploads == 0, "the second identical write uploaded nothing: %d calls" % eq_uploads
         assert box.needs_reconnect is False, "a healthy call must not raise the reconnect state"
     finally:
         server.shutdown()
