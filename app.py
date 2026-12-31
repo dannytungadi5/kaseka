@@ -42,7 +42,7 @@ STATE_DIR = os.environ.get("KASEKA_STATE_DIR") or os.path.join(os.path.dirname(R
 GUARD_FILE = os.path.join(STATE_DIR, "case_guard.json")
 SECRET_FILE = os.path.join(STATE_DIR, "cookie.key")
 GUARD_LOCK = threading.Lock()
-COOKIE_MAX_AGE = 86400
+COOKIE_MAX_AGE = 7776000  # 90 days: the length of the ladder, renewed on every case page visit
 
 
 def state_dir():
@@ -51,17 +51,38 @@ def state_dir():
 
 
 def cookie_secret():
-    """One signing key per install, created once, readable only by its owner."""
+    """One signing key per install, written whole to a private temp file and published atomically.
+
+    A reader can never see a half-written key: the file only appears when it is
+    complete, and a racing creator loses the link and reads the winner's key.
+    """
     state_dir()
     try:
-        handle = os.open(SECRET_FILE, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    except FileExistsError:
-        with open(SECRET_FILE, encoding="utf-8") as existing:
-            return existing.read().strip()
-    with os.fdopen(handle, "w", encoding="utf-8") as fresh:
-        secret = secrets.token_hex(32)
-        fresh.write(secret)
-    return secret
+        with open(SECRET_FILE, encoding="utf-8") as handle:
+            secret = handle.read().strip()
+        if secret:
+            return secret
+    except OSError:
+        pass
+    temp = "%s.%s.tmp" % (SECRET_FILE, secrets.token_hex(6))
+    handle = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8") as fresh:
+            secret = secrets.token_hex(32)
+            fresh.write(secret)
+            fresh.flush()
+            os.fsync(fresh.fileno())
+        try:
+            os.link(temp, SECRET_FILE)
+        except FileExistsError:
+            pass
+    finally:
+        try:
+            os.unlink(temp)
+        except OSError:
+            pass
+    with open(SECRET_FILE, encoding="utf-8") as existing:
+        return existing.read().strip()
 
 
 def case_signature(case_id):
@@ -74,16 +95,20 @@ def case_cookie(case_id):
 
 
 def owns_case(handler, case_id):
-    """A mutating request must carry the cookie this app set when it made the case."""
+    """A mutating request must carry the cookie this app set when it made the case.
+
+    No key, no signature, no header: every one of those answers no. Fail closed.
+    """
     jar = SimpleCookie()
     try:
         jar.load(handler.headers.get("Cookie") or "")
-    except CookieError:
+        signature = case_signature(case_id)
+    except (CookieError, OSError):
         return False
     morsel = jar.get("kaseka_%s" % case_id)
     if morsel is None:
         return False
-    return hmac.compare_digest(morsel.value, case_signature(case_id))
+    return hmac.compare_digest(morsel.value, signature)
 
 
 def static_file(path):
@@ -166,11 +191,11 @@ def guard_release(handler, kind):
         guard_write(data)
 
 
-def open_store(root=LIVE_ROOT):
+def open_store(root=None):
     """KASEKA_STORE=box swaps the backend. Nothing else in the app changes."""
     if os.environ.get("KASEKA_STORE") == "box":
         return store.BoxStore()
-    return store.LocalStore(root)
+    return store.LocalStore(root or LIVE_ROOT)
 
 
 def find_case(case_id):
@@ -196,15 +221,32 @@ class Handler(BaseHTTPRequestHandler):
         sys.stderr.write("%s %s\n" % (self.address_string(), fmt % args))
 
     # -- helpers ---------------------------------------------------------
-    def send(self, status, body, content_type="text/html; charset=utf-8"):
+    def send(self, status, body, content_type="text/html; charset=utf-8", cookie=None):
         if isinstance(body, str):
             body = body.encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("X-Content-Type-Options", "nosniff")
+        if cookie:
+            self.send_header("Set-Cookie", cookie)
         self.end_headers()
         self.wfile.write(body)
+
+    def renew(self, case_id):
+        """The owner's cookie, reissued. Only ever for a request that already proved it."""
+        try:
+            return case_cookie(case_id)
+        except OSError:
+            return None
+
+    def case_error(self, status, case_id, st, record, message, prefill=None):
+        """The case page again, with the typed input kept and the retry verdict in the banner."""
+        try:
+            body = views.case_page(record, st, message=message, prefill=prefill)
+        except Exception:  # noqa: BLE001 - a broken store must still get a readable answer
+            body = message
+        return self.send(status, body, "text/html; charset=utf-8", cookie=self.renew(case_id))
 
     def handle_one_request(self):
         """An unexpected error returns a clean 500, never a traceback on the wire."""
@@ -279,10 +321,11 @@ class Handler(BaseHTTPRequestHandler):
             if not record:
                 return self.send(404, "no such case", "text/plain")
             message = (query.get("message") or [None])[0]
+            cookie = self.renew(case_id) if owns_case(self, case_id) else None
             try:
-                return self.send(200, views.case_page(record, st, message=message))
+                return self.send(200, views.case_page(record, st, message=message), cookie=cookie)
             except boxclient.ReconnectRequired:
-                return self.send(200, views.case_page(record, st, message="Box needs a reconnect. The grant has lapsed, and the case is safe in the folder until it is restored."))
+                return self.send(200, views.case_page(record, st, message="Box needs a reconnect. The grant has lapsed, and the case is safe in the folder until it is restored."), cookie=cookie)
         if path == "/api/evidence":
             case_id = (query.get("case") or [SAMPLE_CASE])[0]
             st, record, _sample = find_case(case_id)
@@ -311,13 +354,24 @@ class Handler(BaseHTTPRequestHandler):
             allowed, message = guard_reserve(self, "case")
             if not allowed:
                 return self.send(429, message, "text/plain; charset=utf-8")
-            fields = self.body_fields()
-            result = intake.run(fields, open_store(), label="live")
-            if not result["ok"]:
-                guard_release(self, "case")
-                return self.send(200, views.new_case_page(message=f"{result['code']}: {result['message']}"))
-            case_id = result["case"]["case_id"]
-            return self.redirect("/case/%s" % case_id, cookie=case_cookie(case_id))
+            keep = False
+            try:
+                fields = self.body_fields()
+                result = intake.run(fields, open_store(), label="live")
+                if not result["ok"]:
+                    return self.send(200, views.new_case_page(message=f"{result['code']}: {result['message']}"))
+                case_id = result["case"]["case_id"]
+                keep = True  # the case exists; the slot is spent
+                try:
+                    cookie = case_cookie(case_id)
+                except OSError:
+                    return self.send(503, "The case was created but its ownership key could not be written, so it cannot be run from this browser. Nothing else was changed.", "text/plain; charset=utf-8")
+                return self.redirect("/case/%s" % case_id, cookie=cookie)
+            except (store.StoreUnavailable, boxclient.BoxError) as error:
+                return self.send(503, "The case folder is not answering right now, so no case was started and nothing was written. Retrying is safe. %s" % error, "text/plain; charset=utf-8")
+            finally:
+                if not keep:
+                    guard_release(self, "case")
 
         if path.startswith("/case/") and path.endswith("/run"):
             case_id = path[len("/case/"):-len("/run")]
@@ -332,7 +386,15 @@ class Handler(BaseHTTPRequestHandler):
             if not allowed:
                 return self.send(429, message, "text/plain; charset=utf-8")
             fields = self.body_fields()
-            result = engine.run_rung(record, st, fields.get("rung") or None)
+            rung_id = fields.get("rung") or None
+            try:
+                result = engine.run_rung(record, st, rung_id)
+            except store.OverwriteRefused as error:
+                return self.case_error(409, case_id, st, record,
+                    "This step is already in the folder with different bytes, so nothing was written. Retrying the same request will be refused again: the case file is additive only. %s" % error)
+            except (store.StoreUnavailable, boxclient.BoxError) as error:
+                return self.case_error(503, case_id, st, record,
+                    "The case folder is not answering right now, and nothing was written. Retrying is safe. %s" % error)
             if result["filed"]:
                 note = f"filed {result['document']}"
             else:
@@ -355,8 +417,18 @@ class Handler(BaseHTTPRequestHandler):
             fields = self.body_fields()
             slot = fields.get("slot")
             text = fields.get("text") or ""
+            keep_input = {slot: text} if slot else None
             if slot and text.strip():
-                engine.add_evidence_and_rebind(record, st, slot, fields.get("label") or slot, text)
+                try:
+                    engine.add_evidence_and_rebind(record, st, slot, fields.get("label") or slot, text)
+                except store.OverwriteRefused as error:
+                    return self.case_error(409, case_id, st, record,
+                        "This evidence item is already in the folder with different bytes, so nothing was written and your text is still here. Retrying the same text will be refused again. %s" % error,
+                        prefill=keep_input)
+                except (store.StoreUnavailable, boxclient.BoxError) as error:
+                    return self.case_error(503, case_id, st, record,
+                        "The case folder is not answering right now, and nothing was written. Your text is still here and retrying is safe. %s" % error,
+                        prefill=keep_input)
             return self.redirect(f"/case/{case_id}?message=evidence added for {slot}")
 
         if path == "/api/attack":
@@ -376,6 +448,10 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     port = int(os.environ.get("PORT") or (sys.argv[1] if len(sys.argv) > 1 else 8080))
+    try:
+        cookie_secret()  # before any request: no key, no service
+    except OSError as error:
+        raise SystemExit("cannot create the ownership key in %s: %s" % (STATE_DIR, error))
     server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
     print(f"Kaseka on http://127.0.0.1:{port}")
     print(f"  judge page  http://127.0.0.1:{port}/site/index.html")
