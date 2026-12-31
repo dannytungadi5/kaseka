@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kaseka: a refund-dispute agent that keeps its own case file</title>
-<meta name="description" content="Kaseka turns a refused refund into a case file with a clock. Every letter is locked to evidence, every step is its own document, and the escalation ladder runs on dates cited from 12 CFR 1026.13.">
-<meta property="og:title" content="Kaseka: a refund-dispute agent that keeps its own case file">
-<meta property="og:description" content="A refund-dispute agent that keeps its own case file. The page runs its checker over a worked sample: every sentence is procedure, a whole sentence of a supplied document, or a recomputed date, and a letter that cannot be traced does not build.">
+<title>Kaseka: a billing-error notice agent that keeps its own case file</title>
+<meta name="description" content="Kaseka turns a refused refund into a billing-error notice under 12 CFR 1026.13, and keeps the case file with a clock. Every letter is locked to evidence, every step is its own document, and the escalation ladder runs on dates cited from 12 CFR 1026.13.">
+<meta property="og:title" content="Kaseka: a billing-error notice agent that keeps its own case file">
+<meta property="og:description" content="A billing-error notice agent that keeps its own case file. The page runs its checker over a worked sample: every sentence is procedure, a whole sentence of a supplied document, or a recomputed date, and a letter that cannot be traced does not build.">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="styles.css">
 <link rel="icon" href="favicon.svg">
@@ -46,20 +46,91 @@
       <h1>The merchant refused the refund.<br>Kaseka refuses to <span class="strike">make it up.</span></h1>
 
       <div class="hero-actions">
-        <a class="cta cta-lg" href="#gate">Try the gate on the sample case <span class="arw" aria-hidden="true">&#8594;</span></a>
-        <a class="ghost" href="#rail">See the ladder first</a>
+        <a class="cta cta-lg" href="#gate">Run the gate on the sample <span class="arw" aria-hidden="true">&#8594;</span></a>
+        <a class="ghost" href="#proof">Read the case file</a>
+      </div>
+      <p class="scope">The worked sample only: no case of your own, no upload, nothing leaves this page.</p>
+
+      
+    </div>
+
+    <div class="landing" id="landing">
+      <div class="proof-mini" id="proof-mini"></div>
+
+      <div class="land-block">
+        <p class="land-k">The problem</p>
+        <div class="land-body">
+          <p>In 2024 the CFPB logged <b>92,100</b> credit-card complaints: <b>3%</b> of everything it received, and <b>32%</b> more than the year before, from the bureau's own <a href="https://files.consumerfinance.gov/f/documents/cfpb_cr-annual-report_2025-05.pdf" target="_blank" rel="noopener">Consumer Response Annual Report for 2024</a>, figure 3. That count holds only what reached a regulator, so a refund that dies inside the bank's own queue is not in it.</p>
+          <p>The sample on this page is one of those. <b>$142.00</b> for a kitchen mixer, charged on 2 September 2026, refused by the merchant on 19 September in as many words: <i>this is our final position</i>.</p>
+        </div>
       </div>
 
-      <div class="boxes">
+      <div class="land-block">
+        <p class="land-k">What it is</p>
+        <div class="land-body">
+          <p class="land-lead">A refund-dispute agent that keeps its own case file.</p>
+          <p>It writes the notice your bank has to answer, and every sentence in that notice comes from one of three places:</p>
+          <div class="sources">
+            <div class="src"><span class="src-n">01</span><b>Procedure</b><p>The rung's own text, cited to the paragraph it comes from.</p></div>
+            <div class="src"><span class="src-n">02</span><b>Evidence</b><p>A whole sentence of a document you supplied, never a paraphrase of one.</p></div>
+            <div class="src"><span class="src-n">03</span><b>Dates</b><p>Recomputed by the engine from the regulation and the statement date.</p></div>
+          </div>
+          <p class="land-note">A fourth source is you, and it is labelled as you: a value you typed is used as typed and never printed as though a document said it. A figure that traces to none of these stops the letter.</p>
+        </div>
+      </div>
+
+      <div class="land-block">
+        <p class="land-k">How it works</p>
+        <div class="land-body">
+          <ol class="flow">
+            <li><span class="flow-n">01</span><b>The merchant refuses</b><p>You paste the refusal. That document is what the notice quotes.</p></li>
+            <li><span class="flow-n">02</span><b>The gate reads every sentence</b><p>One that traces to nothing stops the letter, and the page names the slot that is missing.</p></li>
+            <li><span class="flow-n">03</span><b>The letter is filed</b><p>A numbered document in the case folder, then the follow-up, the acknowledgment check, the escalation and the close.</p></li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="land-block">
+        <p class="land-k">Why not the bank app</p>
+        <div class="land-body">
+          <p class="aside"><span class="aside-k">Before this</span>Ask the merchant first, and get the refusal in writing: that is the document the notice quotes. Kaseka starts where that answer ends, when the bank's clock is what decides what you can still ask for and the record has to hold if the bank loses the paperwork.</p>
+          <p class="aside"><span class="aside-k">Nearest thing</span>The nearest thing to this is a dispute-letter generator, or a general model drafting with citations. Both can put a sentence in a letter that reads like a fact you never supplied, and neither will refuse to file. The refusal is the part that is new.</p>
+        </div>
+      </div>
+
+      <div class="metrics" id="metrics"></div>
+
+      <div class="land-foot">
+        <div class="land-foot-top">
+          <span class="fbrand">Kaseka</span>
+          <span class="land-foot-tag">a refund-dispute agent that keeps its own case file</span>
+        </div>
+        <nav class="land-nav" aria-label="Sections">
+          <a href="#hero">Start</a>
+          <a href="#claim-boxes">The claim</a>
+          <a href="#rail">The ladder</a>
+          <a href="#gate">The gate</a>
+          <a href="#refusal">The refusal</a>
+          <a href="#sample">The sample</a>
+          <a href="#scale-band">The figure</a>
+          <a href="#proof">The case file</a>
+        </nav>
+        <p class="land-foot-meta"><a id="land-box" href="#">Box folder</a> &middot; <a href="https://github.com/dannytungadi5/kaseka" target="_blank" rel="noopener">Repo</a> &middot; worked sample &middot; not legal advice</p>
+      </div>
+    </div>
+
+    </div>
+
+<div class="boxes" id="claim-boxes">
         <div class="box">
           <span class="box-n">01</span>
           <p class="box-lead">The guarantee</p>
-          <p>In the product, <b>Kaseka</b> takes the merchant's refusal and writes the billing-error notice to your bank under <b>12 CFR 1026.13</b>, which starts a clock the bank has to answer, and it will not write a sentence from guesswork. <b>This page runs it on the worked sample below</b>: nothing here takes a case of your own. <b>No model writes a sentence.</b> Every sentence is <b>procedure the rung declares</b>, a <b>whole sentence of a document you supplied</b>, or a <b>date the engine recomputes</b>. Every figure traces to one of those three, or to a value you typed in yourself, and a typed value is never presented as if a document said it. When a figure traces to nothing, <b>the letter does not build</b>.</p>
+          <p>In the product, <b>Kaseka</b> takes the merchant's refusal and writes the billing-error notice to your bank under <b>12 CFR 1026.13</b>, which starts a clock the bank has to answer. <b>This page runs it on the worked sample below</b>: nothing here takes a case of your own. <b>No model writes a sentence.</b></p>
         </div>
         <div class="box">
           <span class="box-n">02</span>
           <p class="box-lead">The gate</p>
-          <p>If a sentence cannot be traced to procedure, to a document you supplied, or to a date the engine recomputes, <b>the letter does not build</b>, and the page shows <b>the slot that is missing</b>.</p>
+          <p>A sentence that traces to nothing <b>stops the letter</b>, and the page shows <b>the slot that is missing</b>.</p>
         </div>
         <div class="box">
           <span class="box-n">03</span>
@@ -67,15 +138,6 @@
           <p>That refusal has a cost, and it is yours: you go and find the missing document, then file again. <b>A drafting tool is faster</b> because it never stops to ask you for anything.</p>
         </div>
       </div>
-
-      <div class="aside-pair">
-        <p class="aside"><span class="aside-k">Before this</span>Ask the merchant first, and get the refusal in writing: that is the document the notice quotes. Kaseka starts where that answer ends, when the bank's clock is what decides what you can still ask for and the record has to hold if the bank loses the paperwork.</p>
-        <p class="aside"><span class="aside-k">Nearest thing</span>The nearest thing to this is a dispute-letter generator, or a general model drafting with citations. Both can put a sentence in a letter that reads like a fact you never supplied, and neither will refuse to file. The refusal is the part that is new.</p>
-      </div>
-
-      <div class="metrics" id="metrics"></div>
-
-    </div>
 
     <aside class="hero-side">
       <div class="panel">
@@ -192,7 +254,7 @@
       <h2>One unsourced figure, and the letter does not build.</h2>
       <span>Refused, then bound, then filed</span>
     </div>
-    <p class="band-sub">The letter panel sits here, gated twice: once before the statement line arrived, once after. Every sentence is template text, an exact slice of evidence, or a date the engine computed. Nothing else gets in.</p>
+    <p class="band-sub">The letter leads, gated twice: once before the statement line arrived, once after. Every sentence is template text, an exact slice of evidence, or a date the engine computed. Nothing else gets in.</p>
 
     <div class="refusal-grid">
       <div class="evidence-rail" id="evidence-rail"></div>

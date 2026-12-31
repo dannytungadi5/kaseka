@@ -780,18 +780,18 @@
     if (!heroCopy || !heroSide) return;
 
     var PLAN = [
-      { id: "start", label: "Start", nodes: [hero] },
-      { id: "claim", label: "The claim", nodes: [heroCopy.querySelector(".boxes"), heroCopy.querySelector(".aside-pair"), heroCopy.querySelector("#metrics")] },
-      { id: "ladder", label: "The ladder", nodes: [$("rail"), heroSide.querySelector(".ladder"), heroSide.querySelector(".clock-bar"), heroSide.querySelector("#demo-note")] },
-      { id: "gate", label: "The gate", nodes: [$("gate")] },
-      { id: "refusal", label: "The refusal", nodes: [$("refusal"), heroSide.querySelector(".panel")] },
-      { id: "sample", label: "The sample", nodes: [$("sample")] },
-      { id: "figure", label: "The figure", nodes: [$("scale-band")] },
-      { id: "proof", label: "The case file", nodes: [$("proof"), heroSide.querySelector(".folder"), document.querySelector("main.shell > footer")] }
+      { id: "start", label: "Start", hash: "#hero", nodes: [hero] },
+      { id: "claim", label: "Claim", hash: "#claim-boxes", nodes: [$("claim-boxes")] },
+      { id: "ladder", label: "Ladder", hash: "#rail", nodes: [heroSide.querySelector(".ladder"), heroSide.querySelector(".clock-bar"), heroSide.querySelector("#demo-note")], hide: [$("rail")] },
+      { id: "gate", label: "Gate", hash: "#gate", nodes: [$("gate")] },
+      { id: "refusal", label: "Refusal", hash: "#refusal", nodes: [heroSide.querySelector(".panel"), $("refusal")] },
+      { id: "sample", label: "Sample", hash: "#sample", nodes: [$("sample")] },
+      { id: "figure", label: "Figure", hash: "#scale-band", nodes: [$("scale-band")] },
+      { id: "proof", label: "Case file", hash: "#proof", nodes: [$("proof"), heroSide.querySelector(".folder"), document.querySelector("main.shell > footer")] }
     ];
 
     var built = null;
-    var mq = window.matchMedia("(max-width: 900px)");
+    var mq = window.matchMedia("(max-width: 780px)");
 
     // in-page links point at sections that now live inside a panel, so a click has
     // to open the panel that owns the target before scrolling to it
@@ -810,6 +810,7 @@
       if (index < 0) return;
       event.preventDefault();
       pick(index, false);
+      if (window.history && history.replaceState) history.replaceState(null, "", "#" + id);
       var top = target.getBoundingClientRect().top + window.scrollY - 116;
       window.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" });
     }
@@ -831,6 +832,7 @@
         var panel = el("div", "ptab");
         panel.id = "ptab-" + plan.id;
         panel.setAttribute("role", "tabpanel");
+        panel.setAttribute("aria-labelledby", "stab-" + plan.id);
         var button = el("button", "stab", plan.label);
         button.type = "button";
         button.setAttribute("role", "tab");
@@ -840,6 +842,9 @@
         host.appendChild(button);
         // panels go straight under the tab bar, in order, so the footer stays last
         main.insertBefore(panel, cursor);
+        (plan.hide || []).forEach(function (node) {
+          if (node) { node.__hid = node.style.display; node.style.display = "none"; }
+        });
         var moved = plan.nodes.filter(Boolean).map(function (node) {
           var home = { node: node, parent: node.parentNode, next: node.nextSibling, hid: false };
           panel.appendChild(node);
@@ -850,7 +855,7 @@
           }
           return home;
         });
-        return { panel: panel, button: button, moved: moved };
+        return { panel: panel, button: button, moved: moved, hide: plan.hide || [] };
       });
       built = panels;
       document.addEventListener("click", anchorTab);
@@ -860,6 +865,9 @@
     function teardown() {
       if (!built) return;
       built.forEach(function (entry) {
+        (entry.hide || []).forEach(function (node) {
+          if (node) node.style.display = node.__hid || "";
+        });
         entry.moved.forEach(function (home) {
           if (home.hid !== false) home.node.style.display = home.hid;
           if (home.next && home.next.parentNode === home.parent) home.parent.insertBefore(home.node, home.next);
@@ -885,6 +893,9 @@
         var button = built[index].button;
         var left = button.offsetLeft - (bar.clientWidth - button.offsetWidth) / 2;
         bar.scrollTo({ left: Math.max(0, left), behavior: reduce ? "auto" : "smooth" });
+      }
+      if (built[index].hash && window.history && history.replaceState) {
+        history.replaceState(null, "", built[index].hash);
       }
       if (scroll) {
         var target = built[index].panel;
@@ -923,6 +934,57 @@
     apply();
     if (mq.addEventListener) mq.addEventListener("change", apply);
     else if (mq.addListener) mq.addListener(apply);
+  })();
+
+  /* the landing's own footer: the folder link comes from the case data */
+  (function () {
+    var link = $("land-box");
+    if (link && D.box_folder && D.box_folder.url) link.href = D.box_folder.url;
+  })();
+
+  /* ---------- the proof, on the first screen of the Start panel ----------
+     A four-line letter that is refused, with the verdict beside it. The lines are
+     the sample's own sentences, in order, and the line that fails is the one the
+     gate refused; nothing here is written for the card. */
+  (function () {
+    var host = $("proof-mini");
+    if (!host || !D.letter || !D.letter.before) return;
+    var before = D.letter.before;
+    var sentences = (before.sentences || []).filter(function (s) { return (s.text || "").trim(); });
+    var refused = sentences.filter(function (s) { return s.status === "refused"; })[0];
+    var ok = sentences.filter(function (s) { return s.status !== "refused"; });
+    var card = el("div", "mini");
+    var head = el("div", "mini-head");
+    head.appendChild(el("span", null, "Billing error notice"));
+    head.appendChild(el("span", null, "draft \u00b7 gated"));
+    card.appendChild(head);
+    var body = el("div", "mini-body");
+    [ok[0], ok[2], ok[3]].filter(Boolean).forEach(function (s) {
+      body.appendChild(el("p", "mini-line", s.text));
+    });
+    if (refused) {
+      var line = el("p", "mini-line struck");
+      // the full letter prints the refused line with the value the user typed, and the
+      // strike says the document behind it is missing; the card does the same
+      var acceptedByTemplate = {};
+      ((D.letter.after && D.letter.after.sentences) || []).forEach(function (s) {
+        if (s.template_id) acceptedByTemplate[s.template_id] = s.text;
+      });
+      var shown = refused.text;
+      if (refused.template_id && acceptedByTemplate[refused.template_id]) shown = acceptedByTemplate[refused.template_id];
+      var span = el("span", null, shown);
+      line.appendChild(span);
+      body.appendChild(line);
+    }
+    card.appendChild(body);
+    var foot = el("div", "mini-foot");
+    foot.appendChild(el("span", "mini-verdict", before.accepted ? "accepted" : "refused"));
+    var why = refused && refused.codes && refused.codes.length
+      ? (before.code_meanings && before.code_meanings[refused.codes[0].code || refused.codes[0]] || refused.codes[0].code || refused.codes[0])
+      : "";
+    foot.appendChild(el("span", "mini-why", why || "one sentence has no source"));
+    card.appendChild(foot);
+    host.appendChild(card);
   })();
 
   /* ---------- sections come in as they are reached ---------- */
@@ -1009,7 +1071,7 @@
         "This list is the Box folder as the connector returned it at " + stamp(box.listed_at, true) + ": " +
         entries.filter(function (i) { return i.type !== "folder"; }).length + " files here" +
         (ev ? " and " + ev + " in 01-evidence" : "") +
-        ". The sizes are Box's. The folder was uploaded and read at that time; this build was made from the same documents afterwards, so the read is earlier than the build, not later. The times shown are when the listing was read, not when Box says each file was uploaded.";
+        ". The sizes are Box's. The folder was uploaded and read at that time, after these documents were filed. The times shown are when the listing was read, not when Box says each file was uploaded.";
     } else {
       $("folder-note").textContent =
         "No Box listing was read for this build, so this list is the local folder and claims nothing about Box.";

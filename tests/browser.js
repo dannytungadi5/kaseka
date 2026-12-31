@@ -455,7 +455,7 @@ async function layer4b(browser) {
   await check(4, '390 tabs: eight panels, one on screen at a time', async () => {
     const s = await panels();
     eq(s.count, 8, 'panel count');
-    eq(s.buttons, ['Start', 'The claim', 'The ladder', 'The gate', 'The refusal', 'The sample', 'The figure', 'The case file'], 'tab labels');
+    eq(s.buttons, ['Start', 'Claim', 'Ladder', 'Gate', 'Refusal', 'Sample', 'Figure', 'Case file'], 'tab labels');
     eq(s.shown, ['ptab-start'], 'visible panels on load');
     eq(s.order, ['ptab-start', 'ptab-claim', 'ptab-ladder', 'ptab-gate', 'ptab-refusal', 'ptab-sample', 'ptab-figure', 'ptab-proof'], 'panel order in the document');
   });
@@ -515,7 +515,7 @@ async function layer4b(browser) {
       tabs: document.querySelectorAll('#section-tabs .stab').length,
       footer: document.querySelector('footer').parentElement.tagName,
       heroSide: getComputedStyle(document.querySelector('.hero-side')).display !== 'none',
-      boxes: !!document.querySelector('.hero-copy .boxes'),
+      boxes: !!document.querySelector('#hero #claim-boxes'),
       letter: !!document.querySelector('#refusal .letter, #letter') || !!document.querySelector('.hero-side .panel')
     }));
     eq(s.panels, 0, 'panels left behind');

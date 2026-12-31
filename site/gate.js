@@ -82,6 +82,27 @@
       return "Refused. No evidence item contains these words, so this sentence cannot enter a letter.";
     }
     if (nearest.overlap >= 0.999) {
+      // the words are all there: name the character-level difference, if that is all it is
+      var bodyRaw = String(nearest.body || "");
+      var bodyLow = bodyRaw.toLowerCase();
+      var t = String(nearest.text == null ? "" : nearest.text);
+      var low = t.toLowerCase();
+      var bare = t.replace(/[.!?,;:]+[\s]*$/, "");
+      var unquoted = t.replace(/^[\s]*["\u201c'\u2018]+/, "").replace(/["\u201d'\u2019]+[\s]*$/, "");
+      var differs = [];
+      if (/^[\s]*["\u201c'\u2018]/.test(t) && bodyLow.indexOf(unquoted.toLowerCase()) >= 0) {
+        differs.push("the quotation marks around it");
+      } else if (/^[a-z]/.test(t) && bodyRaw.indexOf(t[0].toUpperCase() + low.slice(1)) >= 0) {
+        differs.push("the capital letter it starts with");
+      } else if (bare !== t && bodyLow.indexOf(bare.toLowerCase()) >= 0) {
+        differs.push("the punctuation at the end");
+      } else if (bare === t && bodyLow.indexOf(low + ".") >= 0) {
+        differs.push("the full stop at the end");
+      }
+      if (differs.length) {
+        return "Refused. The words are " + nearest.evidence_id + "'s, but not character for character: " +
+          differs.join(" and ") + ". A quote enters a letter exactly as the document writes it, so paste the line as it stands.";
+      }
       return "Refused. Every word of this sentence appears in " + nearest.evidence_id +
         ", but not as one whole sentence of it. A quote has to be a complete sentence, so this one cannot enter a letter.";
     }
@@ -114,6 +135,32 @@
       return String(value);
     });
     return { rendered: rendered, missing: missing };
+  }
+
+  // Dates arrive as 2026-12-01 or as 3 September 2026. Comparing the strings let
+  // "19 September 2026" pass as earlier than "3 September 2026"; parse them instead.
+  var MONTHS = {january:1,february:2,march:3,april:4,may:5,june:6,july:7,august:8,september:9,october:10,november:11,december:12};
+  function monthNumber(word) {
+    var w = String(word || "").toLowerCase().replace(/\.$/, "");
+    if (MONTHS[w]) return MONTHS[w];
+    for (var name in MONTHS) if (name.indexOf(w) === 0) return MONTHS[name];
+    return 0;
+  }
+  function asDate(value) {
+    var text = String(value == null ? "" : value).trim();
+    if (!text) return null;
+    var m = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3]);
+    m = text.match(/^(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})$/);
+    if (m) { var a = monthNumber(m[2]); if (a) return Date.UTC(+m[3], a - 1, +m[1]); }
+    m = text.match(/^([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})$/);
+    if (m) { var b = monthNumber(m[1]); if (b) return Date.UTC(+m[3], b - 1, +m[2]); }
+    return null;
+  }
+  function after(first, second) {
+    var a = asDate(first), b = asDate(second);
+    if (a !== null && b !== null) return a > b;
+    return String(first) > String(second);
   }
 
   function ref(code, text, extra) {
@@ -278,7 +325,7 @@
     } else if (dates.letter_date) {
       var asserted = dates.asserted || {};
       for (var name in asserted) {
-        if (asserted[name] && String(asserted[name]) > String(dates.letter_date)) {
+        if (asserted[name] && after(asserted[name], dates.letter_date)) {
           results.push({
             index: -1,
             kind: "date",
@@ -361,7 +408,7 @@
     for (key in evidence) {
       var score = overlap(text, evidence[key]);
       if (!nearest || score > nearest.overlap) {
-        nearest = { evidence_id: key, overlap: score, excerpt: String(evidence[key] || "").slice(0, 220) };
+        nearest = { evidence_id: key, overlap: score, excerpt: String(evidence[key] || "").slice(0, 220), body: String(evidence[key] || ""), text: text };
       }
     }
     return {

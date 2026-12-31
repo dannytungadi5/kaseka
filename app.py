@@ -8,6 +8,7 @@ model, which is the point: the case runs on templates when the compute is gone.
 """
 import json
 import os
+import re
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -33,6 +34,9 @@ def open_store(root=LIVE_ROOT):
 
 
 def find_case(case_id):
+    # a case id is a name, not a path: anything else is refused before it reaches the store
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", case_id or ""):
+        return None, None
     if os.environ.get("KASEKA_STORE") == "box":
         box = store.BoxStore()
         record = box.read_state(case_id)
