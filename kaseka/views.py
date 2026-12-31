@@ -37,7 +37,10 @@ STYLE = """
   .k-eyebrow{display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:11px;
     letter-spacing:.15em;text-transform:uppercase;color:var(--cobalt);margin:0 0 16px}
   .k-eyebrow i{width:7px;height:7px;background:var(--red);display:block;flex:none}
-  .k-h1{margin:0 0 12px;font-size:clamp(26px,3.4vw,40px);line-height:1.04;letter-spacing:-.035em;font-weight:600;
+  /* the id is 36 unbroken characters; the small end of the scale is set so the
+     hex run lands on one line under the date prefix even at 360px, never as an
+     orphaned last character on a third line */
+  .k-h1{margin:0 0 12px;font-size:clamp(21px,4.6vw,40px);line-height:1.06;letter-spacing:-.03em;font-weight:600;
     overflow-wrap:anywhere;word-break:break-word;hyphens:none}
   .k-h1 .k-id{overflow-wrap:anywhere;word-break:break-word;hyphens:none}
   .k-lede{margin:0 0 18px;font-size:16.5px;line-height:1.55;color:var(--soft);max-width:64ch}
