@@ -70,17 +70,27 @@ class LocalStore:
             return json.load(handle)
 
     def write_evidence(self, case_id, evidence_id, text, meta=None):
-        """Additive, like the Box backend: the same bytes are a no-op, others are refused."""
+        """The text and its metadata are one item: both or neither.
+
+        A retry after a half write fills in the missing half when the half already
+        there is identical, and is refused before anything is written when it is not.
+        """
         self.create_case_folder(case_id)
         base = os.path.join(self._evidence_dir(case_id), evidence_id)
         body = (text or "").rstrip() + "\n"
         meta_text = json.dumps(meta or {}, indent=2, ensure_ascii=False)
-        for path, content in ((base + ".txt", body), (base + ".json", meta_text)):
+        pair = ((base + ".txt", body), (base + ".json", meta_text))
+        missing = []
+        for path, content in pair:
             if os.path.exists(path):
                 with open(path, encoding="utf-8") as handle:
-                    if handle.read() == content:
-                        continue
-                raise OverwriteRefused("%s already holds different bytes" % os.path.basename(path))
+                    if handle.read() != content:
+                        raise OverwriteRefused(
+                            "%s already holds different bytes; nothing was written" % os.path.basename(path)
+                        )
+                continue
+            missing.append((path, content))
+        for path, content in missing:
             with open(path, "w", encoding="utf-8") as handle:
                 handle.write(content)
         return base + ".txt"
@@ -321,21 +331,22 @@ class BoxStore:
         body = (text or "").rstrip() + "\n"
         meta_text = json.dumps(meta or {}, indent=2)
         index = self._walk(case_id)
-        if txt_path in index or meta_path in index:
-            stored_text = self.read_document(case_id, txt_path) if txt_path in index else None
-            stored_meta = self.read_document(case_id, meta_path) if meta_path in index else None
-            if stored_text is None or stored_meta is None:
-                raise OverwriteRefused(
-                    "%s is half filed in case %s; not writing over it" % (evidence_id, case_id)
-                )
-            if sha256(stored_text) != sha256(body) or sha256(stored_meta) != sha256(meta_text):
-                raise OverwriteRefused(
-                    "%s is already in case %s with different bytes; evidence is written once"
-                    % (evidence_id, case_id)
-                )
-            return txt_path
-        self._upload(case_id, txt_path, body)
-        self._upload(case_id, meta_path, meta_text, "application/json")
+        stored_text = self.read_document(case_id, txt_path) if txt_path in index else None
+        stored_meta = self.read_document(case_id, meta_path) if meta_path in index else None
+        if stored_text is not None and sha256(stored_text) != sha256(body):
+            raise OverwriteRefused(
+                "%s.txt is already in case %s with different bytes; nothing was written"
+                % (evidence_id, case_id)
+            )
+        if stored_meta is not None and sha256(stored_meta) != sha256(meta_text):
+            raise OverwriteRefused(
+                "%s.json is already in case %s with different bytes; nothing was written"
+                % (evidence_id, case_id)
+            )
+        if stored_text is None:
+            self._upload(case_id, txt_path, body)
+        if stored_meta is None:
+            self._upload(case_id, meta_path, meta_text, "application/json")
         return txt_path
 
     def write_document(self, case_id, filename, text):

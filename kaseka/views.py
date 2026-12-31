@@ -18,7 +18,7 @@ def _status_class(status):
     return {"filed": "filed", "due": "due", "blocked": "blocked"}.get(status, "upcoming")
 
 
-def _rung_block(case, rung, letter, demo):
+def _rung_block(case, rung, letter, demo, prefill=None):
     verdict = letter["verdict"]
     status = "blocked" if not verdict["accepted"] else "filed"
     rows = []
@@ -41,10 +41,11 @@ def _rung_block(case, rung, letter, demo):
                 '<form method="post" action="/case/%s/evidence" class="inline-form">'
                 '<input type="hidden" name="slot" value="%s">'
                 '<input type="hidden" name="label" value="%s">'
-                '<textarea name="text" rows="2" placeholder="%s"></textarea>'
+                '<textarea name="text" rows="2" placeholder="%s">%s</textarea>'
                 '<button class="btn" type="submit">Add this and re-run the gate</button>'
                 "</form>"
-            ) % (_e(case["case_id"]), _e(need["slot"]), _e(need["label"]), _e(need["want"]))
+            ) % (_e(case["case_id"]), _e(need["slot"]), _e(need["label"]), _e(need["want"]),
+                 _e((prefill or {}).get(need["slot"], "")))
             why = ('<br><span class="n-want">%s</span>' % _e(need["why"])) if need.get("why") else ""
             items.append('<li><b>%s</b>: %s%s%s</li>' % (_e(need["label"]), _e(need["want"]), why, form))
         needs = '<div class="needs"><div class="n-label">what this rung needs</div><ul>' + "".join(items) + "</ul></div>"
@@ -75,14 +76,14 @@ def _rung_block(case, rung, letter, demo):
     </section>"""
 
 
-def case_page(case, store, message=None):
+def case_page(case, store, message=None, prefill=None):
     ladder = engine.ladder_view(case)
     demo = engine.demo_clock_state(case, 0)
     demo_by_id = {d["id"]: d for d in demo["rungs"]}
     blocks = []
     for rung in rail.RUNGS:
         letter = engine.evaluate(case, rung["id"])
-        blocks.append(_rung_block(case, rung, letter, demo_by_id[rung["id"]]))
+        blocks.append(_rung_block(case, rung, letter, demo_by_id[rung["id"]], prefill))
 
     dl = case.get("deadlines") or {}
     evidence = "".join(
