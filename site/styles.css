@@ -85,7 +85,7 @@ h1 {
 .scale { font-size: 15px; line-height: 1.7; color: #cfd2d8; margin: 0; max-width: 72ch; }
 .scale a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 .clock-state { font-size: 11px; font-family: var(--mono); color: var(--mute); margin: 8px 0 0; letter-spacing: 0.02em; }
-.ladder.mini .rung .doc { grid-area: doc; font-family: var(--mono); font-size: 10.5px; color: var(--mute); }
+.ladder.mini .rung .doc { display: block; margin-top: 4px; font-family: var(--mono); font-size: 10.5px; color: var(--mute); }
 .ladder.mini .rung .doc[hidden] { display: none; }
 
 .status-chip {

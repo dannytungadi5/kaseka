@@ -73,7 +73,10 @@
 
       // the demo starts from nothing filed and files each rung as the clock reaches it
       var pill = el("span", "pill upcoming", "upcoming");
-      body.appendChild(el("span", "doc", rung.document || ""));
+      var doc = el("span", "doc");
+      doc.appendChild(el("span", "doc-sep", "filed as "));
+      doc.appendChild(el("span", "doc-name", rung.document || ""));
+      body.appendChild(doc);
       row.appendChild(date);
       row.appendChild(body);
       row.appendChild(pill);
@@ -97,14 +100,15 @@
   // one demo minute per rung, played fast: about a second and a half of real time
   // per rung, so a visitor sees the ladder move. The real dates beside it are the
   // regulation's and the note under the control says so.
-  var clock = { running: false, elapsed: 0, last: 0, per: D.demo_clock.seconds_per_rung, rate: 40 };
+  var clock = { running: false, started: false, elapsed: 0, last: 0, per: D.demo_clock.seconds_per_rung, rate: 40 };
 
   function paintClock() {
     var reached = Math.floor(clock.elapsed / clock.per);
     var filed = 0;
     $("demo-clock").innerHTML = "demo <b>" + mmss(clock.elapsed) + "</b>";
     ladderRows.forEach(function (item, index) {
-      var status = reached > index ? "filed" : (reached === index ? "due" : "upcoming");
+      var status = !clock.started ? "upcoming"
+        : reached > index ? "filed" : (reached === index ? "due" : "upcoming");
       if (status === "filed") filed += 1;
       item.row.classList.toggle("is-live", reached >= index);
       if (item.pill.textContent !== status) {
@@ -113,9 +117,11 @@
       }
       if (item.doc) item.doc.hidden = status !== "filed";
     });
-    $("clock-state").textContent = filed === 0
-      ? "nothing filed yet"
-      : filed + " of " + ladderRows.length + " rungs filed, in order";
+    $("clock-state").textContent = !clock.started
+      ? "nothing filed yet: the clock has not run"
+      : filed === 0
+        ? "clock running, nothing filed yet"
+        : filed + " of " + ladderRows.length + " rungs filed, in order";
   }
 
   function tick(ts) {
@@ -140,8 +146,10 @@
     }
     if (Math.floor(clock.elapsed / clock.per) >= D.ladder_day0.length) {
       clock.elapsed = 0;
+      clock.started = false;
       paintClock();
     }
+    clock.started = true;
     clock.running = true;
     clock.last = 0;
     this.textContent = "Pause";
@@ -151,6 +159,7 @@
   $("clock-step").addEventListener("click", function () {
     clock.running = false;
     $("clock-run").textContent = "Run the demo clock";
+    clock.started = true;
     clock.elapsed = Math.min((Math.floor(clock.elapsed / clock.per) + 1) * clock.per, clock.per * D.ladder_day0.length);
     paintClock();
   });
