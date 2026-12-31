@@ -206,7 +206,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     port = int(os.environ.get("PORT") or (sys.argv[1] if len(sys.argv) > 1 else 8080))
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
     print(f"Kaseka on http://127.0.0.1:{port}")
     print(f"  judge page  http://127.0.0.1:{port}/site/index.html")
     print(f"  case page   http://127.0.0.1:{port}/case/{SAMPLE_CASE}")
