@@ -96,10 +96,25 @@ class LocalStore:
         return base + ".txt"
 
     def write_document(self, case_id, filename, text):
+        """The same bytes at the same path is a no-op; different bytes are refused.
+
+        A retry after a save that failed halfway has to converge, not collide: the
+        document it wrote the first time is already correct, so it is kept and the
+        state save behind it is allowed to finish.
+        """
         self.create_case_folder(case_id)
         path = os.path.join(self.case_path(case_id), filename)
+        body = (text or "").rstrip() + "\n"
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as handle:
+                if handle.read() == body:
+                    return path
+            raise OverwriteRefused(
+                "%s is already in case %s with different bytes; the case file is additive only"
+                % (filename, case_id)
+            )
         with open(path, "w", encoding="utf-8") as handle:
-            handle.write((text or "").rstrip() + "\n")
+            handle.write(body)
         return path
 
     def read_document(self, case_id, filename):
@@ -363,7 +378,22 @@ class BoxStore:
         return txt_path
 
     def write_document(self, case_id, filename, text):
-        return self._upload(case_id, filename, (text or "").rstrip() + "\n")
+        """The same bytes at the same path is a no-op; different bytes are refused.
+
+        See LocalStore.write_document: a retry after a failed state save has to
+        converge on the document it already wrote, not be refused by it.
+        """
+        body = (text or "").rstrip() + "\n"
+        index = self._walk(case_id)
+        if filename in index:
+            stored = self.read_document(case_id, filename)
+            if stored is not None and stored == body:
+                return index[filename].get("id")
+            raise OverwriteRefused(
+                "%s is already in case %s with different bytes; the case file is additive only"
+                % (filename, case_id)
+            )
+        return self._upload(case_id, filename, body)
 
     def read_document(self, case_id, filename):
         entry = self._walk(case_id).get(filename)
