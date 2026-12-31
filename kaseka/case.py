@@ -5,6 +5,7 @@ import secrets
 from datetime import datetime, timezone, timedelta
 
 from . import gate, rail
+from . import store as store_mod
 from .core import iso, long_date, money, norm, parse_iso, sha256
 
 WIB = timezone(timedelta(hours=8))
@@ -41,7 +42,7 @@ def today_iso():
 def new_case_id(when=None):
     when = when or (_CLOCK and datetime.fromisoformat(_CLOCK)) or datetime.now(WIB)
     stamp = when.strftime("%Y%m%d")
-    return "ksk-" + stamp + "-" + secrets.token_hex(3)
+    return "ksk-" + stamp + "-" + secrets.token_hex(12)
 
 
 def blank_case(case_id=None, label="live", consumer_name=""):
@@ -279,14 +280,26 @@ def plan_rungs(case):
 
 
 def save(store, case):
-    store.write_state(case["case_id"], case)
+    """Evidence first, state last.
+
+    A state that names evidence which was never written is a lie, and the folder
+    would hold it forever. Identical bytes are a no-op; different bytes are
+    refused here, before anything about the case changes.
+    """
     for item in case["evidence"]:
-        store.write_evidence(
-            case["case_id"],
-            item["id"],
-            item["text"],
-            {"label": item["label"], "kind": item["kind"], "sha256": item["sha256"]},
-        )
+        try:
+            store.write_evidence(
+                case["case_id"],
+                item["id"],
+                item["text"],
+                {"label": item["label"], "kind": item["kind"], "sha256": item["sha256"]},
+            )
+        except store_mod.OverwriteRefused as error:
+            raise store_mod.OverwriteRefused(
+                "evidence %s is already filed with different bytes; nothing was written"
+                % item["id"]
+            ) from error
+    store.write_state(case["case_id"], case)
     return case
 
 

@@ -257,20 +257,20 @@ def demo_clock_state(case, elapsed_seconds):
     }
 
 
-def sprite_state():
-    """What is serving this page, so the evidence endpoint cannot claim otherwise."""
+def runtime_state():
+    """(state, sprite name, note). One answer for every endpoint that reports what is serving."""
     name = os.environ.get("SPRITE_NAME") or ""
     if name:
-        return "running", "Served from Sprite %s. The case state is still the folder." % name
+        return "running", name, "Served from Sprite %s. The case state is still the folder." % name
     if os.environ.get("SPRITE_ENV_SOCKET") or os.environ.get("FLY_COMPUTE_ID"):
-        return "running", "Served from a Sprite. The case state is still the folder."
-    return "not_created", "Nothing on this page needs a running agent. The state is the folder."
+        return "running", "", "Served from a Sprite. The case state is still the folder."
+    return "not_created", "", "Nothing on this page needs a running agent. The state is the folder."
 
 
 def evidence_api(case, store):
     """Counts and statuses, not paths. Enough to prove the work, nothing to leak."""
     filed = [d for d in case.get("documents", [])]
-    state, note = sprite_state()
+    state, _sprite, note = runtime_state()
     return {
         "case_id": case["case_id"],
         "rail": case["rail"],

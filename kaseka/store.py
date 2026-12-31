@@ -70,12 +70,19 @@ class LocalStore:
             return json.load(handle)
 
     def write_evidence(self, case_id, evidence_id, text, meta=None):
+        """Additive, like the Box backend: the same bytes are a no-op, others are refused."""
         self.create_case_folder(case_id)
         base = os.path.join(self._evidence_dir(case_id), evidence_id)
-        with open(base + ".txt", "w", encoding="utf-8") as handle:
-            handle.write((text or "").rstrip() + "\n")
-        with open(base + ".json", "w", encoding="utf-8") as handle:
-            json.dump(meta or {}, handle, indent=2, ensure_ascii=False)
+        body = (text or "").rstrip() + "\n"
+        meta_text = json.dumps(meta or {}, indent=2, ensure_ascii=False)
+        for path, content in ((base + ".txt", body), (base + ".json", meta_text)):
+            if os.path.exists(path):
+                with open(path, encoding="utf-8") as handle:
+                    if handle.read() == content:
+                        continue
+                raise OverwriteRefused("%s already holds different bytes" % os.path.basename(path))
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(content)
         return base + ".txt"
 
     def write_document(self, case_id, filename, text):
@@ -272,50 +279,63 @@ class BoxStore:
     def create_case_folder(self, case_id):
         return self._case_folder_id(case_id)
 
+    def _revision(self, case_id):
+        """(number, name) of the highest state revision in the folder. 00-case.json is revision 0."""
+        best_name, best_number = "00-case.json", 0
+        for name in self._walk(case_id):
+            if not (name.startswith("00-case") and name.endswith(".json")):
+                continue
+            tail = name[len("00-case"):-len(".json")].lstrip(".")
+            if tail.isdigit() and int(tail) >= best_number:
+                best_name, best_number = name, int(tail)
+        return best_number, best_name
+
     def write_state(self, case_id, state):
-        """First write is 00-case.json; later writes add a dated copy, never replace."""
+        """00-case.json once, then 00-case.<n>.json with n one higher. Never a replace."""
         payload = json.dumps(state, indent=2, ensure_ascii=False) + "\n"
-        if "00-case.json" not in self._walk(case_id):
+        number, _name = self._revision(case_id)
+        if number == 0 and "00-case.json" not in self._walk(case_id):
             return self._upload(case_id, "00-case.json", payload, "application/json")
-        stamp = (state.get("updated_at") or "").replace(":", "").replace("-", "") or str(len(self._walk(case_id)))
-        return self._upload(case_id, "00-case.%s.json" % stamp, payload, "application/json")
+        attempt = number + 1
+        for _ in range(8):
+            name = "00-case.%d.json" % attempt
+            if name not in self._walk(case_id):
+                try:
+                    return self._upload(case_id, name, payload, "application/json")
+                except OverwriteRefused:
+                    pass
+            attempt += 1
+        raise OverwriteRefused("could not allocate a state revision for %s" % case_id)
 
     def read_state(self, case_id):
-        names = [n for n in self._walk(case_id) if n.startswith("00-case") and n.endswith(".json")]
-        if not names:
+        """The highest revision, compared as a number and nothing else."""
+        _number, name = self._revision(case_id)
+        if name not in self._walk(case_id):
             return None
-
-        def order(name):
-            """Newest wins. 00-case.json is the first state; later saves add 00-case.<n>.json."""
-            tail = name[len("00-case"):-len(".json")].lstrip(".")
-            return (1, int(tail), "") if tail.isdigit() else (0, 0, tail)
-
-        return json.loads(self.read_document(case_id, max(names, key=order)))
+        return json.loads(self.read_document(case_id, name))
 
     def write_evidence(self, case_id, evidence_id, text, meta=None):
-        """Additive, and quiet when the bytes are already there.
-
-        A save rewrites every evidence item, so the second save of a case would
-        otherwise hit the additive rule and die. Evidence does not change once it
-        is written: an item whose stored bytes hash to the same sha256 is left
-        alone, and one that would change is refused loudly, never replaced.
-        """
+        """Additive, and quiet only when both files already hold the same bytes."""
         txt_path = "01-evidence/%s.txt" % evidence_id
         meta_path = "01-evidence/%s.json" % evidence_id
         body = (text or "").rstrip() + "\n"
+        meta_text = json.dumps(meta or {}, indent=2)
         index = self._walk(case_id)
-        if txt_path in index:
-            stored = self.read_document(case_id, txt_path)
-            if stored is not None and sha256(stored) == sha256(body):
-                if meta_path not in index:
-                    self._upload(case_id, meta_path, json.dumps(meta or {}, indent=2), "application/json")
-                return txt_path
-            raise OverwriteRefused(
-                "%s is already in case %s with different bytes; evidence is written once"
-                % (txt_path, case_id)
-            )
+        if txt_path in index or meta_path in index:
+            stored_text = self.read_document(case_id, txt_path) if txt_path in index else None
+            stored_meta = self.read_document(case_id, meta_path) if meta_path in index else None
+            if stored_text is None or stored_meta is None:
+                raise OverwriteRefused(
+                    "%s is half filed in case %s; not writing over it" % (evidence_id, case_id)
+                )
+            if sha256(stored_text) != sha256(body) or sha256(stored_meta) != sha256(meta_text):
+                raise OverwriteRefused(
+                    "%s is already in case %s with different bytes; evidence is written once"
+                    % (evidence_id, case_id)
+                )
+            return txt_path
         self._upload(case_id, txt_path, body)
-        self._upload(case_id, meta_path, json.dumps(meta or {}, indent=2), "application/json")
+        self._upload(case_id, meta_path, meta_text, "application/json")
         return txt_path
 
     def write_document(self, case_id, filename, text):
