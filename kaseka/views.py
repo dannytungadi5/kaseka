@@ -169,13 +169,41 @@ def case_page(case, store, message=None, prefill=None):
 </body></html>"""
 
 
-def new_case_page(message=None, store=None):
+NEW_CASE_DEFAULTS = {
+    "consumer_name": "Sample Cardholder",
+    "creditor_name": "Meridian Card Services",
+    "billing_inquiry_address": "Billing Inquiries, PO Box 4412, Boise, ID 83701",
+    "merchant_name": "Northgate Home Supply",
+    "account_last4": "8842",
+    "statement_line": "12/02 NORTHGATE HOME SUPPLY #0088 BOISE ID KITCHEN MIXER 142.00",
+    "merchant_message": (
+        "We have reviewed your request and cannot offer a refund because the item was "
+        "delivered as described. This is our final position."
+    ),
+    "amount": "142.00",
+    "statement_date": "2026-12-02",
+    "merchant_message_date": "2026-12-19",
+    "notice_sent": "2027-01-02",
+    "instrument": "credit",
+}
+
+
+def _selected(option, chosen):
+    return " selected" if option == (chosen or "") else ""
+
+
+def new_case_page(message=None, store=None, prefill=None):
     banner = f'<div class="banner">{_e(message)}</div>' if message else ""
     if getattr(store, "needs_reconnect", False):
         banner = (
             '<div class="banner" style="border-color:rgba(255,95,82,.45);background:rgba(255,95,82,.07);color:var(--red)">'
             "Reconnect Box. The grant lapsed, so the agent cannot file or read right now. The case in the folder is untouched.</div>"
         ) + banner
+    # A failed submit keeps every word the person typed; nothing is thrown away.
+    value = dict(NEW_CASE_DEFAULTS)
+    for key, typed in (prefill or {}).items():
+        if key in value and isinstance(typed, str):
+            value[key] = typed
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>New case · Kaseka</title><link rel="stylesheet" href="/site/styles.css">
@@ -195,28 +223,44 @@ def new_case_page(message=None, store=None):
   {banner}
   <form method="post" action="/new">
     <div class="row">
-      <div><label for="consumer_name">Your name</label><input id="consumer_name" name="consumer_name" value="Sample Cardholder"></div>
-      <div><label for="creditor_name">Card issuer</label><input id="creditor_name" name="creditor_name" value="Meridian Card Services"></div>
+      <div><label for="consumer_name">Your name</label><input id="consumer_name" name="consumer_name" value="{_e(value['consumer_name'])}"></div>
+      <div><label for="creditor_name">Card issuer</label><input id="creditor_name" name="creditor_name" value="{_e(value['creditor_name'])}"></div>
     </div>
-    <div><label for="billing_inquiry_address">Billing inquiries address (printed on the statement)</label><input id="billing_inquiry_address" name="billing_inquiry_address" value="Billing Inquiries, PO Box 4412, Boise, ID 83701"></div>
+    <div><label for="billing_inquiry_address">Billing inquiries address (printed on the statement)</label><input id="billing_inquiry_address" name="billing_inquiry_address" value="{_e(value['billing_inquiry_address'])}"></div>
     <div class="row">
-      <div><label for="merchant_name">Merchant</label><input id="merchant_name" name="merchant_name" value="Northgate Home Supply"></div>
-      <div><label for="account_last4">Card last four</label><input id="account_last4" name="account_last4" value="8842"></div>
+      <div><label for="merchant_name">Merchant</label><input id="merchant_name" name="merchant_name" value="{_e(value['merchant_name'])}"></div>
+      <div><label for="account_last4">Card last four</label><input id="account_last4" name="account_last4" value="{_e(value['account_last4'])}"></div>
     </div>
-    <div><label for="statement_line">Statement line, pasted exactly</label><textarea id="statement_line" name="statement_line" rows="2">12/02 NORTHGATE HOME SUPPLY #0088 BOISE ID KITCHEN MIXER 142.00</textarea></div>
-    <div><label for="merchant_message">The merchant's reply, pasted exactly</label><textarea id="merchant_message" name="merchant_message" rows="3">We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position.</textarea></div>
+    <div><label for="statement_line">Statement line, pasted exactly</label><textarea id="statement_line" name="statement_line" rows="2">{_e(value['statement_line'])}</textarea></div>
+    <div><label for="merchant_message">The merchant's reply, pasted exactly</label><textarea id="merchant_message" name="merchant_message" rows="3">{_e(value['merchant_message'])}</textarea></div>
     <div class="row">
-      <div><label for="amount">Amount</label><input id="amount" name="amount" value="142.00"></div>
-      <div><label for="statement_date">Statement date</label><input id="statement_date" name="statement_date" value="2026-12-02"></div>
+      <div><label for="amount">Amount</label><input id="amount" name="amount" value="{_e(value['amount'])}"></div>
+      <div><label for="statement_date">Statement date</label><input id="statement_date" name="statement_date" value="{_e(value['statement_date'])}"></div>
     </div>
     <div class="row">
-      <div><label for="merchant_message_date">Merchant reply date</label><input id="merchant_message_date" name="merchant_message_date" value="2026-12-19"></div>
-      <div><label for="notice_sent">Notice date</label><input id="notice_sent" name="notice_sent" value="2027-01-02"></div>
+      <div><label for="merchant_message_date">Merchant reply date</label><input id="merchant_message_date" name="merchant_message_date" value="{_e(value['merchant_message_date'])}"></div>
+      <div><label for="notice_sent">Notice date</label><input id="notice_sent" name="notice_sent" value="{_e(value['notice_sent'])}"></div>
     </div>
     <div><label for="instrument">Card type</label>
-      <select id="instrument" name="instrument"><option value="credit">credit card (Regulation Z)</option><option value="debit">debit or prepaid (Regulation E, refused)</option></select>
+      <select id="instrument" name="instrument"><option value="credit"{_selected('credit', value['instrument'])}>credit card (Regulation Z)</option><option value="debit"{_selected('debit', value['instrument'])}>debit or prepaid (Regulation E, refused)</option></select>
       <p class="hint">The debit option is here so you can watch the rail refuse a case it cannot carry.</p>
     </div>
     <div><button class="btn btn-primary" type="submit">Build the case file</button></div>
   </form>
 </div></main></body></html>"""
+
+def case_error_page(message, case_id=None):
+    """The smallest honest page: what went wrong, and that no case state is shown because none could be read."""
+    label = f"Case {_e(case_id)}" if case_id else "This case"
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Not saved · Kaseka</title><link rel="stylesheet" href="/site/styles.css">
+<style> body {{ background: #07080a; }} .panel {{ max-width: 720px; margin: 60px 0; }} </style>
+</head><body><div class="topbar"><div class="wrap topbar-inner"><div class="brand"><span class="mark">K</span> Kaseka</div>
+<div class="topbar-meta">nothing shown that was not saved</div></div></div>
+<main><div class="wrap"><div class="panel">
+  <h1 style="font-size:1.6rem;margin:0 0 10px">{label}</h1>
+  <div class="banner">{_e(message)}</div>
+  <p class="hint">The case folder could not be read, so this page shows none of its contents. Nothing here is a claim about what was saved.</p>
+  <p><a class="btn" href="/new">Start a new case</a></p>
+</div></div></main></body></html>"""
