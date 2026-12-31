@@ -901,6 +901,46 @@ def test_the_panel_button_fills_a_typed_slot():
     eq(result["document"], "01-notice.txt")
 
 
+def test_a_failed_intake_frees_the_slot_before_it_answers():
+    """The 503 must not be readable while the reservation is still held: an immediate retry gets the slot."""
+    root = os.path.join(ROOT, "runtime", "tests-http-release-order")
+    shutil.rmtree(root, ignore_errors=True)
+    module, server, saved, base = app_server(root)
+    seen = {"released": False, "released_before_answer": None}
+    original_release = module.guard_release
+    original_send = module.Handler.send
+
+    def spy_release(handler, kind):
+        seen["released"] = True
+        return original_release(handler, kind)
+
+    def spy_send(self, status, body, *args, **kwargs):
+        if status == 503 and seen["released_before_answer"] is None:
+            seen["released_before_answer"] = seen["released"]
+        return original_send(self, status, body, *args, **kwargs)
+
+    try:
+        op, _jar = browser()
+        module.open_store = lambda root=None: (_ for _ in ()).throw(store.StoreUnavailable("down"))
+        module.guard_release = spy_release
+        module.Handler.send = spy_send
+        status, _headers, _body = call(op, base + "/new", FIELDS)
+        eq(status, 503, "a store that throws is a 503")
+        eq(seen["released_before_answer"], True, "the slot was released before the answer went out")
+        eq(module.guard_read()["total"], 0, "the lifetime slot is back the moment the client can read the reply")
+
+        # the immediate retry, on the same connection, with the store healthy again
+        module.open_store = saved["open_store"]
+        status, headers, _body = call(op, base + "/new", FIELDS)
+        eq(status, 303, "the retry right after the 503 opens a case")
+        eq(module.guard_read()["total"], 1, "and exactly one case is counted")
+    finally:
+        module.guard_release = original_release
+        module.Handler.send = original_send
+        restore(module, saved)
+        server.shutdown()
+
+
 TESTS = [value for name, value in sorted(globals().items()) if name.startswith("test_")]
 
 if __name__ == "__main__":
