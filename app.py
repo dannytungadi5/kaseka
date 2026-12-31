@@ -110,7 +110,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(404, "not found", "text/plain")
         types = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
                  ".js": "application/javascript; charset=utf-8", ".json": "application/json",
-                 ".svg": "image/svg+xml", ".png": "image/png"}
+                 ".svg": "image/svg+xml", ".png": "image/png",
+                 ".woff2": "font/woff2", ".woff": "font/woff", ".ico": "image/x-icon"}
         with open(full, "rb") as handle:
             body = handle.read()
         self.send(200, body, types.get(os.path.splitext(full)[1], "application/octet-stream"))

@@ -29,10 +29,14 @@ a{color:inherit;text-decoration:none}
 .navlinks a:hover{color:var(--cobalt)}
 .cta{display:inline-flex;align-items:center;gap:9px;background:var(--cobalt);color:#fff;font-family:var(--mono);
   font-size:11px;letter-spacing:.12em;text-transform:uppercase;padding:13px 17px;border-radius:2px;font-weight:500}
-.cta .arw{font-size:13px;line-height:1}
+.cta .arw{font-size:13px;line-height:1;flex:none}
+.cta{white-space:nowrap}
+.cta-short{display:none}
 
 /* ---------- hero ---------- */
 .hero{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:60px;padding:58px 0 46px;align-items:start}
+.hero > *{min-width:0}
+.hero-copy > *,.hero-side > *{min-width:0}
 .eyebrow{display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:11px;letter-spacing:.15em;
   text-transform:uppercase;color:var(--cobalt);margin:0 0 24px}
 .eyebrow i{width:7px;height:7px;background:var(--red);display:block;flex:none}
@@ -42,11 +46,25 @@ h1 .strike::after{content:"";position:absolute;left:-.02em;right:-.02em;bottom:-
   transform-origin:left center;transform:scaleX(1);animation:draw .7s .4s cubic-bezier(.2,.8,.2,1) both}
 @keyframes draw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .lede{margin:0;font-size:17.5px;line-height:1.58;color:var(--soft);max-width:56ch}
+/* body copy is justified; the letter document and the mono labels are not */
+.lede,.band-sub,.box p,.aside,.scale,.proof-foot,.step p,.why p,.tabpanel .tl-doc{text-align:justify;hyphens:auto;-webkit-hyphens:auto;hyphenate-limit-chars:6 3 3}
 .lede b{font-weight:600;color:var(--ink)}
 .hero-actions{display:flex;align-items:center;gap:18px;margin:28px 0 0;flex-wrap:wrap}
 .cta-lg{padding:16px 22px;font-size:11.5px}
 .ghost{font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--soft);
   border-bottom:1px solid var(--ink);padding-bottom:3px;display:inline-block}
+
+/* three numbered boxes: one idea each */
+.boxes{display:grid;gap:12px;margin:26px 0 0}
+.box{border:1px solid var(--line);border-left:2px solid var(--ink);border-radius:2px;padding:14px 16px;background:#fff;
+  display:grid;grid-template-columns:34px minmax(0,1fr);grid-template-areas:"n lead" "n body";column-gap:14px;align-items:start}
+.box-n{grid-area:n;font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--mute);padding-top:3px}
+.box-lead{grid-area:lead;margin:0 0 6px;font-family:var(--mono);font-size:9.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--cobalt)}
+.box p{margin:0;font-size:14.5px;line-height:1.6;color:var(--soft)}
+.box p b{color:var(--ink);font-weight:600}
+.box p.box-lead{grid-area:lead}
+.box p + p{grid-area:body}
+.aside-pair{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;margin:22px 0 0}
 
 /* gate note */
 .gate-note{margin:34px 0 0;border-top:1px solid var(--ink);border-bottom:1px solid var(--line);padding:18px 0 20px;
@@ -90,12 +108,20 @@ h1 .strike::after{content:"";position:absolute;left:-.02em;right:-.02em;bottom:-
   background-repeat:no-repeat;background-position:0 56%;background-size:0% 2px;
   animation:strike .5s 1.1s cubic-bezier(.2,.8,.2,1) both}
 @keyframes strike{from{background-size:0% 2px}to{background-size:100% 2px}}
-.doc-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 16px;border-top:1px solid var(--line);font-family:var(--mono);font-size:9.5px;
+.doc-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:9px 16px;border-top:1px solid var(--line);font-family:var(--mono);font-size:9.5px;
   letter-spacing:.12em;text-transform:uppercase;color:var(--mute);background:var(--tint)}
 .doc-foot .more{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;
-  background:none;border:0;border-bottom:1px solid var(--ink);padding:0 0 2px;color:var(--ink);cursor:pointer;white-space:nowrap}
+  background:none;border:0;border-bottom:1px solid var(--ink);padding:0 0 2px;color:var(--ink);cursor:pointer;
+  text-align:left;line-height:1.5;min-width:0}
 .doc-foot .more[hidden]{display:none}
 #letter-body.capped .line.beyond{display:none}
+#letter-body:not(.capped) .line.beyond{animation:linein .28s ease both}
+@keyframes linein{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+.doc .line.flash{animation:flash 1.7s ease both}
+@keyframes flash{0%{background:#F3F4FE}70%{background:#F3F4FE}100%{background:transparent}}
+.pill,.bind-status,.tab{transition:color .2s ease,background-color .2s ease,border-color .2s ease}
+.band{opacity:0;transform:translateY(10px);transition:opacity .45s ease,transform .45s ease}
+.band.in{opacity:1;transform:none}
 .verdict{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);color:#fff;
   padding:13px 16px;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase}
 .verdict .dot{width:7px;height:7px;background:var(--red);display:inline-block;margin-right:8px;vertical-align:middle}
@@ -151,6 +177,8 @@ h1 .strike::after{content:"";position:absolute;left:-.02em;right:-.02em;bottom:-
 .folder li .fsize{color:var(--mute);white-space:nowrap}
 .folder-foot{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-top:1px solid var(--line);
   background:var(--tint);font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.folder-time{margin:0;padding:10px 14px;border-top:1px solid var(--line);font-family:var(--mono);font-size:9px;
+  line-height:1.6;color:var(--mute)}
 .filed{color:#fff;background:var(--ink);padding:4px 7px;border-radius:2px;font-size:9px;letter-spacing:.14em}
 
 /* ---------- bands ---------- */
@@ -179,6 +207,35 @@ h1 .strike::after{content:"";position:absolute;left:-.02em;right:-.02em;bottom:-
 .req-table td{padding:12px 14px 12px 0;border-bottom:1px solid var(--line);vertical-align:top;color:var(--soft);line-height:1.5}
 .req-table td:first-child{color:var(--ink);font-weight:500}
 .req-table .cite{font-family:var(--mono);font-size:10.5px;color:var(--soft)}
+
+.gate-scope{margin:0 0 20px;font-size:14px;line-height:1.6;color:var(--soft);max-width:78ch;
+  border-left:2px solid var(--cobalt);padding-left:12px}
+.gate-scope b{color:var(--ink)}
+
+/* the three-step flow */
+.flow{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1.15fr) 28px minmax(0,1fr);align-items:stretch;
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 0 20px}
+.step{padding:18px 18px 20px 18px}
+.step-n{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--red)}
+.step h3{margin:8px 0 8px;font-size:15px;font-weight:600;letter-spacing:-.02em;line-height:1.25}
+.step p{margin:0;font-size:13px;line-height:1.55;color:var(--soft)}
+.step-list{margin:0;padding:0;list-style:none}
+.step-list li{font-size:13px;line-height:1.5;color:var(--soft);padding:3px 0 3px 14px;position:relative}
+.step-list li::before{content:"";position:absolute;left:0;top:11px;width:5px;height:5px;background:var(--cobalt)}
+.step-list b{color:var(--ink)}
+.step-arrow{display:block;text-align:center;padding-top:15px;color:var(--red);font-size:13px;
+  border-left:1px solid var(--line)}
+.flow .step:first-child{padding-left:0}
+.flow .step:last-child{padding-right:0}
+
+/* the long explanation, closed until asked */
+.why{border:1px solid var(--line);border-radius:2px;background:var(--tint);margin:0 0 22px}
+.why summary{cursor:pointer;padding:13px 16px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--ink);list-style:none}
+.why summary::-webkit-details-marker{display:none}
+.why summary::before{content:"+ ";color:var(--red)}
+.why[open] summary::before{content:"\2212 "}
+.why p{margin:0;padding:0 16px 16px;font-size:14px;line-height:1.65;color:var(--soft);max-width:82ch}
 
 /* ---------- the gate box ---------- */
 .gate-box{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:20px 0 0}
@@ -226,7 +283,10 @@ h1 .strike::after{content:"";position:absolute;left:-.02em;right:-.02em;bottom:-
   border:1px solid var(--line);border-radius:2px;padding:11px 12px;resize:vertical;color:var(--ink)}
 .bind textarea:focus{outline:2px solid var(--cobalt);outline-offset:-1px}
 .bind-row{display:flex;align-items:center;gap:14px;margin:12px 0 0;flex-wrap:wrap}
-.bind-status{font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--mute);line-height:1.5}
+.bind-status{font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--mute);line-height:1.5;min-width:0}
+.bind-status .bind-why{margin:0;font-family:var(--mono);font-size:10px;line-height:1.6}
+.bind-faults{margin:6px 0;padding-left:16px;font-family:var(--mono);font-size:10px;line-height:1.7;color:var(--soft)}
+.bind-faults li{margin:0 0 2px}
 .bind-status.ok{color:var(--cobalt)}
 .bind-status.bad{color:var(--red)}
 .bind-source,.bind-filed{margin:12px 0 0;font-family:var(--mono);font-size:10.5px;line-height:1.6;color:var(--mute);
@@ -234,6 +294,17 @@ h1 .strike::after{content:"";position:absolute;left:-.02em;right:-.02em;bottom:-
 .bind-filed b{color:var(--ink);font-weight:500}
 .beat-controls{display:flex;align-items:center;gap:14px;margin:14px 0 0;flex-wrap:wrap}
 .beat-status{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+
+/* ---------- the worked sample, as tabs ---------- */
+.tabbar{display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid var(--line)}
+.tab{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;padding:11px 14px;background:none;border:0;
+  border-bottom:2px solid transparent;color:var(--mute);cursor:pointer;margin-bottom:-1px}
+.tab:hover{color:var(--ink)}
+.tab.active{color:var(--ink);border-bottom-color:var(--cobalt)}
+.tab:focus-visible{outline:2px solid var(--cobalt);outline-offset:-2px}
+.tabpanel{border:1px solid var(--line);border-top:0;border-radius:0 0 3px 3px;background:#fff}
+.tabpanel[hidden]{display:none}
+.hl{font-weight:600;color:var(--ink);background:linear-gradient(transparent 62%, #E8EAFD 62%)}
 
 /* ---------- the worked sample ---------- */
 .timeline{display:grid;gap:18px}
@@ -282,6 +353,11 @@ footer{border-top:1px solid var(--ink);padding:26px 0 44px}
 
 /* ---------- responsive ---------- */
 @media (max-width:900px){
+  .flow{grid-template-columns:1fr;border-bottom:0}
+  .step{border-bottom:1px solid var(--line);padding:14px 0}
+  .step-arrow{display:none}
+  .step-arrow{display:none}
+  .aside-pair{grid-template-columns:1fr}
   .hero{grid-template-columns:1fr;gap:36px;padding:36px 0 30px}
   .navlinks{display:none}
   .rungs{grid-template-columns:repeat(2,1fr)}
@@ -294,12 +370,17 @@ footer{border-top:1px solid var(--ink);padding:26px 0 44px}
   .counter:nth-child(2n){border-right:0}
 }
 @media (max-width:520px){
+  /* narrower columns need shorter words broken, or justified text opens rivers */
+  .lede,.band-sub,.box p,.aside,.scale,.proof-foot,.step p,.why p,.tabpanel .tl-doc{hyphenate-limit-chars:5 2 2;word-spacing:-0.01em}
   .shell{width:calc(100% - 32px)}
   .nav-inner{height:64px}
   .brand-tag{display:none}
   h1{font-size:clamp(34px,9.6vw,44px)}
   .lede{font-size:16px}
   .cta-lg{width:100%;justify-content:center}
+  .nav .cta{padding:11px 12px;font-size:10px}
+  .cta-full{display:none}
+  .cta-short{display:inline}
   .ghost{display:none}
   .gate-note{grid-template-columns:1fr;gap:10px}
   .gate-label{justify-self:start}
@@ -311,6 +392,9 @@ footer{border-top:1px solid var(--ink);padding:26px 0 44px}
   .rungs .r{border-right:0;border-bottom:1px solid var(--line);padding:16px 0}
   .rung{grid-template-columns:76px minmax(0,1fr) auto;padding:11px 12px}
   .counters{grid-template-columns:1fr 1fr}
+  .box{grid-template-columns:26px minmax(0,1fr);column-gap:10px;padding:12px}
+  .tabbar{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .tab{white-space:nowrap}
   .kv{grid-template-columns:1fr}
   .kv dd{text-align:left;padding-top:0}
   .req-table{font-size:12px}
@@ -322,5 +406,6 @@ footer{border-top:1px solid var(--ink);padding:26px 0 44px}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
+  .band{opacity:1!important;transform:none!important}
   .doc .line.struck .line-text{background-size:100% 2px!important}
 }

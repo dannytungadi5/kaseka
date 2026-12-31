@@ -1,5 +1,5 @@
 window.KASEKA = {
- "built_at": "2026-12-31T13:23:19+08:00",
+ "built_at": "2026-12-31T13:44:19+08:00",
  "product": {
   "name": "Kaseka",
   "descriptor": "A refund-dispute agent that keeps its own case file.",
@@ -15,7 +15,7 @@ window.KASEKA = {
  "case": {
   "schema": "kaseka/case@1",
   "case_id": "ksk-sample-001",
-  "created_at": "2026-12-31T13:23:18+08:00",
+  "created_at": "2026-12-31T13:44:18+08:00",
   "label": "worked sample",
   "rail": "reg-z-billing-error",
   "rail_name": "US card billing error, Regulation Z",
@@ -48,6 +48,7 @@ window.KASEKA = {
   "billing_cycle_days": 30,
   "typed": {
    "consumer_name": "Sample Cardholder",
+   "consumer_address": "One Example Street, Boise, Idaho",
    "creditor_name": "Meridian Card Services",
    "merchant_name": "Northgate Home Supply",
    "account_last4": "8842",
@@ -66,7 +67,7 @@ window.KASEKA = {
     "kind": "merchant",
     "text": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position.",
     "sha256": "bf07b2f50572e2a4c117e70ad05ff80e1444592c78a69ec782133600a0adfc33",
-    "added_at": "2026-12-31T13:23:18+08:00"
+    "added_at": "2026-12-31T13:44:18+08:00"
    },
    {
     "id": "ev-002",
@@ -74,7 +75,7 @@ window.KASEKA = {
     "kind": "paste",
     "text": "09/02 NORTHGATE HOME SUPPLY #0088 BOISE ID KITCHEN MIXER 142.00",
     "sha256": "ef71b0b60723bd26d1f3982f7860459523e4632854516532e6da10735d78ead9",
-    "added_at": "2026-12-31T13:23:19+08:00"
+    "added_at": "2026-12-31T13:44:19+08:00"
    }
   ],
   "facts": [
@@ -108,6 +109,7 @@ window.KASEKA = {
     "document": "01-notice.txt",
     "requires": [
      "consumer_name",
+     "consumer_address",
      "creditor_name",
      "billing_inquiry_address",
      "account_last4",
@@ -186,7 +188,7 @@ window.KASEKA = {
     "rung": "01-notice",
     "filed_at": "2026-09-21T09:00:00+08:00",
     "citation": "12 CFR 1026.13(b)(1)",
-    "chars": 1328
+    "chars": 1302
    },
    {
     "filename": "02-followup.txt",
@@ -255,6 +257,7 @@ window.KASEKA = {
    "document": "01-notice.txt",
    "requires": [
     "consumer_name",
+    "consumer_address",
     "creditor_name",
     "billing_inquiry_address",
     "account_last4",
@@ -342,6 +345,7 @@ window.KASEKA = {
    "document": "01-notice.txt",
    "requires": [
     "consumer_name",
+    "consumer_address",
     "creditor_name",
     "billing_inquiry_address",
     "account_last4",
@@ -431,6 +435,7 @@ window.KASEKA = {
    "document": "01-notice.txt",
    "requires": [
     "consumer_name",
+    "consumer_address",
     "creditor_name",
     "billing_inquiry_address",
     "account_last4",
@@ -510,7 +515,7 @@ window.KASEKA = {
    "rung": "01-notice",
    "citation": "12 CFR 1026.13(b)(1)",
    "filed_at": "2026-09-21T09:00:00+08:00",
-   "text": "Kaseka case ksk-sample-001\nDocument: Billing error notice (01-notice.txt)\nRail: US card billing error, Regulation Z, 12 CFR 1026.13(b)(1)\nRung date: 21 September 2026\nSample Cardholder\nOne Example Street, Boise, Idaho\n21 September 2026\nMeridian Card Services\nBilling Inquiries, PO Box 4412, Boise, ID 83701\nDear Meridian Card Services,\nI am writing to dispute a billing error on the account ending 8842.\nThis letter is a billing error notice under 12 CFR 1026.13(b).\nThe charge appears on the statement dated 2 September 2026.\nThe amount in dispute is $142.00.\nI asked Northgate Home Supply for a refund. Their reply, quoted exactly, was:\nWe have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position.\nThe dates and the account details in this letter are what I state from my own records; the enclosures are what I can show.\nThe 60-day window for this notice closes on 1 November 2026.\nI request that you credit $142.00 to the account and send the written explanation described in 12 CFR 1026.13(f)(1).\nPlease send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires.\nA written acknowledgment is due by 21 October 2026, 30 days after the notice.\nUnder 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open.\nSincerely,\nSample Cardholder\nEnclosed: the statement line dated 2 September 2026, and the merchant's reply dated 19 September 2026.\n"
+   "text": "Kaseka case ksk-sample-001\nDocument: Billing error notice (01-notice.txt)\nRail: US card billing error, Regulation Z, 12 CFR 1026.13(b)(1)\nRung date: 21 September 2026\nSample Cardholder\nOne Example Street, Boise, Idaho\n21 September 2026\nMeridian Card Services\nBilling Inquiries, PO Box 4412, Boise, ID 83701\nDear Meridian Card Services,\nI am writing to dispute a billing error on the account ending 8842.\nThis letter is a billing error notice under 12 CFR 1026.13(b).\nThe charge appears on the statement dated 2 September 2026.\nThe amount in dispute is $142.00.\nNorthgate Home Supply's reply, quoted exactly, was:\nWe have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position.\nThe dates and the account details in this letter are what I state from my own records; the enclosures are what I can show.\nThe 60-day window for this notice closes on 1 November 2026.\nI request that you credit $142.00 to the account and send the written explanation described in 12 CFR 1026.13(f)(1).\nPlease send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires.\nA written acknowledgment is due by 21 October 2026, 30 days after the notice.\nUnder 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open.\nSincerely,\nSample Cardholder\nEnclosed: the statement line dated 2 September 2026, and the merchant's reply dated 19 September 2026.\n"
   },
   {
    "filename": "02-followup.txt",
@@ -644,7 +649,7 @@ window.KASEKA = {
     {
      "index": 10,
      "kind": "template",
-     "text": "I asked Northgate Home Supply for a refund. Their reply, quoted exactly, was:",
+     "text": "Northgate Home Supply's reply, quoted exactly, was:",
      "status": "ok",
      "codes": [],
      "template_id": "01.merchant"
@@ -845,7 +850,7 @@ window.KASEKA = {
     {
      "index": 10,
      "kind": "template",
-     "text": "I asked Northgate Home Supply for a refund. Their reply, quoted exactly, was:",
+     "text": "Northgate Home Supply's reply, quoted exactly, was:",
      "status": "ok",
      "codes": [],
      "template_id": "01.merchant"
@@ -962,8 +967,8 @@ window.KASEKA = {
   {
    "name": "00-case.json",
    "dir": false,
-   "bytes": 7543,
-   "sha256": "3b58e67639002b6fbbe81e82e57e60e7b2da63ae4000254c0b2940e7ae2618c2"
+   "bytes": 7631,
+   "sha256": "3cee9214ad9d8e5e67e6dea66131b13294fafc898d8976ca459f6a59be118790"
   },
   {
    "name": "01-evidence/",
@@ -979,8 +984,8 @@ window.KASEKA = {
   {
    "name": "01-notice.txt",
    "dir": false,
-   "bytes": 1495,
-   "sha256": "33479a9ae577f57538f4e4dace175cdd5f8573b72db589161da4166843c55a0e"
+   "bytes": 1469,
+   "sha256": "7ef729ac605ce6c92a7b9bc8ad2775b7c281331b5593881b32f5aedc028d68c0"
   },
   {
    "name": "02-followup.txt",
@@ -1176,7 +1181,7 @@ window.KASEKA = {
    "refusals": 1,
    "refusal_events": [
     {
-     "at": "2026-12-31T13:23:19+08:00",
+     "at": "2026-12-31T13:44:19+08:00",
      "event": "rung.blocked",
      "detail": "01-notice: MISSING_SLOT"
     }
@@ -1196,27 +1201,27 @@ window.KASEKA = {
   },
   "log_tail": [
    {
-    "at": "2026-12-31T13:23:19+08:00",
+    "at": "2026-12-31T13:44:19+08:00",
     "event": "rung.filed",
     "detail": "01-notice -> 01-notice.txt (manual)"
    },
    {
-    "at": "2026-12-31T13:23:19+08:00",
+    "at": "2026-12-31T13:44:19+08:00",
     "event": "rung.filed",
     "detail": "02-followup -> 02-followup.txt (manual)"
    },
    {
-    "at": "2026-12-31T13:23:19+08:00",
+    "at": "2026-12-31T13:44:19+08:00",
     "event": "rung.filed",
     "detail": "03-acknowledgment-check -> 03-acknowledgment-check.txt (manual)"
    },
    {
-    "at": "2026-12-31T13:23:19+08:00",
+    "at": "2026-12-31T13:44:19+08:00",
     "event": "rung.filed",
     "detail": "04-escalation -> 04-escalation.txt (manual)"
    },
    {
-    "at": "2026-12-31T13:23:19+08:00",
+    "at": "2026-12-31T13:44:19+08:00",
     "event": "case.closed",
     "detail": "Meridian credited $142.00 to the account on 11 December 2026"
    }
@@ -1314,7 +1319,7 @@ window.KASEKA = {
    {
     "kind": "template",
     "template_id": "01.merchant",
-    "text": "I asked Northgate Home Supply for a refund. Their reply, quoted exactly, was:"
+    "text": "Northgate Home Supply's reply, quoted exactly, was:"
    },
    {
     "kind": "quote",
@@ -1374,6 +1379,13 @@ window.KASEKA = {
     "source": {
      "type": "typed",
      "field": "consumer_name"
+    }
+   },
+   "consumer_address": {
+    "rendered": "One Example Street, Boise, Idaho",
+    "source": {
+     "type": "typed",
+     "field": "consumer_address"
     }
    },
    "creditor_name": {
@@ -1443,7 +1455,7 @@ window.KASEKA = {
   },
   "templates": {
    "01.sender": "{{consumer_name}}",
-   "01.sender_address": "One Example Street, Boise, Idaho",
+   "01.sender_address": "{{consumer_address}}",
    "01.creditor_block": "{{creditor_name}}",
    "01.creditor_address": "{{billing_inquiry_address}}",
    "01.salutation": "Dear {{creditor_name}},",
@@ -1451,7 +1463,7 @@ window.KASEKA = {
    "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
    "01.statement": "The charge appears on the statement dated {{statement_date}}.",
    "01.amount": "The amount in dispute is {{amount}}.",
-   "01.merchant": "I asked {{merchant_name}} for a refund. Their reply, quoted exactly, was:",
+   "01.merchant": "{{merchant_name}}'s reply, quoted exactly, was:",
    "01.assertion": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show.",
    "01.request": "I request that you credit {{amount}} to the account and send the written explanation described in 12 CFR 1026.13(f)(1).",
    "01.ack": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires.",
@@ -1497,6 +1509,11 @@ window.KASEKA = {
    "90"
   ],
   "slot_specs": {
+   "consumer_address": {
+    "label": "your address as it appears on the statement",
+    "want": "the address the card is billed to",
+    "source": "typed"
+   },
    "consumer_name": {
     "label": "your name",
     "want": "the name you sign with",

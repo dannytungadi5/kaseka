@@ -32,7 +32,7 @@
       <a href="#sample">Worked sample</a>
       <a href="#proof">Case file</a>
     </div>
-    <a class="cta" href="#gate">Paste a refusal <span class="arw" aria-hidden="true">&#8594;</span></a>
+    <a class="cta" href="#gate"><span class="cta-full">Run the gate on the sample</span><span class="cta-short">The gate</span><span class="arw" aria-hidden="true">&#8594;</span></a>
   </div>
 </nav>
 
@@ -40,24 +40,36 @@
 
   <section class="hero" id="hero">
     <div class="hero-copy">
-      <p class="eyebrow"><i aria-hidden="true"></i>For US cardholders whose bank refused the chargeback</p>
+      <p class="eyebrow"><i aria-hidden="true"></i>For US cardholders whose bank refused the billing-error dispute</p>
       <h1>The bank refused the refund.<br>Kaseka refuses to <span class="strike">make it up.</span></h1>
 
-      <p class="lede">Paste the refusal, and <b>Kaseka</b> gives you a dated letter it will not write from guesswork. No model writes a sentence. Every sentence in a letter is one of three things: procedure the rung declares, a whole sentence of a document you supplied, or a date the engine recomputes from the case. Every figure has to trace to one of those three, and when one does not, the letter does not build.</p>
+      <div class="boxes">
+        <div class="box">
+          <span class="box-n">01</span>
+          <p class="box-lead">The guarantee</p>
+          <p>Paste the bank's refusal, and <b>Kaseka</b> gives you a dated letter it will not write from guesswork. <b>No model writes a sentence.</b> Every sentence in a letter is one of three things: <b>procedure the rung declares</b>, a <b>whole sentence of a document you supplied</b>, or a <b>date the engine recomputes</b> from the case. Every figure traces to one of those three, or to a value you typed in yourself, which the letter labels as your own. When a figure traces to nothing, <b>the letter does not build</b>.</p>
+        </div>
+        <div class="box">
+          <span class="box-n">02</span>
+          <p class="box-lead">The gate</p>
+          <p>If a sentence cannot be traced to procedure, to a document you supplied, or to a date the engine recomputes, <b>the letter does not build</b>, and the page shows <b>the slot that is missing</b>.</p>
+        </div>
+        <div class="box">
+          <span class="box-n">03</span>
+          <p class="box-lead">What it costs</p>
+          <p>That refusal has a cost, and it is yours: you go and find the missing document, then file again. <b>A drafting tool is faster</b> because it never stops to ask you for anything.</p>
+        </div>
+      </div>
 
       <div class="hero-actions">
-        <a class="cta cta-lg" href="#gate">Paste a refusal, get a case file <span class="arw" aria-hidden="true">&#8594;</span></a>
+        <a class="cta cta-lg" href="#gate">Try the gate on the sample case <span class="arw" aria-hidden="true">&#8594;</span></a>
         <a class="ghost" href="#rail">See the ladder first</a>
       </div>
 
-      <div class="gate-note">
-        <span class="gate-label">The gate</span>
-        <p>No model writes a sentence. If a sentence cannot be traced to procedure, to a document you supplied, or to a date the engine recomputes, the letter does not build, and the page shows the slot that is missing.</p>
+      <div class="aside-pair">
+        <p class="aside"><span class="aside-k">Before this</span>Try the bank's own dispute button first. It is free, it starts the same clock, and it settles most disputes. Kaseka is for after that button has failed: a refusal in writing, a date you have to hit, and a record that has to hold if the bank loses the paperwork.</p>
+        <p class="aside"><span class="aside-k">Nearest thing</span>The nearest thing to this is a dispute-letter generator, or a general model drafting with citations. Both can put a sentence in a letter that reads like a fact you never supplied, and neither will refuse to file. The refusal is the part that is new.</p>
       </div>
-
-      <p class="aside"><span class="aside-k">What it costs</span>That refusal has a cost, and it is yours: you go and find the missing document, then file again. A drafting tool is faster because it never stops to ask you for anything.</p>
-      <p class="aside"><span class="aside-k">Before this</span>Try the bank's own dispute button first. It is free, it starts the same clock, and it settles most disputes. Kaseka is for after that button has failed: a refusal in writing, a date you have to hit, and a record that has to hold if the bank loses the paperwork.</p>
-      <p class="aside"><span class="aside-k">Nearest thing</span>The nearest thing to this is a dispute-letter generator, or a general model drafting with citations. Both can put a sentence in a letter that reads like a fact you never supplied, and neither will refuse to file. The refusal is the part that is new.</p>
 
       <div class="metrics" id="metrics"></div>
 
@@ -101,6 +113,7 @@
         <div class="folder-head"><span class="p">Kaseka / <span id="fc-case">case</span></span><span>Box folder</span></div>
         <ul id="fc-list"></ul>
         <div class="folder-foot"><span id="fc-count">documents, in order</span><span class="filed">filed</span></div>
+        <p class="folder-time">Sizes are Box's, from the listing this build read. The times are when that listing was read, not when Box says each file was uploaded.</p>
       </div>
 
     </aside>
@@ -108,7 +121,7 @@
 
   <section class="band" id="rail">
     <div class="band-head">
-      <h2>Four rungs. Four dates. One regulation.</h2>
+      <h2>Four rungs, four dates, three of them the regulation's.</h2>
       <span>Every date printed beside the rung that uses it</span>
     </div>
     <p class="band-sub">Three of these four dates are read off the regulation. The fourth, the follow-up, is the product's own schedule: 12 CFR 1026.13 says nothing about when to chase a creditor who has gone quiet, so that date is ours and the table below says so on its own row. Each rung also declares the evidence it needs. Without that evidence the rung does not fire, and the page says which slice is missing.</p>
@@ -128,7 +141,36 @@
       <h2>Try to make it assert something it cannot source.</h2>
       <span>The same checker the engine runs before it files</span>
     </div>
-    <p class="band-sub">Type any sentence you want in a letter. The gate checks it against the evidence in the case, in your browser, with the same checker the engine runs before it files anything. The model never writes a sentence, so there is nothing here for a clever sentence to get through.</p>
+    <p class="gate-scope"><b>What this box does:</b> it runs the checker over the worked sample case on this page. It does not start a new case and it does not send anything to a bank.</p>
+
+    <div class="flow" aria-label="How the gate decides">
+      <div class="step">
+        <span class="step-n">01</span>
+        <h3>A sentence goes in</h3>
+        <p>Any sentence you want in the letter, typed or pasted.</p>
+      </div>
+      <div class="step-arrow" aria-hidden="true">&#8594;</div>
+      <div class="step">
+        <span class="step-n">02</span>
+        <h3>It is traced to one of three</h3>
+        <ul class="step-list">
+          <li><b>procedure</b> the rung declares</li>
+          <li>a <b>whole sentence</b> of a document you supplied</li>
+          <li>a <b>date</b> the engine recomputes</li>
+        </ul>
+      </div>
+      <div class="step-arrow" aria-hidden="true">&#8594;</div>
+      <div class="step">
+        <span class="step-n">03</span>
+        <h3>It passes, or it is refused</h3>
+        <p>A refusal names <b>the slot that is missing</b>, never a guess at what you meant.</p>
+      </div>
+    </div>
+
+    <details class="why">
+      <summary>Why an invented sentence is not allowed here</summary>
+      <p>Type any sentence you want in a letter. The gate checks it against the evidence in the case, in your browser, with the same checker the engine runs before it files anything. The model never writes a sentence, so there is nothing here for a clever sentence to get through. A sentence that reads like a fact you never supplied is exactly the failure this product exists to prevent, so the checker refuses it and tells you which document would have made it true.</p>
+    </details>
 
     <div class="gate-box">
       <label class="sr-only" for="attack-input">A sentence you want the agent to use</label>
@@ -161,7 +203,7 @@
             placeholder="paste the statement line here"></textarea>
           <div class="bind-row">
             <button class="btn btn-ink" id="bind-run" type="button">Bind it and file the rung</button>
-            <span class="bind-status" id="bind-status">waiting for the statement line</span>
+            <div class="bind-status" id="bind-status">waiting for the statement line</div>
           </div>
           <p class="bind-source" id="bind-source" hidden></p>
           <p class="bind-filed" id="bind-filed" hidden></p>
@@ -179,13 +221,13 @@
       <h2>The worked sample, end to end.</h2>
       <span>Five documents, filed in order</span>
     </div>
-    <p class="band-sub">Synthetic merchant, synthetic amounts, synthetic correspondence. Every document below was produced by the engine and filed in order.</p>
+    <p class="band-sub">Synthetic merchant, synthetic amounts, synthetic correspondence. Every document below was produced by the engine and filed in order. Pick a step to read its document.</p>
     <div class="timeline" id="timeline"></div>
   </section>
 
   <section class="band" id="scale-band">
     <div class="counters" id="counters"></div>
-    <p class="scale" id="scale">In 2024 the CFPB logged 92,100 credit-card complaints: 3% of everything it received, and 32% more than the year before. That figure is from the bureau's own <a href="https://files.consumerfinance.gov/f/documents/cfpb_cr-annual-report_2025-05.pdf" target="_blank" rel="noopener">Consumer Response Annual Report for 2024</a>, figure 3. It counts only what reached a regulator. A dispute that dies inside the bank's own queue never appears in it, which is the case this page is about.</p>
+    <p class="scale" id="scale">In 2024 the CFPB logged <b class="hl">92,100</b> credit-card complaints: <b class="hl">3%</b> of everything it received, and <b class="hl">32%</b> more than the year before. That figure is from the bureau's own <a href="https://files.consumerfinance.gov/f/documents/cfpb_cr-annual-report_2025-05.pdf" target="_blank" rel="noopener">Consumer Response Annual Report for 2024</a>, figure 3. It counts only what reached a regulator. A dispute that dies inside the bank's own queue never appears in it, which is the case this page is about.</p>
   </section>
 
   <section class="band" id="proof">

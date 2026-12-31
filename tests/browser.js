@@ -1,0 +1,439 @@
+/* The page, in a real browser, in four layers.
+
+   node tests/browser.js [--dist DIR]
+
+   Layer 1  smoke: every control, every nav link, every outbound link, the
+            dropdown, the tabs.
+   Layer 2  regression: the round-2 defects and the gate, so a fix cannot come
+            back without a red test.
+   Layer 3  end to end: one session, paste refusal to filed letter, no reload.
+   Layer 4  responsive: six widths, both orientations, plus a phone-width
+            desktop viewport; overflow, clipping, overlap and justification.
+
+   Chromium comes from puppeteer-core, which the repo already carries for the
+   video harness. Exit code is non-zero if any check fails.
+*/
+const path = require('path');
+const puppeteer = require(process.env.KASEKA_PUPPETEER || '/workspace/kaseka-video/node_modules/puppeteer-core');
+const CHROME = process.env.KASEKA_CHROME || '/opt/google/chrome/chrome';
+
+const ROOT = path.dirname(__dirname);
+const DIST = process.argv.includes('--dist') ? process.argv[process.argv.indexOf('--dist') + 1] : path.join(ROOT, 'dist');
+const URL = 'file://' + path.join(DIST, 'index.html');
+
+const results = [];
+function check(layer, name, fn) {
+  return Promise.resolve()
+    .then(fn)
+    .then((detail) => results.push({ layer, name, ok: true, detail: detail || '' }))
+    .catch((error) => results.push({ layer, name, ok: false, detail: String(error && error.message || error) }));
+}
+function eq(actual, expected, what) {
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    throw new Error((what || 'value') + ': expected ' + JSON.stringify(expected) + ', got ' + JSON.stringify(actual));
+  }
+}
+function ok(value, what) {
+  if (!value) throw new Error(what || 'expected true');
+}
+
+async function newPage(browser, width, height, dsf) {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e.message)));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  await page.setViewport({ width: width || 1576, height: height || 1000, deviceScaleFactor: dsf || 1 });
+  await page.goto(URL, { waitUntil: 'networkidle0' });
+  await new Promise((r) => setTimeout(r, 500));
+  page.__errors = errors;
+  return page;
+}
+
+/* ---------- layer 1: smoke ---------- */
+async function layer1(browser) {
+  const page = await newPage(browser, 1576, 1000);
+
+  await check(1, 'the page loads with no script error', () => {
+    eq(page.__errors, [], 'page errors');
+  });
+
+  await check(1, 'every nav link resolves to a section on the page', async () => {
+    const targets = await page.$$eval('.navlinks a', (as) => as.map((a) => a.getAttribute('href')));
+    ok(targets.length >= 4, 'four nav links');
+    for (const target of targets) {
+      const exists = await page.evaluate((sel) => !!document.querySelector(sel), target);
+      ok(exists, 'nav target ' + target + ' exists');
+    }
+  });
+
+  await check(1, 'the outbound link is the CFPB report and opens in a new tab', async () => {
+    const link = await page.$eval('#scale a', (a) => ({ href: a.href, rel: a.rel, target: a.target }));
+    ok(/consumerfinance\.gov/.test(link.href), 'href is the CFPB document');
+    eq(link.target, '_blank', 'target');
+    ok(/noopener/.test(link.rel), 'rel has noopener');
+  });
+
+  await check(1, 'the demo clock files every rung', async () => {
+    await page.click('#clock-run');
+    await new Promise((r) => setTimeout(r, 7000));
+    eq(await page.$$eval('#ladder .pill', (ns) => ns.map((n) => n.textContent)), ['filed', 'filed', 'filed', 'filed'], 'pills');
+    ok(/4 of 4/.test(await page.$eval('#clock-state', (n) => n.textContent)), 'clock state counts 4 of 4');
+  });
+
+  await check(1, 'step advances one rung at a time', async () => {
+    await page.reload({ waitUntil: 'networkidle0' });
+    await new Promise((r) => setTimeout(r, 400));
+    await page.click('#clock-step');
+    await new Promise((r) => setTimeout(r, 200));
+    eq(await page.$$eval('#ladder .pill', (ns) => ns.map((n) => n.textContent)), ['filed', 'due', 'upcoming', 'upcoming'], 'after one step: one filed, the clock at the next rung');
+  });
+
+  await check(1, 'the attack box refuses an invented sentence', async () => {
+    await page.$eval('#attack-input', (n) => { n.value = 'The merchant has agreed to a full refund of $142.00.'; });
+    await page.click('#attack-run');
+    await new Promise((r) => setTimeout(r, 250));
+    const out = await page.$eval('#attack-result', (n) => n.textContent.replace(/\s+/g, ' '));
+    ok(/refused/i.test(out), 'verdict says refused');
+    ok(/UNSOURCED_SENTENCE/.test(out), 'code is UNSOURCED_SENTENCE');
+    ok(/whole sentence/.test(out), 'reason names the real fault');
+  });
+
+  await check(1, 'the attack box admits the product\'s own true sentence', async () => {
+    await page.$eval('#attack-input', (n) => { n.value = 'The amount in dispute is $142.00.'; });
+    await page.click('#attack-run');
+    await new Promise((r) => setTimeout(r, 250));
+    const out = await page.$eval('#attack-result', (n) => n.textContent.replace(/\s+/g, ' '));
+    ok(/admitted/i.test(out), 'verdict says admitted');
+  });
+
+  await check(1, 'the bind box refuses a line with the wrong merchant', async () => {
+    await page.click('#bind-show');
+    const real = await page.$eval('#bind-source', (n) => n.textContent.replace(/^.*received it:\s*/, '').trim());
+    await page.$eval('#bind-input', (n, t) => { n.value = t; n.disabled = false; }, real.replace(/NORTHGATE HOME SUPPLY/, 'OTHER STORE').replace(/#0088/, '#0099'));
+    await page.click('#bind-run');
+    await new Promise((r) => setTimeout(r, 200));
+    const msg = await page.$eval('#bind-status', (n) => n.textContent);
+    ok(/merchant reads OTHER STORE/.test(msg), 'names the merchant fault: ' + msg);
+  });
+
+  await check(1, 'the bind box accepts the stored line and files the rung', async () => {
+    await page.click('#bind-show');
+    const real = await page.$eval('#bind-source', (n) => n.textContent.replace(/^.*received it:\s*/, '').trim());
+    await page.$eval('#bind-input', (n, t) => { n.value = t; n.disabled = false; }, real);
+    await page.click('#bind-run');
+    await new Promise((r) => setTimeout(r, 200));
+    ok(/bound/.test(await page.$eval('#bind-status', (n) => n.textContent)), 'bind accepted');
+    ok(await page.$eval('#bind-filed', (n) => !n.hidden), 'the filed line is shown');
+    eq(await page.$$eval('#evidence-rail .ev-card', (ns) => ns.length), 2, 'merchant and statement cards in the rail');
+    ok(await page.$eval('#evidence-rail .needs.ok', () => true).catch(() => false), 'the accepted summary is in the rail');
+    ok(await page.$eval('#letter-body .line.flash', () => true).catch(() => false), 'the rebuilt lines are marked');
+  });
+
+  await check(1, 'the letter opens and closes', async () => {
+    await page.reload({ waitUntil: 'networkidle0' });
+    await new Promise((r) => setTimeout(r, 400));
+    const visible = () => page.evaluate(() => [...document.querySelectorAll('#letter-body .line')].filter((n) => n.offsetParent).length);
+    const total = await page.evaluate(() => document.querySelectorAll('#letter-body .line').length);
+    const collapsed = await visible();
+    ok(collapsed > 0 && collapsed < total, 'collapsed shows some of the letter: ' + collapsed + '/' + total);
+    await page.click('#letter-more');
+    await new Promise((r) => setTimeout(r, 150));
+    eq(await visible(), total, 'expanded shows every line');
+    await page.click('#letter-more');
+    await new Promise((r) => setTimeout(r, 150));
+    eq(await visible(), collapsed, 'collapses again');
+  });
+
+  await check(1, 'the dropdown is closed until asked', async () => {
+    const open = await page.$eval('.why', (n) => n.open);
+    eq(open, false, 'details starts closed');
+    await page.click('.why summary');
+    await new Promise((r) => setTimeout(r, 100));
+    eq(await page.$eval('.why', (n) => n.open), true, 'details opens on click');
+    ok((await page.$eval('.why p', (n) => n.textContent.length)) > 80, 'the explanation is inside it');
+  });
+
+  await check(1, 'the worked sample is one tab per document', async () => {
+    const tabs = await page.$$eval('.tabbar .tab', (ns) => ns.map((n) => n.textContent));
+    eq(tabs.length, 5, 'five tabs');
+    const shown = await page.evaluate(() => [...document.querySelectorAll('.tabpanel')].filter((n) => !n.hidden).length);
+    eq(shown, 1, 'one panel visible');
+    await page.click('.tabbar .tab:nth-child(3)');
+    await new Promise((r) => setTimeout(r, 120));
+    const active = await page.$$eval('.tabbar .tab', (ns) => ns.findIndex((n) => n.classList.contains('active')));
+    eq(active, 2, 'third tab active');
+    eq(await page.evaluate(() => [...document.querySelectorAll('.tabpanel')].filter((n) => !n.hidden).length), 1, 'still one panel');
+  });
+
+  await check(1, 'the page has no script errors after all of that', () => {
+    eq(page.__errors, [], 'page errors');
+  });
+
+  await page.close();
+}
+
+/* ---------- layer 2: regression ---------- */
+async function layer2(browser) {
+  const page = await newPage(browser, 1576, 1000);
+
+  await check(2, 'the file card states what the Box listing says, not the fixture', async () => {
+    const card = await page.$$eval('#fc-list li', (ns) => ns.map((n) => n.textContent.replace(/\s+/g, ' ').trim()));
+    const listing = require(path.join(ROOT, 'fixtures', 'box-listing.json'));
+    const names = listing.folder.items.filter((i) => i.type !== 'folder').map((i) => i.name);
+    eq(card.length, names.length, 'one row per file in the folder');
+    names.forEach((name, i) => ok(card[i].indexOf(name) === 0, 'row ' + i + ' is ' + name + ', got ' + card[i]));
+    const note = await page.$eval('#folder-note', (n) => n.textContent);
+    ok(/Read from Box/.test(note), 'the note says the listing was read');
+  });
+
+  await check(2, 'the page dates are the fixture dates', async () => {
+    const dates = await page.$$eval('#rungs .date', (ns) => ns.map((n) => n.textContent));
+    eq(dates, ['21 September 2026', '28 September 2026', '21 October 2026', '20 November 2026'], 'rung dates');
+  });
+
+  await check(2, 'the gate refuses a letter that cites a document dated after itself', async () => {
+    const verdict = await page.evaluate(() => {
+      const payload = JSON.parse(JSON.stringify(window.KASEKA.gate));
+      payload.dates = { letter_date: '2026-09-03', asserted: { statement_date: '2026-09-02', merchant_message_date: '2026-09-19' } };
+      return window.KasekaGate.check(payload);
+    });
+    eq(verdict.accepted, false, 'accepted');
+    ok(verdict.codes.indexOf('DATE_ORDER') >= 0, 'DATE_ORDER in ' + verdict.codes.join(','));
+  });
+
+  await check(2, 'the gate accepts the same letter once the dates are coherent', async () => {
+    const verdict = await page.evaluate(() => {
+      const payload = JSON.parse(JSON.stringify(window.KASEKA.gate));
+      payload.dates = { letter_date: '2026-09-21', asserted: { statement_date: '2026-09-02', merchant_message_date: '2026-09-19' } };
+      return window.KasekaGate.check(payload);
+    });
+    eq(verdict.accepted, true, 'accepted');
+  });
+
+  await check(2, 'a fragment of a true quote is refused, and the reason matches the finding', async () => {
+    const verdict = await page.evaluate(() => window.KasekaGate.attack('cannot offer a refund', window.KASEKA.gate));
+    eq(verdict.admitted, false, 'admitted');
+    ok(!/No evidence item contains these words/.test(verdict.message), 'the reason does not deny words that are there');
+    ok(/whole sentence/.test(verdict.message), 'the reason names the real fault');
+  });
+
+  await check(2, 'the clock starts unfiled and reaches 4 of 4', async () => {
+    eq(await page.$$eval('#ladder .pill', (ns) => ns.map((n) => n.textContent)), ['upcoming', 'upcoming', 'upcoming', 'upcoming'], 'cold state');
+    await page.click('#clock-run');
+    await new Promise((r) => setTimeout(r, 7000));
+    ok(/4 of 4/.test(await page.$eval('#clock-state', (n) => n.textContent)), 'clock finished');
+  });
+
+  await check(2, 'a filed rung names its document on its own line', async () => {
+    const rows = await page.$$eval('#ladder .rung-body', (ns) => ns.map((n) => n.textContent.replace(/\s+/g, ' ').trim()));
+    ok(/filed as 01-notice\.txt$/.test(rows[0]), 'first row reads ' + rows[0]);
+  });
+
+  await check(2, 'the bind names the store number when that is what is wrong', async () => {
+    await page.reload({ waitUntil: 'networkidle0' });
+    await new Promise((r) => setTimeout(r, 400));
+    await page.click('#bind-show');
+    const real = await page.$eval('#bind-source', (n) => n.textContent.replace(/^.*received it:\s*/, '').trim());
+    await page.$eval('#bind-input', (n, t) => { n.value = t; n.disabled = false; }, real.replace(/#0088/, '#0099'));
+    await page.click('#bind-run');
+    await new Promise((r) => setTimeout(r, 200));
+    const msg = await page.$eval('#bind-status', (n) => n.textContent);
+    ok(/store number reads #0099/.test(msg), 'names the store number: ' + msg);
+    ok(!/missing the merchant/.test(msg), 'does not claim a part is missing that is there');
+  });
+
+  await page.close();
+}
+
+/* ---------- layer 3: end to end, one session ---------- */
+async function layer3(browser) {
+  const page = await newPage(browser, 1440, 1000);
+  const state = {};
+
+  await check(3, 'a refusal goes in and a case file comes out, in one session', async () => {
+    // 1. the refusal is checked by the gate
+    await page.$eval('#attack-input', (n) => { n.value = 'I asked the merchant for a refund and was refused.'; });
+    await page.click('#attack-run');
+    await new Promise((r) => setTimeout(r, 250));
+    state.refused = /refused/i.test(await page.$eval('#attack-result', (n) => n.textContent));
+
+    // 2. the clock files the ladder
+    await page.click('#clock-run');
+    await new Promise((r) => setTimeout(r, 7000));
+    state.filed = await page.$$eval('#ladder .pill', (ns) => ns.map((n) => n.textContent));
+
+    // 3. the missing slice is bound from the statement line
+    await page.click('#bind-show');
+    const real = await page.$eval('#bind-source', (n) => n.textContent.replace(/^.*received it:\s*/, '').trim());
+    await page.$eval('#bind-input', (n, t) => { n.value = t; n.disabled = false; }, real);
+    await page.click('#bind-run');
+    await new Promise((r) => setTimeout(r, 300));
+    state.verdict = await page.$eval('#letter-state', (n) => n.textContent);
+    state.codes = await page.$eval('#letter-codes', (n) => n.textContent);
+
+    // 4. the letter opens fully
+    await page.click('#letter-more');
+    await new Promise((r) => setTimeout(r, 200));
+    state.lines = await page.evaluate(() => [...document.querySelectorAll('#letter-body .line')].filter((n) => n.offsetParent).length);
+
+    // 5. the case file is readable at the bottom of the same page
+    await page.$eval('#proof', (n) => n.scrollIntoView());
+    await new Promise((r) => setTimeout(r, 200));
+    state.folder = await page.$$eval('#folder-list li', (ns) => ns.length);
+    state.kv = await page.$$eval('#evidence-kv dt', (ns) => ns.length);
+    state.worked = await page.$$eval('.tabbar .tab', (ns) => ns.length);
+
+    ok(state.refused, 'the gate refused the invented sentence');
+    eq(state.filed, ['filed', 'filed', 'filed', 'filed'], 'the ladder filed');
+    eq(state.verdict, 'accepted', 'the letter was accepted after the bind');
+    eq(state.codes, 'every sentence sourced', 'no codes left');
+    ok(state.lines > 12, 'the whole letter is open: ' + state.lines);
+    ok(state.folder >= 6, 'the folder lists its files: ' + state.folder);
+    ok(state.kv >= 10, 'the case panel lists its facts: ' + state.kv);
+    eq(state.worked, 5, 'five documents in the worked sample');
+  });
+
+  await check(3, 'no reload was needed and nothing errored', () => {
+    eq(page.__errors, [], 'page errors');
+  });
+
+  await page.close();
+}
+
+/* ---------- layer 4: responsive ---------- */
+const WIDTHS = [
+  { w: 1576, h: 1000, label: '1576 desktop' },
+  { w: 1100, h: 900, label: '1100 laptop' },
+  { w: 900, h: 1000, label: '900 tablet landscape' },
+  { w: 768, h: 1024, label: '768 tablet portrait' },
+  { w: 520, h: 900, label: '520 small portrait' },
+  { w: 390, h: 844, label: '390 phone portrait' },
+  { w: 844, h: 390, label: '844 phone landscape' },
+  { w: 390, h: 844, label: '390 phone, desktop viewport', desktop: true }
+];
+
+async function layer4(browser) {
+  for (const spec of WIDTHS) {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e.message)));
+    await page.setViewport({ width: spec.w, height: spec.h, deviceScaleFactor: 1, isMobile: !spec.desktop, hasTouch: !spec.desktop });
+    await page.goto(URL, { waitUntil: 'networkidle0' });
+    await new Promise((r) => setTimeout(r, 600));
+
+    await check(4, spec.label + ': no horizontal overflow', async () => {
+      const over = await page.evaluate(() => ({
+        scroll: document.documentElement.scrollWidth,
+        client: document.documentElement.clientWidth,
+        wide: [...document.querySelectorAll('body *')]
+          .filter((e) => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1)
+          .slice(0, 4).map((e) => e.tagName + '.' + String(e.className).slice(0, 24))
+      }));
+      eq(over.scroll, over.client, 'scrollWidth vs clientWidth');
+      eq(over.wide, [], 'elements past the right edge');
+    });
+
+    await check(4, spec.label + ': no text is clipped', async () => {
+      const clipped = await page.evaluate(() => {
+        const out = [];
+        document.querySelectorAll('p, li, h1, h2, h3, td, .tab, .line-text, .cite, .date').forEach((n) => {
+          if (!n.offsetParent) return;
+          const cs = getComputedStyle(n);
+          if (cs.overflow === 'visible') return;
+          if (n.scrollWidth > n.clientWidth + 2 || n.scrollHeight > n.clientHeight + 2) {
+            out.push(n.tagName + '.' + String(n.className).slice(0, 20) + ' ' + n.scrollWidth + '/' + n.clientWidth);
+          }
+        });
+        return out.slice(0, 5);
+      });
+      eq(clipped, [], 'clipped text');
+    });
+
+    await check(4, spec.label + ': the columns do not overlap', async () => {
+      const overlaps = await page.evaluate(() => {
+        const boxes = [...document.querySelectorAll('.hero-copy, .hero-side, .band-head, .rungs, .tabbar')]
+          .map((n) => ({ n, r: n.getBoundingClientRect() })).filter((x) => x.r.height > 0);
+        const bad = [];
+        for (let i = 0; i < boxes.length; i++) {
+          for (let j = i + 1; j < boxes.length; j++) {
+            const a = boxes[i].r, b = boxes[j].r;
+            const hit = a.left < b.right - 2 && b.left < a.right - 2 && a.top < b.bottom - 2 && b.top < a.bottom - 2;
+            if (hit) bad.push(boxes[i].n.className + ' / ' + boxes[j].n.className);
+          }
+        }
+        return bad.slice(0, 3);
+      });
+      eq(overlaps, [], 'overlapping blocks');
+    });
+
+    await check(4, spec.label + ': justified text has no river of white', async () => {
+      const worst = await page.evaluate(() => {
+        const out = [];
+        document.querySelectorAll('.box p, .band-sub, .aside, .scale, .step p').forEach((block) => {
+          if (!block.offsetParent) return;
+          const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+          const words = [];
+          let node;
+          while ((node = walker.nextNode())) {
+            const text = node.textContent;
+            let m;
+            const re = /\S+/g;
+            while ((m = re.exec(text))) {
+              const range = document.createRange();
+              range.setStart(node, m.index);
+              range.setEnd(node, m.index + m[0].length);
+              const r = range.getBoundingClientRect();
+              if (r.width) words.push({ x: r.left, right: r.right, y: Math.round(r.top), w: r.width });
+            }
+          }
+          if (words.length < 6) return;
+          const lines = {};
+          words.forEach((w) => { (lines[w.y] = lines[w.y] || []).push(w); });
+          const gaps = [];
+          Object.keys(lines).forEach((y) => {
+            const row = lines[y].sort((a, b) => a.x - b.x);
+            for (let i = 1; i < row.length; i++) gaps.push(row[i].x - row[i - 1].right);
+          });
+          if (gaps.length < 4) return;
+          const sorted = gaps.slice().sort((a, b) => a - b);
+          const median = sorted[Math.floor(sorted.length / 2)];
+          const max = sorted[sorted.length - 1];
+          if (median > 0 && max > median * 3.2) {
+            out.push(block.className + ' max gap ' + max.toFixed(1) + ' vs median ' + median.toFixed(1));
+          }
+        });
+        return out.slice(0, 3);
+      });
+      eq(worst, [], 'rivers');
+    });
+
+    await check(4, spec.label + ': no script error', () => {
+      eq(errors, [], 'page errors');
+    });
+
+    await page.close();
+  }
+}
+
+(async () => {
+  const browser = await puppeteer.launch({ executablePath: CHROME, args: ['--no-sandbox', '--font-render-hinting=none'] });
+  await layer1(browser);
+  await layer2(browser);
+  await layer3(browser);
+  await layer4(browser);
+  await browser.close();
+
+  let failed = 0;
+  let current = 0;
+  for (const r of results) {
+    if (r.layer !== current) {
+      current = r.layer;
+      console.log('\nLayer ' + current);
+    }
+    if (!r.ok) failed += 1;
+    console.log((r.ok ? 'PASS ' : 'FAIL ') + r.name + (r.ok ? '' : '  <- ' + r.detail));
+  }
+  const total = results.length;
+  console.log('\n' + (total - failed) + ' passed, ' + failed + ' failed, ' + total + ' checks');
+  process.exit(failed ? 1 : 0);
+})();

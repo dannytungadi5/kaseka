@@ -175,7 +175,7 @@
       var li = el("li");
       var name = el("span", "fname" + (item.name === "00-case.json" ? " dim" : ""), item.name);
       li.appendChild(name);
-      li.appendChild(el("span", "fsize", bytes(item.size || item.bytes) + " · " + stamp(item.modified_at)));
+      li.appendChild(el("span", "fsize", bytes(item.size || item.bytes)));
       list.appendChild(li);
       shown += 1;
     });
@@ -211,6 +211,13 @@
       });
     }
   })();
+
+  /* ---------- a CTA takes the keyboard with it ---------- */
+  Array.prototype.forEach.call(document.querySelectorAll('.cta[href="#gate"]'), function (link) {
+    link.addEventListener("click", function () {
+      window.setTimeout(function () { input.focus(); }, 60);
+    });
+  });
 
   /* ---------- the attack box ---------- */
   var input = $("attack-input");
@@ -253,6 +260,31 @@
   }
 
   var presets = $("attack-presets");
+  // the one criterion a judge cannot otherwise see: a letter that cites a document
+  // dated after itself is refused, and this button proves it on the real case
+  (function () {
+    var button = el("button", "chip", "an impossible date order refused");
+    button.type = "button";
+    button.title = "runs the whole gate over the sample letter dated 3 September 2026, which encloses the merchant's reply of 19 September 2026";
+    button.addEventListener("click", function () {
+      var payload = JSON.parse(JSON.stringify(D.gate));
+      payload.dates = { letter_date: "2026-09-03", asserted: { statement_date: "2026-09-02", merchant_message_date: "2026-09-19" } };
+      var verdict = G.check(payload);
+      result.textContent = "";
+      result.classList.add("show");
+      var line = el("div", "verdict-line");
+      line.appendChild(el("span", "badge " + (verdict.accepted ? "admitted" : "refused"), verdict.accepted ? "admitted" : "refused"));
+      line.appendChild(el("code", null, verdict.codes.join(", ")));
+      result.appendChild(line);
+      result.appendChild(el("p", null,
+        "The letter is dated 3 September 2026 and encloses the merchant's reply of 19 September 2026, so it cites a document that did not exist when it was written. DATE_ORDER refuses it. The same letter with a coherent order is accepted, which is the sample in the panel above."));
+      var meta = el("div", "attack-meta");
+      meta.appendChild(el("span", null, "checked against the whole letter, " + verdict.sentences.length + " sentences"));
+      result.appendChild(meta);
+    });
+    presets.appendChild(button);
+  })();
+
   D.attacks.forEach(function (attack) {
     var chip = el("button", "chip");
     chip.type = "button";
@@ -316,6 +348,7 @@
         shown = accepted[sentence.template_id];
       }
       var text = el("span", "line-text", shown);
+      if (sentence.template_id) line.setAttribute("data-template", sentence.template_id);
       line.appendChild(text);
       if (sentence.kind === "quote" && sentence.evidence_id) {
         line.appendChild(el("span", "src", sentence.evidence_id));
@@ -384,7 +417,10 @@
   function renderRail(mode) {
     rail.textContent = "";
     var merchant = D.evidence.filter(function (e) { return e.kind === "merchant"; })[0];
-    var statement = D.evidence.filter(function (e) { return e.kind === "statement"; })[0];
+    // the statement line arrives as a pasted evidence item, so match it the same way
+    // the bind box does: by id first, then by label
+    var statement = D.evidence.filter(function (e) { return e.id === "ev-002"; })[0] ||
+      D.evidence.filter(function (e) { return /statement/i.test(e.label || ""); })[0];
 
     if (merchant) {
       rail.appendChild(evidenceCard({ id: merchant.id, label: merchant.label, text: merchant.text }));
@@ -553,6 +589,21 @@
         "  Bound from " + how + ". The agent filed this document in the case folder earlier; this page is replaying it, and writes nothing to Box."));
       status.textContent = "bound: this is the statement line";
       status.className = "bind-status ok";
+      // the letter this rebuilds is at the top of the page, so bring it into view
+      // and mark the lines the bind just made true
+      var hero = $("letter");
+      if (hero && hero.scrollIntoView) {
+        hero.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+      }
+      // the lines the bind just made true are the ones the gate refused a moment ago
+      var was = (D.letter.before.sentences || []).filter(function (s) { return s.status === "refused"; })
+        .map(function (s) { return s.template_id; }).filter(Boolean);
+      was.forEach(function (id) {
+        Array.prototype.forEach.call(document.querySelectorAll('#letter-body .line[data-template="' + id + '"]'), function (node) {
+          node.classList.add("flash");
+          window.setTimeout(function () { node.classList.remove("flash"); }, 1800);
+        });
+      });
       input.disabled = true;
       run.disabled = true;
     }
@@ -567,6 +618,17 @@
         return;
       }
       var faults = verdict.faults.map(function (f) { return f.charAt(0).toUpperCase() + f.slice(1); });
+      status.textContent = "";
+      status.appendChild(el("p", "bind-why", "Not the statement line. Each line below is one reason:"));
+      var list = el("ul", "bind-faults");
+      faults.forEach(function (f) { list.appendChild(el("li", null, f + ".")); });
+      status.appendChild(list);
+      var tail = el("p", "bind-why", "The figure has to come off the statement itself, so this does not bind.");
+      status.appendChild(tail);
+      status.className = "bind-status bad";
+      if (done) return;
+      return;
+      /* eslint-disable no-unreachable */
       status.textContent = "Not the statement line. " + faults.join(". ") + "." +
         " The figure has to come off the statement itself, so this does not bind.";
     }
@@ -609,17 +671,44 @@
     });
   })();
 
-  /* ---------- the worked sample ---------- */
+  /* ---------- the worked sample, one step per tab ---------- */
   (function () {
     var host = $("timeline");
+    var bar = el("div", "tabbar");
+    bar.setAttribute("role", "tablist");
+    bar.setAttribute("aria-label", "One tab per filed document");
+    var panels = el("div", "tabpanels");
+
+    function select(index) {
+      Array.prototype.forEach.call(bar.children, function (tab, i) {
+        tab.classList.toggle("active", i === index);
+        tab.setAttribute("aria-selected", i === index ? "true" : "false");
+        tab.tabIndex = i === index ? 0 : -1;
+      });
+      Array.prototype.forEach.call(panels.children, function (panel, i) {
+        panel.hidden = i !== index;
+      });
+    }
+
     D.documents.forEach(function (doc, index) {
-      var item = el("div", "tl-item");
+      var tab = el("button", "tab", String(doc.filename).replace(/\.txt$/, ""));
+      tab.type = "button";
+      tab.setAttribute("role", "tab");
+      tab.id = "doctab-" + index;
+      tab.setAttribute("aria-controls", "docpanel-" + index);
+      tab.addEventListener("click", function () { select(index); });
+      bar.appendChild(tab);
+
+      var panel = el("div", "tabpanel");
+      panel.setAttribute("role", "tabpanel");
+      panel.setAttribute("aria-labelledby", "doctab-" + index);
+      panel.id = "docpanel-" + index;
+
       var head = el("div", "tl-head");
       head.appendChild(el("h3", null, doc.filename));
-      var cite = el("span", "cite", doc.citation);
-      head.appendChild(cite);
+      head.appendChild(el("span", "cite", doc.citation));
       head.appendChild(el("span", "when", doc.filed_at.replace("T", " ").slice(0, 16)));
-      item.appendChild(head);
+      panel.appendChild(head);
 
       var text = doc.text || "";
       var chips = el("div", "ev-chips");
@@ -628,13 +717,45 @@
           chips.appendChild(el("span", "ev-chip", ev.id + " " + ev.label));
         }
       });
-      if (chips.children.length) item.appendChild(chips);
-
-      var pre = el("pre", "tl-doc", text);
-      item.appendChild(pre);
-      host.appendChild(item);
+      if (chips.children.length) panel.appendChild(chips);
+      panel.appendChild(el("pre", "tl-doc", text));
+      panels.appendChild(panel);
     });
 
+    bar.addEventListener("keydown", function (event) {
+      var tabs = Array.prototype.slice.call(bar.children);
+      var current = tabs.indexOf(document.activeElement);
+      if (current < 0) return;
+      var next = event.key === "ArrowRight" ? current + 1 : event.key === "ArrowLeft" ? current - 1 : -1;
+      if (next < 0) return;
+      event.preventDefault();
+      var target = tabs[(next + tabs.length) % tabs.length];
+      target.focus();
+      select(tabs.indexOf(target));
+    });
+
+    host.appendChild(bar);
+    host.appendChild(panels);
+    select(0);
+  })();
+
+  /* ---------- sections come in as they are reached ---------- */
+  (function () {
+    var bands = Array.prototype.slice.call(document.querySelectorAll(".band"));
+    if (!bands.length) return;
+    if (reduce || !("IntersectionObserver" in window)) {
+      bands.forEach(function (band) { band.classList.add("in"); });
+      return;
+    }
+    var watcher = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("in");
+          watcher.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: "0px 0px -12% 0px", threshold: 0.06 });
+    bands.forEach(function (band) { watcher.observe(band); });
   })();
 
   /* ---------- counters ---------- */
