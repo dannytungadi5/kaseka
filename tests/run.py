@@ -941,6 +941,50 @@ def test_a_failed_intake_frees_the_slot_before_it_answers():
         server.shutdown()
 
 
+def test_an_unexpected_error_in_the_intake_gives_the_slot_back():
+    """An exception outside the store errors still frees the reservation, before the 500 is written."""
+    root = os.path.join(ROOT, "runtime", "tests-http-uncaught")
+    shutil.rmtree(root, ignore_errors=True)
+    module, server, saved, base = app_server(root)
+    seen = {"released": False, "released_before_500": None}
+    original_release = module.guard_release
+    original_send = module.Handler.send
+    original_run = module.intake.run
+
+    def spy_release(handler, kind):
+        seen["released"] = True
+        return original_release(handler, kind)
+
+    def spy_send(self, status, body, *args, **kwargs):
+        if status == 500 and seen["released_before_500"] is None:
+            seen["released_before_500"] = seen["released"]
+        return original_send(self, status, body, *args, **kwargs)
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("the intake fell over")
+
+    try:
+        op, _jar = browser()
+        module.guard_release = spy_release
+        module.Handler.send = spy_send
+        module.intake.run = boom
+        status, _headers, _body = call(op, base + "/new", FIELDS)
+        eq(status, 500, "an unexpected error is still a 500")
+        eq(seen["released_before_500"], True, "the slot was released before the 500 went out")
+        eq(module.guard_read()["total"], 0, "and the lifetime total is back to zero")
+
+        module.intake.run = original_run
+        status, _headers, _body = call(op, base + "/new", FIELDS)
+        eq(status, 303, "the next request opens a case normally")
+        eq(module.guard_read()["total"], 1, "and counts exactly one")
+    finally:
+        module.intake.run = original_run
+        module.guard_release = original_release
+        module.Handler.send = original_send
+        restore(module, saved)
+        server.shutdown()
+
+
 TESTS = [value for name, value in sorted(globals().items()) if name.startswith("test_")]
 
 if __name__ == "__main__":
