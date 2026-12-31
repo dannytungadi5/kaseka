@@ -6,182 +6,219 @@
 <title>Kaseka: a refund-dispute agent that keeps its own case file</title>
 <meta name="description" content="Kaseka turns a refused refund into a case file with a clock. Every letter is locked to evidence, every step is its own document, and the escalation ladder runs on dates cited from 12 CFR 1026.13.">
 <meta property="og:title" content="Kaseka: a refund-dispute agent that keeps its own case file">
-<meta property="og:description" content="Paste a refusal. Get a case file, a dated ladder, and letters that cannot contain a fact you did not supply.">
+<meta property="og:description" content="Paste a refusal. Get a case file, a dated ladder, and letters whose every sentence is procedure, a whole sentence of a document you supplied, or a date the engine recomputes.">
+<link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="styles.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f2ece0'/%3E%3Ctext x='16' y='23' font-family='monospace' font-size='20' font-weight='700' text-anchor='middle' fill='%2315161a'%3EK%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="favicon.svg">
 </head>
 <body>
 
-<div class="topbar">
-  <div class="wrap topbar-inner">
-    <div class="brand"><span class="mark">K</span> Kaseka</div>
-    <div class="topbar-meta">Hack-mas 2026</div>
+<nav class="nav">
+  <div class="shell nav-inner">
+    <a class="brand" href="#hero">
+      <span class="seal" aria-hidden="true">
+        <svg viewBox="0 0 20 20">
+          <path d="M5 3v14" stroke="#fff" stroke-width="2.4"/>
+          <path d="M15 3L6.6 10l8.4 7" stroke="#fff" stroke-width="2.4" fill="none"/>
+          <rect x="2" y="8.8" width="16" height="2.4" fill="#D8261C"/>
+        </svg>
+      </span>
+      <span class="wordmark">Kaseka</span>
+      <span class="brand-tag">Reg&nbsp;Z<br>disputes</span>
+    </a>
+    <div class="navlinks">
+      <a href="#rail">The ladder</a>
+      <a href="#gate">The gate</a>
+      <a href="#sample">Worked sample</a>
+      <a href="#proof">Case file</a>
+    </div>
+    <a class="cta" href="#gate">Paste a refusal <span class="arw" aria-hidden="true">&#8594;</span></a>
   </div>
-</div>
+</nav>
 
-<main>
-  <div class="wrap">
+<main class="shell">
 
-    <section class="hero">
-      <div class="hero-copy">
-        <p class="eyebrow">For US cardholders whose refund was refused</p>
-        <h1>Other agents draft.<br> This one refuses.</h1>
-        <p class="lede">Paste the refusal, and <strong>Kaseka</strong> gives you a dated letter it will not write from guesswork. No model writes a sentence. Every sentence in a letter is one of three things: procedure the rung declares, a whole sentence of a document you supplied, or a date the engine recomputes from the case. Every figure has to trace to one of those three, and when one does not, the letter does not build.</p>
-        <p class="aside">That refusal has a cost, and it is yours: you go and find the missing document, then file again. A drafting tool is faster because it never stops to ask you for anything.</p>
-        <p class="aside">Try the bank's own dispute button first. It is free, it starts the same clock, and it settles most disputes. Kaseka is for after that button has failed: a refusal in writing, a date you have to hit, and a record that has to hold if the bank loses the paperwork.</p>
-        <p class="aside">The nearest thing to this is a dispute-letter generator, or a general model drafting with citations. Both can put a sentence in a letter that reads like a fact you never supplied, and neither will refuse to file. The refusal is the part that is new.</p>
+  <section class="hero" id="hero">
+    <div class="hero-copy">
+      <p class="eyebrow"><i aria-hidden="true"></i>For US cardholders whose bank refused the chargeback</p>
+      <h1>The bank refused the refund.<br>Kaseka refuses to <span class="strike">make it up.</span></h1>
 
-        <div class="status-chip" id="status-chip">
-          <span class="dot" aria-hidden="true"></span>
-          <span><b id="chip-headline">Case file served from the folder, not from the compute.</b> <span id="chip-detail"></span></span>
-        </div>
+      <p class="lede">Paste the refusal, and <b>Kaseka</b> gives you a dated letter it will not write from guesswork. No model writes a sentence. Every sentence in a letter is one of three things: procedure the rung declares, a whole sentence of a document you supplied, or a date the engine recomputes from the case. Every figure has to trace to one of those three, and when one does not, the letter does not build.</p>
 
-        <div class="attack">
-          <div class="attack-head">
-            <h2>Try to make it assert something it cannot source.</h2>
-            <p>Type any sentence you want in a letter. The gate checks it against the evidence in the case, in your browser, with the same checker the engine runs before it files anything. The model never writes a sentence, so there is nothing here for a clever sentence to get through.</p>
-          </div>
-          <label class="sr-only" for="attack-input">A sentence you want the agent to use</label>
-          <textarea id="attack-input" rows="3" spellcheck="false"></textarea>
-          <div class="attack-actions">
-            <button id="attack-run" class="btn btn-primary" type="button">Run the gate</button>
-            <span class="attack-hint">or pick one</span>
-          </div>
-          <div class="attack-presets" id="attack-presets"></div>
-          <div class="attack-result" id="attack-result" aria-live="polite"></div>
-        </div>
+      <div class="hero-actions">
+        <a class="cta cta-lg" href="#gate">Paste a refusal, get a case file <span class="arw" aria-hidden="true">&#8594;</span></a>
+        <a class="ghost" href="#rail">See the ladder first</a>
       </div>
 
-      <aside class="hero-side">
-        <div class="side-label"><span>The ladder, dated</span><span id="rail-label">12 CFR 1026.13</span></div>
-        <div class="ladder mini" id="ladder"></div>
-        <div class="demo-controls">
-          <button class="btn" id="clock-run" type="button">Run the demo clock</button>
+      <div class="gate-note">
+        <span class="gate-label">The gate</span>
+        <p>No model writes a sentence. If a sentence cannot be traced to procedure, to a document you supplied, or to a date the engine recomputes, the letter does not build, and the page shows the slot that is missing.</p>
+      </div>
+
+      <p class="aside"><span class="aside-k">What it costs</span>That refusal has a cost, and it is yours: you go and find the missing document, then file again. A drafting tool is faster because it never stops to ask you for anything.</p>
+      <p class="aside"><span class="aside-k">Before this</span>Try the bank's own dispute button first. It is free, it starts the same clock, and it settles most disputes. Kaseka is for after that button has failed: a refusal in writing, a date you have to hit, and a record that has to hold if the bank loses the paperwork.</p>
+      <p class="aside"><span class="aside-k">Nearest thing</span>The nearest thing to this is a dispute-letter generator, or a general model drafting with citations. Both can put a sentence in a letter that reads like a fact you never supplied, and neither will refuse to file. The refusal is the part that is new.</p>
+
+      <div class="metrics" id="metrics"></div>
+
+    </div>
+
+    <aside class="hero-side">
+      <div class="panel">
+        <div class="panel-head">
+          <span class="fname" id="letter-title">Billing error notice</span>
+          <span>draft &middot; gated</span>
+        </div>
+        <div class="doc" id="letter-stack">
+          <div id="letter">
+            <div id="letter-body"></div>
+          </div>
+        </div>
+        <div class="doc-foot">
+          <span id="letter-codes">refused</span>
+          <button class="more" id="letter-more" type="button" hidden>read the whole letter</button>
+        </div>
+        <div class="verdict">
+          <span><i class="dot" aria-hidden="true"></i>Gate verdict: <span id="letter-state">refused</span></span>
+          <span class="when" id="letter-stats"></span>
+        </div>
+
+        <div class="ladder">
+          <div class="ladder-head"><span>The ladder, dated</span><span id="rail-label">12 CFR 1026.13</span></div>
+          <div id="ladder"></div>
+        </div>
+
+        <div class="clock-bar">
+          <button class="btn btn-ink" id="clock-run" type="button">Run the demo clock</button>
           <button class="btn" id="clock-step" type="button">Step</button>
           <span class="demo-clock" id="demo-clock">demo <b>+0:00</b></span>
+          <span class="clock-state" id="clock-state">nothing filed yet: the clock has not run</span>
         </div>
-        <p class="clock-state" id="clock-state">nothing filed yet</p>
-        <p class="rail-note" id="demo-note">Demo clock, one minute per rung, played fast. The ladder starts unfiled and files each rung as the clock reaches it. The dates beside each rung are the real ones: three of them are the regulation's, and the follow-up date is the product's own schedule.</p>
+      </div>
+      <p class="rail-note" id="demo-note">Demo clock, one minute per rung, played fast. The ladder starts unfiled and files each rung as the clock reaches it. The dates beside each rung are the real ones: three of them are the regulation's, and the follow-up date is the product's own schedule.</p>
 
-        <div class="folder-card" id="hero-folder">
-          <div class="fc-head">
-            <span class="fc-title">Kaseka / <span id="fc-case">case</span></span>
-            <span class="fc-path">Box folder</span>
+      <div class="folder">
+        <div class="folder-head"><span class="p">Kaseka / <span id="fc-case">case</span></span><span>Box folder</span></div>
+        <ul id="fc-list"></ul>
+        <div class="folder-foot"><span id="fc-count">documents, in order</span><span class="filed">filed</span></div>
+      </div>
+
+    </aside>
+  </section>
+
+  <section class="band" id="rail">
+    <div class="band-head">
+      <h2>Four rungs. Four dates. One regulation.</h2>
+      <span>Every date printed beside the rung that uses it</span>
+    </div>
+    <p class="band-sub">Three of these four dates are read off the regulation. The fourth, the follow-up, is the product's own schedule: 12 CFR 1026.13 says nothing about when to chase a creditor who has gone quiet, so that date is ours and the table below says so on its own row. Each rung also declares the evidence it needs. Without that evidence the rung does not fire, and the page says which slice is missing.</p>
+    <div class="rungs" id="rungs"></div>
+    <div class="table-wrap">
+      <table class="req-table" id="req-table">
+        <thead>
+          <tr><th>Rung</th><th>Date</th><th>Source of the date</th><th>Evidence it needs</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="band" id="gate">
+    <div class="band-head">
+      <h2>Try to make it assert something it cannot source.</h2>
+      <span>The same checker the engine runs before it files</span>
+    </div>
+    <p class="band-sub">Type any sentence you want in a letter. The gate checks it against the evidence in the case, in your browser, with the same checker the engine runs before it files anything. The model never writes a sentence, so there is nothing here for a clever sentence to get through.</p>
+
+    <div class="gate-box">
+      <label class="sr-only" for="attack-input">A sentence you want the agent to use</label>
+      <textarea id="attack-input" rows="3" spellcheck="false"></textarea>
+      <div class="gate-actions">
+        <button id="attack-run" class="btn btn-cobalt" type="button">Run the gate</button>
+        <span class="gate-hint">or pick one</span>
+      </div>
+      <div class="gate-presets" id="attack-presets"></div>
+      <div class="gate-result" id="attack-result" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="band" id="refusal">
+    <div class="band-head">
+      <h2>One unsourced figure, and the letter does not build.</h2>
+      <span>Refused, then bound, then filed</span>
+    </div>
+    <p class="band-sub">This is the letter in the panel above, gated twice: once before the statement line arrived, once after. Every sentence is template text, an exact slice of evidence, or a date the engine computed. Nothing else gets in.</p>
+
+    <div class="refusal-grid">
+      <div class="evidence-rail" id="evidence-rail"></div>
+      <div class="refusal-side">
+        <div class="bind" id="bind">
+          <div class="bind-head">
+            <span class="bind-label">The missing slice: the statement line showing the charge.</span>
+            <button class="linkish" id="bind-show" type="button">show me the line</button>
           </div>
-          <ul id="fc-list"></ul>
-          <div class="fc-foot"><span id="fc-count">5 documents</span><span class="stamp">filed</span></div>
+          <textarea id="bind-input" rows="2" spellcheck="false" autocomplete="off"
+            placeholder="paste the statement line here"></textarea>
+          <div class="bind-row">
+            <button class="btn btn-ink" id="bind-run" type="button">Bind it and file the rung</button>
+            <span class="bind-status" id="bind-status">waiting for the statement line</span>
+          </div>
+          <p class="bind-source" id="bind-source" hidden></p>
+          <p class="bind-filed" id="bind-filed" hidden></p>
         </div>
-      </aside>
-    </section>
-
-    <hr class="rule">
-
-    <section class="pad" id="rail">
-      <div class="sec-head">
-        <span class="sec-num">01</span>
-        <h2 class="sec-title">Four rungs, four dates, one regulation.</h2>
-        <p class="sec-sub">Three of these four dates are read off the regulation. The fourth, the follow-up, is the product's own schedule: 12 CFR 1026.13 says nothing about when to chase a creditor who has gone quiet, so that date is ours and the table says so on its own row. Each rung also declares the evidence it needs. Without that evidence the rung does not fire, and the page says which slice is missing.</p>
-      </div>
-      <div class="table-wrap">
-        <table class="req-table" id="req-table">
-          <thead>
-            <tr><th>Rung</th><th>Date</th><th>Source of the date</th><th>Evidence it needs</th></tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </section>
-
-    <hr class="rule">
-
-    <section class="pad" id="refusal">
-      <div class="sec-head">
-        <span class="sec-num">02</span>
-        <h2 class="sec-title">One unsourced figure, and the letter does not build.</h2>
-        <p class="sec-sub">This is the real letter from the worked sample, gated twice: once before the statement line arrived, once after. Every sentence is template text, an exact slice of evidence, or a date the engine computed. Nothing else gets in.</p>
-      </div>
-      <div class="refusal-grid">
-        <div class="letter-stack" id="letter-stack">
-        <div class="letter" id="letter">
-          <div class="lhead"><span id="letter-title">Billing error notice</span><span id="letter-state">refused</span></div>
-          <div id="letter-body"></div>
-          <div class="lfoot"><span id="letter-stats"></span><span id="letter-codes"></span></div>
-        </div>
-        </div>
-        <div class="evidence-rail" id="evidence-rail"></div>
-      </div>
-      <div class="beat-controls">
-        <button class="btn" id="beat-replay" type="button">Replay the beat</button>
-        <span class="beat-status" id="beat-status">gate verdict: refused, one slot unsourced</span>
-      </div>
-      <div class="bind" id="bind">
-        <div class="bind-head">
-          <span class="bind-label">The missing slice: the statement line showing the charge.</span>
-          <span class="bind-hint"><button class="linkish" id="bind-show" type="button">show me the line</button></span>
-        </div>
-        <textarea id="bind-input" rows="2" spellcheck="false" autocomplete="off"
-          placeholder="paste the statement line here"></textarea>
-        <div class="bind-row">
-          <button class="btn" id="bind-run" type="button">Bind it and file the rung</button>
-          <span class="bind-status" id="bind-status">waiting for the statement line</span>
-        </div>
-        <p class="bind-source" id="bind-source" hidden></p>
-        <p class="bind-filed" id="bind-filed" hidden></p>
-      </div>
-    </section>
-
-    <hr class="rule">
-
-    <section class="pad" id="sample">
-      <div class="sec-head">
-        <span class="sec-num">03</span>
-        <h2 class="sec-title">The worked sample, end to end.</h2>
-        <p class="sec-sub">Synthetic merchant, synthetic amounts, synthetic correspondence. Every document below was produced by the engine and filed in order. Scroll and the timeline lights up; scroll back and it reverses.</p>
-      </div>
-      <div class="timeline" id="timeline"></div>
-    </section>
-
-    <section class="pad" id="counters-section">
-      <div class="counters" id="counters"></div>
-    </section>
-
-    <section class="pad" id="scale">
-      <p class="scale">In 2024 the CFPB logged 92,100 credit-card complaints: 3% of everything it received, and 32% more than the year before. That figure is from the bureau's own <a href="https://files.consumerfinance.gov/f/documents/cfpb_cr-annual-report_2025-05.pdf" target="_blank" rel="noopener">Consumer Response Annual Report for 2024</a>, figure 3. It counts only what reached a regulator. A dispute that dies inside the bank's own queue never appears in it, which is the case this page is about.</p>
-    </section>
-
-    <hr class="rule">
-
-    <section class="pad" id="proof">
-      <div class="sec-head">
-        <span class="sec-num">04</span>
-        <h2 class="sec-title">The folder is the case.</h2>
-        <p class="sec-sub">Box holds one numbered document per rung and one state file, in order. The ladder, the attack box and every letter above run in your browser, from a case file the agent already filed. That is the design and not a fallback: the state lives in a folder outside the compute, so the case reads the same whether or not the agent is awake, and the entry survives a lapsed credit.</p>
-      </div>
-      <div class="proof-grid">
-        <div class="panel">
-          <h3>Case folder</h3>
-          <ul class="folder-list" id="folder-list" style="list-style:none;margin:0;padding:0;font-family:var(--mono);font-size:12px"></ul>
-          <p class="note" id="folder-note"></p>
-          <p class="note" id="box-folder-caption" hidden></p>
-          <a class="repo-link" id="box-folder-link" href="#" hidden>Open this folder in Box</a>
-        </div>
-        <div class="panel">
-          <h3>What the agent actually did</h3>
-          <dl class="kv" id="evidence-kv"></dl>
-          <p class="note" id="evidence-note"></p>
+        <div class="beat-controls">
+          <button class="btn" id="beat-replay" type="button">Replay the beat</button>
+          <span class="beat-status" id="beat-status">gate verdict: refused, one slot unsourced</span>
         </div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <footer>
-      <div class="foot-row">
-        <span><span class="fbrand">Kaseka</span> &middot; a refund-dispute agent that keeps its own case file</span>
-        <span id="foot-meta">worked sample</span>
+  <section class="band" id="sample">
+    <div class="band-head">
+      <h2>The worked sample, end to end.</h2>
+      <span>Five documents, filed in order</span>
+    </div>
+    <p class="band-sub">Synthetic merchant, synthetic amounts, synthetic correspondence. Every document below was produced by the engine and filed in order.</p>
+    <div class="timeline" id="timeline"></div>
+  </section>
+
+  <section class="band" id="scale-band">
+    <div class="counters" id="counters"></div>
+    <p class="scale" id="scale">In 2024 the CFPB logged 92,100 credit-card complaints: 3% of everything it received, and 32% more than the year before. That figure is from the bureau's own <a href="https://files.consumerfinance.gov/f/documents/cfpb_cr-annual-report_2025-05.pdf" target="_blank" rel="noopener">Consumer Response Annual Report for 2024</a>, figure 3. It counts only what reached a regulator. A dispute that dies inside the bank's own queue never appears in it, which is the case this page is about.</p>
+  </section>
+
+  <section class="band" id="proof">
+    <div class="band-head">
+      <h2>The folder is the case.</h2>
+      <span>Box, through the connector</span>
+    </div>
+    <p class="band-sub">Box holds one numbered document per rung and one state file, in order. The ladder, the gate and every letter above run in your browser, from a case file the agent already filed. That is the design and not a fallback: the state lives in a folder outside the compute, so the case reads the same whether or not the agent is awake, and the entry survives a lapsed credit.</p>
+
+    <div class="proof-grid">
+      <div class="proof-card">
+        <div class="proof-head"><span>Case folder</span><span>read from Box</span></div>
+        <ul class="folder-list" id="folder-list"></ul>
+        <p class="proof-foot" id="folder-note">read from Box</p>
+        <p class="proof-foot" id="box-folder-caption" hidden></p>
+        <a class="ghost" id="box-folder-link" href="#" hidden>Open this folder in Box</a>
       </div>
-      <p class="small">Not legal advice. Kaseka drafts and files; you send. One rail only: a US card billing error under 12 CFR 1026.13, with every date and citation shown. The case on this page is synthetic and labelled as such. Names, amounts and correspondence are invented.</p>
-    </footer>
+      <div class="proof-card">
+        <div class="proof-head"><span>What the agent actually did</span><span>counts, not paths</span></div>
+        <dl class="kv" id="evidence-kv"></dl>
+        <p class="proof-foot" id="evidence-note"></p>
+      </div>
+    </div>
+  </section>
 
-  </div>
+  <footer>
+    <div class="foot-row">
+      <span><span class="fbrand">Kaseka</span> &middot; a refund-dispute agent that keeps its own case file</span>
+      <span id="foot-meta">worked sample</span>
+    </div>
+    <p class="small">Not legal advice. Kaseka drafts and files; you send. One rail only: a US card billing error under 12 CFR 1026.13, with every date and citation shown. The case on this page is synthetic and labelled as such. Names, amounts and correspondence are invented.</p>
+  </footer>
+
 </main>
 
 <script src="gate.js"></script>

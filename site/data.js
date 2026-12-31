@@ -1,5 +1,5 @@
 window.KASEKA = {
- "built_at": "2026-12-31T13:01:06+08:00",
+ "built_at": "2026-12-31T13:23:19+08:00",
  "product": {
   "name": "Kaseka",
   "descriptor": "A refund-dispute agent that keeps its own case file.",
@@ -15,7 +15,7 @@ window.KASEKA = {
  "case": {
   "schema": "kaseka/case@1",
   "case_id": "ksk-sample-001",
-  "created_at": "2026-12-31T13:01:05+08:00",
+  "created_at": "2026-12-31T13:23:18+08:00",
   "label": "worked sample",
   "rail": "reg-z-billing-error",
   "rail_name": "US card billing error, Regulation Z",
@@ -66,7 +66,7 @@ window.KASEKA = {
     "kind": "merchant",
     "text": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position.",
     "sha256": "bf07b2f50572e2a4c117e70ad05ff80e1444592c78a69ec782133600a0adfc33",
-    "added_at": "2026-12-31T13:01:05+08:00"
+    "added_at": "2026-12-31T13:23:18+08:00"
    },
    {
     "id": "ev-002",
@@ -74,7 +74,7 @@ window.KASEKA = {
     "kind": "paste",
     "text": "09/02 NORTHGATE HOME SUPPLY #0088 BOISE ID KITCHEN MIXER 142.00",
     "sha256": "ef71b0b60723bd26d1f3982f7860459523e4632854516532e6da10735d78ead9",
-    "added_at": "2026-12-31T13:01:06+08:00"
+    "added_at": "2026-12-31T13:23:19+08:00"
    }
   ],
   "facts": [
@@ -963,7 +963,7 @@ window.KASEKA = {
    "name": "00-case.json",
    "dir": false,
    "bytes": 7543,
-   "sha256": "42d5baab51a1d136a5ccdfb157ca92ada25ff4185783e80ffa5279184110dc79"
+   "sha256": "3b58e67639002b6fbbe81e82e57e60e7b2da63ae4000254c0b2940e7ae2618c2"
   },
   {
    "name": "01-evidence/",
@@ -1176,7 +1176,7 @@ window.KASEKA = {
    "refusals": 1,
    "refusal_events": [
     {
-     "at": "2026-12-31T13:01:06+08:00",
+     "at": "2026-12-31T13:23:19+08:00",
      "event": "rung.blocked",
      "detail": "01-notice: MISSING_SLOT"
     }
@@ -1196,27 +1196,27 @@ window.KASEKA = {
   },
   "log_tail": [
    {
-    "at": "2026-12-31T13:01:06+08:00",
+    "at": "2026-12-31T13:23:19+08:00",
     "event": "rung.filed",
     "detail": "01-notice -> 01-notice.txt (manual)"
    },
    {
-    "at": "2026-12-31T13:01:06+08:00",
+    "at": "2026-12-31T13:23:19+08:00",
     "event": "rung.filed",
     "detail": "02-followup -> 02-followup.txt (manual)"
    },
    {
-    "at": "2026-12-31T13:01:06+08:00",
+    "at": "2026-12-31T13:23:19+08:00",
     "event": "rung.filed",
     "detail": "03-acknowledgment-check -> 03-acknowledgment-check.txt (manual)"
    },
    {
-    "at": "2026-12-31T13:01:06+08:00",
+    "at": "2026-12-31T13:23:19+08:00",
     "event": "rung.filed",
     "detail": "04-escalation -> 04-escalation.txt (manual)"
    },
    {
-    "at": "2026-12-31T13:01:06+08:00",
+    "at": "2026-12-31T13:23:19+08:00",
     "event": "case.closed",
     "detail": "Meridian credited $142.00 to the account on 11 December 2026"
    }

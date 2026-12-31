@@ -7,11 +7,8 @@
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var $ = function (id) { return document.getElementById(id); };
 
-  var timelineItems = [];
   var counterCells = [];
-  var counterHost = null;
   var countersDone = false;
-  var beatPlayed = false;
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -47,9 +44,9 @@
     return "+" + m + ":" + (s < 10 ? "0" : "") + s;
   }
 
-  /* ---------- status chip ---------- */
-  $("chip-headline").textContent = D.status_chip.headline;
-  $("chip-detail").textContent = D.status_chip.detail;
+  /* ---------- status line ----------
+     The one-line status lives in the footer note and in the band copy now; the
+     chip itself is gone from the layout, so nothing here writes to it. */
 
   /* ---------- the ladder ---------- */
   var ladderRows = [];
@@ -187,6 +184,34 @@
     $("fc-count").textContent = rows.length + " files, read from Box " + stamp(box.listed_at);
   })();
 
+  /* ---------- the metrics and the band, from the case file ---------- */
+  (function () {
+    var host = $("metrics");
+    if (host) {
+      [
+        { v: D.evidence_panel.model.calls, cap: "sentences written by a model" },
+        { v: D.ladder.length, cap: "dated rungs, one regulation" },
+        { v: D.documents.length, cap: "documents filed, one per step" }
+      ].forEach(function (item) {
+        var cell = el("div", "metric");
+        cell.appendChild(el("b", null, String(item.v)));
+        cell.appendChild(document.createTextNode(item.cap));
+        host.appendChild(cell);
+      });
+    }
+    var band = $("rungs");
+    if (band) {
+      D.ladder.forEach(function (rung, index) {
+        var cell = el("div", "r" + (index === 0 ? " live" : ""));
+        cell.appendChild(el("div", "k", "Rung 0" + rung.seq));
+        cell.appendChild(el("div", "t", rung.name));
+        cell.appendChild(el("div", "cite", rung.citation));
+        cell.appendChild(el("div", "date", rung.due_label));
+        band.appendChild(cell);
+      });
+    }
+  })();
+
   /* ---------- the attack box ---------- */
   var input = $("attack-input");
   var result = $("attack-result");
@@ -265,7 +290,13 @@
   }
   function later(fn, ms) { timers.push(window.setTimeout(fn, ms)); }
 
-  function renderLetterInto(body, state, mode) {
+  // The hero panel shows the first twelve sentences: the letterhead, the purpose,
+  // the amount line that carries the strike, and the merchant's quoted reply. The
+  // rest is one click away, so the hero stays scannable and the letter stays whole.
+  var LETTER_CUT = 12;
+  var letterExpanded = false;
+
+  function renderLetterInto(body, state, mode, cap) {
     body.textContent = "";
     var refusedIndices = {};
     state.sentences.forEach(function (s) {
@@ -284,7 +315,8 @@
       if (mode !== "after" && shown.indexOf("\u2039") !== -1 && sentence.template_id && accepted[sentence.template_id]) {
         shown = accepted[sentence.template_id];
       }
-      line.textContent = shown;
+      var text = el("span", "line-text", shown);
+      line.appendChild(text);
       if (sentence.kind === "quote" && sentence.evidence_id) {
         line.appendChild(el("span", "src", sentence.evidence_id));
       } else if (sentence.kind === "computed") {
@@ -299,10 +331,24 @@
       }
       body.appendChild(line);
     });
+    if (cap) {
+      var lines = Array.prototype.slice.call(body.children);
+      lines.forEach(function (node, index) {
+        if (index >= LETTER_CUT) node.classList.add("beyond");
+      });
+      var more = $("letter-more");
+      if (more) {
+        more.hidden = lines.length <= LETTER_CUT;
+        more.textContent = letterExpanded
+          ? "collapse the letter"
+          : "read the whole letter (" + state.stats.sentences + " sentences)";
+        body.classList.toggle("capped", !letterExpanded && lines.length > LETTER_CUT);
+      }
+    }
   }
 
   function renderLetter(state, mode) {
-    renderLetterInto(letterBody, state, mode);
+    renderLetterInto(letterBody, state, mode, true);
     $("letter-state").textContent = state.accepted ? "accepted" : "refused";
     $("letter-stats").textContent =
       state.stats.sentences + " sentences · " + state.stats.templates + " template · " +
@@ -359,10 +405,8 @@
       rail.appendChild(panel);
     } else if (statement) {
       rail.appendChild(evidenceCard({ id: statement.id, label: statement.label, text: statement.text }));
-      var okPanel = el("div", "needs");
-      okPanel.style.borderColor = "rgba(79,214,160,0.5)";
+      var okPanel = el("div", "needs ok");
       okPanel.appendChild(el("div", "n-label", "gate verdict"));
-      okPanel.firstChild.style.color = "var(--green)";
       okPanel.appendChild(el("p", null, "Every sentence is now template text, an exact slice of evidence, or a date the engine computed. The letter builds."));
       okPanel.appendChild(el("div", "n-want", "filed as 01-notice.txt"));
       rail.appendChild(okPanel);
@@ -412,6 +456,12 @@
       beatStatus.textContent = "gate verdict: accepted, every sentence sourced";
     }, 2400);
   }
+
+  $("letter-more").addEventListener("click", function () {
+    letterExpanded = !letterExpanded;
+    letterBody.classList.toggle("capped", !letterExpanded);
+    this.textContent = letterExpanded ? "collapse the letter" : "read the whole letter (" + D.letter.before.stats.sentences + " sentences)";
+  });
 
   $("beat-replay").addEventListener("click", function () { playBeat(true, true); });
 
@@ -585,7 +635,6 @@
       host.appendChild(item);
     });
 
-    timelineItems = Array.prototype.slice.call(host.children);
   })();
 
   /* ---------- counters ---------- */
@@ -607,67 +656,30 @@
     });
 
     counterCells = cells;
-    counterHost = host;
+    fillCounters();
   })();
 
   /* ---------- reveal on scroll ----------
    * One pass over the page on load, on scroll and on resize. No observer, so the
    * page behaves the same in a screenshot, a print and a real browser.
    */
-  function inView(node, ratio) {
-    var box = node.getBoundingClientRect();
-    var vh = window.innerHeight || document.documentElement.clientHeight;
-    var visible = Math.min(box.bottom, vh) - Math.max(box.top, 0);
-    return visible > 0 && visible / Math.max(box.height, 1) >= (ratio || 0.2);
-  }
-
   function fillCounters() {
     counterCells.forEach(function (c) {
       c.num.textContent = c.d.prefix + c.d.value + c.d.suffix;
     });
   }
 
+  // No count-up: the page has two animations and both are on load. The figures
+  // are simply there when the section is read.
   function countUp() {
     if (countersDone) return;
     countersDone = true;
-    if (reduce) { fillCounters(); return; }
-    var start = performance.now();
-    var duration = 1100;
-    function step(now) {
-      var p = Math.min(1, (now - start) / duration);
-      var eased = 1 - Math.pow(1 - p, 3);
-      counterCells.forEach(function (c) {
-        c.num.textContent = c.d.prefix + Math.round(c.d.value * eased) + c.d.suffix;
-      });
-      if (p < 1) window.requestAnimationFrame(step);
-      else fillCounters();
-    }
-    window.requestAnimationFrame(step);
+    fillCounters();
+    return;
   }
 
-  var scheduled = false;
-  function reveal() {
-    scheduled = false;
-    timelineItems.forEach(function (item) {
-      item.classList.toggle("lit", reduce || inView(item, 0.18));
-    });
-    if (!beatPlayed && inView($("refusal"), 0.2)) {
-      beatPlayed = true;
-      playBeat(true, false);
-    }
-    if (counterHost && inView(counterHost, 0.4)) countUp();
-  }
 
-  function schedule() {
-    if (scheduled) return;
-    scheduled = true;
-    window.requestAnimationFrame(reveal);
-  }
 
-  window.addEventListener("scroll", schedule, { passive: true });
-  window.addEventListener("resize", schedule);
-  window.addEventListener("load", schedule);
-  reveal();
 
   /* ---------- proof ---------- */
   (function () {
@@ -679,16 +691,11 @@
     });
     entries.forEach(function (item) {
       var li = el("li");
-      li.style.display = "flex";
-      li.style.justifyContent = "space-between";
-      li.style.padding = "5px 0";
-      li.style.borderBottom = "1px dotted var(--line)";
       li.appendChild(el("span", null, item.name));
       var right = item.type === "folder"
         ? "folder"
         : bytes(item.size) + (item.modified_at ? "  ·  " + stamp(item.modified_at) : "");
       li.appendChild(el("span", null, right));
-      li.lastChild.style.color = "var(--mute)";
       list.appendChild(li);
     });
     if (fromBox) {
