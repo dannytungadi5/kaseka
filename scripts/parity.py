@@ -124,6 +124,20 @@ def vectors():
 
     add("empty_letter_future_date", empty_letter_future_date)
 
+    def window_still_open(p):
+        # the notice is sent inside the statement's 60-day window: sendable
+        p["dates"] = {"letter_date": "2026-12-31", "asserted": {"merchant_reply": "2026-09-19"}}
+
+    add("window_still_open", window_still_open)
+
+    def window_closed(p):
+        # arithmetically right and unsendable: the window shut before the notice's date.
+        # the vector's own case closes its window on 31 January 2027, so the letter is
+        # dated after that rather than after a date this fixture happens not to use
+        p["dates"] = {"letter_date": "2027-06-01", "asserted": {"merchant_reply": "2026-09-19"}}
+
+    add("window_closed", window_closed)
+
     def drop_amount(p):
         p["slots"]["amount"] = {"rendered": None, "source": {"type": "none"}}
         for s in p["sentences"]:
@@ -278,6 +292,7 @@ def main():
         "no_asserted_map": "DATE_ORDER",
         "unreadable_dates": "DATE_ORDER",
         "empty_letter_future_date": "DATE_ORDER",
+        "window_closed": "WINDOW_CLOSED",
     }
     failures = 0
     print("%-28s %-8s %-24s %s" % ("vector", "py", "codes", "js"))

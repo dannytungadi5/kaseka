@@ -1076,6 +1076,13 @@
     host.appendChild(card);
   })();
 
+  function longDay(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
+    if (!m) return String(iso || "");
+    var months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    return Number(m[3]) + " " + months[Number(m[2]) - 1] + " " + m[1];
+  }
+
   /* ---------- the visitor's own case ----------
      Their two pastes, the same gate, nothing sent anywhere. The result lists every
      sentence with its verdict and then the slots nothing in their pastes can fill, so
@@ -1106,10 +1113,35 @@
         })()
       }, D);
       var verdict = built.verdict;
+      var codes = verdict.codes || [];
+      var windowCode = null;
+      (verdict.sentences || []).forEach(function (sentence) {
+        (sentence.codes || []).forEach(function (code) {
+          if (code.code === "WINDOW_CLOSED" && !windowCode) windowCode = code;
+        });
+      });
+      // the answer to "is this worth doing" comes first, in a sentence
+      if (windowCode) {
+        out.appendChild(el("p", "own-window",
+          "The window closed on " + longDay(windowCode.window_closed) + ", which is before this notice's date of " +
+          longDay(windowCode.letter_date) + ", so this statement can no longer be disputed this way. " +
+          "The letter below is what the gate would refuse, and this is why."));
+      }
+      var why = [];
+      if (codes.indexOf("MISSING_SLOT") !== -1) {
+        why.push(built.missing.length + (built.missing.length === 1 ? " slot has" : " slots have") + " nothing behind " +
+          (built.missing.length === 1 ? "it" : "them"));
+      }
+      if (windowCode) why.push("the statement's window had already closed");
       var head = el("div", "own-verdict " + (verdict.accepted ? "ok" : "refused"),
-        verdict.accepted ? "accepted: every sentence traces to a source" :
-          "refused: " + verdict.codes.join(", "));
+        verdict.accepted
+          ? "Accepted: every sentence traces to a source, and the notice could be sent."
+          : "Refused: the notice does not build. " +
+            (why.length ? why.join(", and ") + "." : "a sentence in it traces to nothing."));
       out.appendChild(head);
+      if (codes.length) {
+        out.appendChild(el("p", "own-codes", "codes: " + codes.join(", ")));
+      }
 
       var list = el("ul", "own-list");
       verdict.sentences.slice(0, 24).forEach(function (sentence) {

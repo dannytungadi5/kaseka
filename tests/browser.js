@@ -191,12 +191,67 @@ async function layer1b(browser) {
       verdict: (document.querySelector('.own-verdict') || {}).textContent || '',
       sentences: document.querySelectorAll('.own-list li').length,
       missing: (document.querySelector('.own-missing') || {}).textContent || '',
-      admitted: [...document.querySelectorAll('.own-list .tag')].filter((t) => t.textContent === 'ok').length
+      admitted: [...document.querySelectorAll('.own-list .tag')].filter((t) => t.textContent === 'ok').length,
+      codes: (document.querySelector('.own-codes') || {}).textContent || ''
     }));
-    ok(out.verdict.indexOf('refused') === 0, 'the verdict line says refused, got: ' + out.verdict);
+    ok(/^Refused: .*\.$/.test(out.verdict), 'the verdict is a sentence that ends with a full stop, got: ' + out.verdict);
+    ok(out.verdict.indexOf('MISSING_SLOT') === -1, 'the verdict line carries no code, got: ' + out.verdict);
+    ok(out.codes.indexOf('MISSING_SLOT') !== -1, 'the codes sit under the sentence, got: ' + out.codes);
     ok(out.sentences >= 20, 'every sentence is listed, got ' + out.sentences);
     ok(out.admitted >= 8, 'the sentences the pastes do support are admitted, got ' + out.admitted);
     ok(out.missing.indexOf('your name') !== -1, 'the missing slots are named, got: ' + out.missing.slice(0, 60));
+  });
+
+  await check(1, 'a statement whose window has closed is refused at the top of the result', async () => {
+    await page.evaluate(() => {
+      document.getElementById('own-message').value = 'We have reviewed your request and cannot offer a refund because the item was delivered as described.';
+      document.getElementById('own-line').value = '09/02 NORTHGATE HOME SUPPLY #0088 BOISE ID KITCHEN MIXER 142.00';
+      document.getElementById('own-date').value = '2026-09-02';
+      document.getElementById('own-run').click();
+    });
+    await new Promise((r) => setTimeout(r, 400));
+    const out = await page.evaluate(() => {
+      const banner = document.querySelector('.own-window');
+      const result = document.getElementById('own-result');
+      const windowRow = [...document.querySelectorAll('.own-list li')].find((li) => /60-day window/.test(li.textContent));
+      return {
+        banner: banner ? banner.textContent.replace(/\s+/g, ' ').trim() : '',
+        bannerBeforeList: banner ? !!(banner.compareDocumentPosition(document.querySelector('.own-list')) & Node.DOCUMENT_POSITION_FOLLOWING) : false,
+        windowRow: windowRow ? windowRow.textContent.replace(/\s+/g, ' ').trim() : '',
+        windowRefused: windowRow ? windowRow.querySelector('.tag').textContent === 'refused' : false,
+        verdict: (document.querySelector('.own-verdict') || {}).textContent || '',
+        codes: (document.querySelector('.own-codes') || {}).textContent || ''
+      };
+    });
+    ok(out.banner.length > 0, 'the closed window is called out at the top of the result, got nothing');
+    ok(out.bannerBeforeList, 'the window banner sits above the sentence list');
+    ok(/1 November 2026/.test(out.banner) && /notice's date/.test(out.banner), 'the banner names the window date and the notice date, got: ' + out.banner.slice(0, 110));
+    ok(out.windowRefused, 'the closing-date sentence is refused, got: ' + out.windowRow.slice(0, 70));
+    ok(out.codes.indexOf('WINDOW_CLOSED') !== -1, 'the code is WINDOW_CLOSED, got: ' + out.codes);
+    ok(out.verdict.indexOf('window had already closed') !== -1, 'the verdict says why, got: ' + out.verdict);
+  });
+
+  await check(1, 'a statement still inside the window keeps the closing-date sentence', async () => {
+    await page.evaluate(() => {
+      document.getElementById('own-message').value = 'We have reviewed your request and cannot offer a refund because the item was delivered as described.';
+      document.getElementById('own-line').value = '12/02 NORTHGATE HOME SUPPLY #0088 BOISE ID KITCHEN MIXER 142.00';
+      document.getElementById('own-date').value = '2026-12-02';
+      document.getElementById('own-run').click();
+    });
+    await new Promise((r) => setTimeout(r, 400));
+    const out = await page.evaluate(() => {
+      const windowRow = [...document.querySelectorAll('.own-list li')].find((li) => /60-day window/.test(li.textContent));
+      return {
+        banner: document.querySelector('.own-window') ? document.querySelector('.own-window').textContent.trim() : '',
+        windowRow: windowRow ? windowRow.textContent.replace(/\s+/g, ' ').trim() : '',
+        windowOk: windowRow ? windowRow.querySelector('.tag').textContent === 'ok' : false,
+        codes: (document.querySelector('.own-codes') || {}).textContent || ''
+      };
+    });
+    ok(out.banner === '', 'no window banner when the statement is inside the window, got: ' + out.banner.slice(0, 70));
+    ok(out.windowOk, 'the closing-date sentence is admitted, got: ' + out.windowRow.slice(0, 70));
+    ok(/31 January 2027/.test(out.windowRow), 'the admitted sentence prints the computed date, got: ' + out.windowRow.slice(0, 70));
+    ok(out.codes.indexOf('WINDOW_CLOSED') === -1, 'WINDOW_CLOSED is not raised, got: ' + out.codes);
   });
 
   await check(1, 'the own-case box leaves no script error', () => eq(page.__errors, [], 'page errors'));

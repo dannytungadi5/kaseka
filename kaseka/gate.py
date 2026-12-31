@@ -35,6 +35,7 @@ CODES = {
     "TEMPLATE_FIGURE": "a template prints a figure the rung does not declare",
     "UNKNOWN_TEMPLATE": "no whitelisted template has that id",
     "COMPUTED_MISMATCH": "the computed sentence does not match the recomputed date",
+    "WINDOW_CLOSED": "the statement's 60-day window closed before this notice's date",
     "UNKNOWN_COMPUTED": "no computation has that id",
     "UNKNOWN_KIND": "the sentence is not template, quote or computed",
     "NUMBER_UNSOURCED": "a figure in the letter is not sourced to a slot, a quote or a citation",
@@ -214,6 +215,14 @@ def check(payload):
                 result["codes"].append(
                     _sentence("COMPUTED_MISMATCH", text, computed_id=computed_id, expected=canonical)
                 )
+            elif computed_id == "window_close" and _closed_before(canonical, (payload.get("dates") or {}).get("letter_date")):
+                # arithmetically right and still unsendable: the window it prints closed
+                # before the notice's own date
+                result["codes"].append(
+                    _sentence("WINDOW_CLOSED", text, computed_id=computed_id,
+                              window_closed=_date_in_text(canonical) or "",
+                              letter_date=(payload.get("dates") or {}).get("letter_date") or "")
+                )
 
         else:
             result["codes"].append(_sentence("UNKNOWN_KIND", text))
@@ -353,6 +362,26 @@ _STALE_MASK = (
     (re.compile(r"\$?\d[\d,]*\.?\d*"), "\u0001"),
 )
 _STALE_TOKEN = re.compile(r"\b\d{1,2}\s+[A-Z][a-z]+\s+\d{4}\b|\$?\d[\d,]*\.?\d*")
+
+
+def _date_in_text(text):
+    match = re.search(r"(\d{1,2})\s+([A-Z][a-z]+)\s+(\d{4})", str(text or ""))
+    if not match:
+        return None
+    month = next((i for i, name in enumerate(
+        ["January", "February", "March", "April", "May", "June", "July", "August",
+         "September", "October", "November", "December"], 1) if name.lower() == match.group(2).lower()), None)
+    if not month:
+        return None
+    return "%s-%02d-%02d" % (match.group(3), month, int(match.group(1)))
+
+
+def _closed_before(canonical, letter_date):
+    window = _date_in_text(canonical)
+    a, b = as_date(window), as_date(letter_date)
+    if a is None or b is None:
+        return False
+    return a < b
 
 
 def _starts_sentence(text, body):

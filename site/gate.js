@@ -30,6 +30,7 @@
     TEMPLATE_FIGURE: "a template prints a figure the rung does not declare",
     UNKNOWN_TEMPLATE: "no whitelisted template has that id",
     COMPUTED_MISMATCH: "the computed sentence does not match the recomputed date",
+    WINDOW_CLOSED: "the statement's 60-day window closed before this notice's date",
     UNKNOWN_COMPUTED: "no computation has that id",
     UNKNOWN_KIND: "the sentence is not template, quote or computed",
     NUMBER_UNSOURCED: "a figure in the letter is not sourced to a slot, a quote or a citation",
@@ -107,6 +108,22 @@
   // A sentence the letter itself prints, with one date or figure changed, is not an
   // unsourced sentence: it is the engine's own sentence with a stale value, and saying
   // "no evidence contains these words" about it names the wrong fault.
+  // does the date printed in this sentence fall before the letter's own date?
+  function dateInText(text) {
+    var m = /(\d{1,2})\s+([A-Z][a-z]+)\s+(\d{4})/.exec(String(text || ""));
+    if (!m) return null;
+    var month = monthNumber(m[2]);
+    if (!month) return null;
+    return m[3] + "-" + (month < 10 ? "0" : "") + month + "-" + (m[1].length === 1 ? "0" + m[1] : m[1]);
+  }
+
+  function closedBefore(canonical, letterDate) {
+    var windowDate = dateInText(canonical);
+    var a = asDate(windowDate), b = asDate(letterDate);
+    if (a === null || b === null) return false;
+    return a < b;
+  }
+
   function staleAgainstLetter(text, payload) {
     var rendered = ((payload && payload.sentences) || []).slice();
     var computedMap = (payload && payload.computed) || {};
@@ -303,6 +320,14 @@
           result.codes.push(ref("UNKNOWN_COMPUTED", text, { computed_id: s.computed_id }));
         } else if (fold(canonical) !== fold(text)) {
           result.codes.push(ref("COMPUTED_MISMATCH", text, { computed_id: s.computed_id, expected: canonical }));
+        } else if (s.computed_id === "window_close" && closedBefore(canonical, (payload.dates || {}).letter_date)) {
+          // the sentence is arithmetically right and the letter still cannot be sent: the
+          // window it prints closed before the notice's own date
+          result.codes.push(ref("WINDOW_CLOSED", text, {
+            computed_id: s.computed_id,
+            window_closed: dateInText(canonical),
+            letter_date: (payload.dates || {}).letter_date || ""
+          }));
         }
       } else {
         result.codes.push(ref("UNKNOWN_KIND", text));
