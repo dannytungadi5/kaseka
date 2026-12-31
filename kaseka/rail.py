@@ -44,7 +44,7 @@ LEGAL_FIGURES = ["60", "30", "2", "90"]
 SENTENCE_TEMPLATES = {
     # 01 notice
     "01.sender": "{{consumer_name}}",
-    "01.sender_address": "One Example Street, Boise, Idaho",
+    "01.sender_address": "{{consumer_address}}",
     "01.creditor_block": "{{creditor_name}}",
     "01.creditor_address": "{{billing_inquiry_address}}",
     "01.salutation": "Dear {{creditor_name}},",
@@ -52,7 +52,7 @@ SENTENCE_TEMPLATES = {
     "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
     "01.statement": "The charge appears on the statement dated {{statement_date}}.",
     "01.amount": "The amount in dispute is {{amount}}.",
-    "01.merchant": "I asked {{merchant_name}} for a refund. Their reply, quoted exactly, was:",
+    "01.merchant": "{{merchant_name}}'s reply, quoted exactly, was:",
     "01.assertion": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show.",
     "01.request": "I request that you credit {{amount}} to the account and send the written explanation described in 12 CFR 1026.13(f)(1).",
     "01.ack": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires.",
@@ -124,6 +124,7 @@ COMPUTED = {
 # The slots a letter can use. `want` is what the refusal panel asks the user for
 # when the slot has no evidence behind it.
 SLOTS = {
+    "consumer_address": {"label": "your address as it appears on the statement", "want": "the address the card is billed to", "source": "typed"},
     "consumer_name": {"label": "your name", "want": "the name you sign with", "source": "typed"},
     "creditor_name": {"label": "the creditor", "want": "the card issuer named on your statement", "source": "typed"},
     "merchant_name": {"label": "the merchant", "want": "the merchant's name as it appears on the statement line", "source": "typed"},
@@ -163,7 +164,7 @@ RUNGS = [
         "anchor": "notice_sent",
         "offset_days": 0,
         "document": "01-notice.txt",
-        "requires": ["consumer_name", "creditor_name", "billing_inquiry_address", "account_last4", "amount", "statement_date", "merchant_name", "merchant_message_date", "merchant_refusal"],
+        "requires": ["consumer_name", "consumer_address", "creditor_name", "billing_inquiry_address", "account_last4", "amount", "statement_date", "merchant_name", "merchant_message_date", "merchant_refusal"],
         "plan": [
             {"kind": "template", "template_id": "01.sender"},
             {"kind": "template", "template_id": "01.sender_address"},

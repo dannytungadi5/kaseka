@@ -31,7 +31,7 @@ python3 scripts/parity.py # the browser gate and the engine gate, same vectors
 /fixtures/                the sample case, and the gate vectors both implementations run
 ```
 
-Live now: the Box grant and the Sprite, proved by the probe in `fixtures/box-probe-live.json`, and the public repository at https://github.com/dannytungadi5/kaseka. Still not built, each because it needs an account or a decision that has not landed yet: the daily automation, the recorded video, the deploy.
+Live now: the Box grant and the Sprite, proved by the probe in `fixtures/box-probe-live.json`, and the page at kaseka.pages.dev. The public repo is at https://github.com/dannytungadi5/kaseka. Still not built, each because it needs an account or a decision that has not landed yet: the daily automation and the recorded video.
 
 ## What is in here
 

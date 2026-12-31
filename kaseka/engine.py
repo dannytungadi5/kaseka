@@ -32,7 +32,8 @@ def evaluate(case, rung_id):
 
 def ladder_view(case, today=None):
     """Every rung with its real date, its demo offset, and where it stands."""
-    today = parse_iso(today) if today else datetime.now().date()
+    today = parse_iso(today) if today else parse_iso(case_mod.today_iso())
+    today = today.date() if hasattr(today, "date") else today
     dl = case_mod.deadlines(case)
     demo_seconds = int(case.get("clock", {}).get("demo_seconds_per_rung") or 60)
     out = []
@@ -187,8 +188,10 @@ def add_evidence_and_rebind(case, store, slot, label, text, quote=None):
 
 def close_case(case, store, outcome, when=None):
     case["typed"]["close_outcome"] = (outcome or "").strip().rstrip(".")
-    case["typed"]["close_date"] = when or datetime.now().date().isoformat()
-    case["typed"]["close_date"] = when or datetime.now().date().isoformat()
+    # the close date is a day, not an instant: a filed document writes "15 December
+    # 2026" like every other rung, so a timestamp handed in is cut to its date
+    close_day = str(when)[:10] if when else case_mod.today_iso()
+    case["typed"]["close_date"] = close_day
     result = evaluate(case, rail.CLOSE_RUNG["id"])
     verdict = result["verdict"]
     if not verdict["accepted"]:

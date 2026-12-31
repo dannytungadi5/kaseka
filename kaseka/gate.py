@@ -20,6 +20,7 @@ This file is the reference implementation; site/gate.js is the same algorithm in
 JavaScript, and scripts/parity.py proves the two agree on fixtures/gate-vectors.json.
 """
 import re
+from datetime import date
 
 from .core import digits_key, is_whole_sentence, norm, numbers_in, overlap, sentences
 
@@ -67,6 +68,59 @@ def substitute(template_text, slots):
         return str(rendered)
 
     return _PLACEHOLDER.sub(take, template_text), missing
+
+
+
+_ISO = re.compile(r"^(\d{4})-(\d{1,2})-(\d{1,2})")
+_DAY_MONTH = re.compile(r"^(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})$")
+_MONTH_DAY = re.compile(r"^([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})$")
+_MONTHS = {name: i for i, name in enumerate(
+    ["january", "february", "march", "april", "may", "june", "july",
+     "august", "september", "october", "november", "december"], 1)}
+
+
+def as_date(value):
+    """A date from either form the payloads use: 2026-12-01 or 3 September 2026.
+
+    Comparing the strings is what let "19 September 2026" pass as earlier than
+    "3 September 2026": "1" sorts before "3". Returns None when the text is not a
+    date, and the caller then falls back to the string comparison.
+    """
+    text = str(value or "").strip()
+    if not text:
+        return None
+    match = _ISO.match(text)
+    if match:
+        try:
+            return date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+        except ValueError:
+            return None
+    for pattern, order in ((_DAY_MONTH, "dm"), (_MONTH_DAY, "md")):
+        match = pattern.match(text)
+        if not match:
+            continue
+        if order == "dm":
+            day, month, year = match.group(1), match.group(2), match.group(3)
+        else:
+            month, day, year = match.group(1), match.group(2), match.group(3)
+        month_number = _MONTHS.get(month.lower()) or _MONTHS.get(month.lower()[:3] + "x")
+        if not month_number:
+            month_number = next((n for name, n in _MONTHS.items() if name.startswith(month.lower()[:3])), None)
+        if not month_number:
+            return None
+        try:
+            return date(int(year), month_number, int(day))
+        except ValueError:
+            return None
+    return None
+
+
+def after(first, second):
+    """Is the first date later than the second? Falls back to text order."""
+    a, b = as_date(first), as_date(second)
+    if a and b:
+        return a > b
+    return str(first) > str(second)
 
 
 def _sentence(code, text, **extra):
@@ -219,12 +273,18 @@ def check(payload):
                 }
             )
 
-    # a letter cannot enclose, quote or cite a document dated after itself
+    # a letter cannot enclose, quote or cite a document dated after itself, and a
+    # letter that arrives without dates is refused rather than waved through: the
+    # check is part of the guarantee, so it cannot be skipped by leaving a field out
     dates = payload.get("dates") or {}
     letter_date = dates.get("letter_date")
-    if letter_date:
+    if not letter_date:
+        result["codes"].append(
+            _sentence("DATE_ORDER", "", slot="letter_date", dated="", letter_date="")
+        )
+    else:
         for name, value in (dates.get("asserted") or {}).items():
-            if value and str(value) > str(letter_date):
+            if value and after(value, letter_date):
                 result["codes"].append(
                     _sentence("DATE_ORDER", "", slot=name, dated=str(value), letter_date=str(letter_date))
                 )
@@ -340,12 +400,40 @@ def attack(text, payload):
     for evidence_id, body in evidence.items():
         score = overlap(text, body)
         if nearest is None or score > nearest["overlap"]:
-            nearest = {"evidence_id": evidence_id, "overlap": score, "excerpt": (body or "")[:220]}
+            nearest = {"evidence_id": evidence_id, "overlap": score, "excerpt": (body or "")[:220], "body": body or "", "text": text}
 
+    # the words are all there: name the character-level difference, if that is all it is
+    message = "Refused. No evidence item contains these words, so this sentence cannot enter a letter."
+    if nearest and nearest.get("overlap", 0) >= 0.999:
+        body_raw = str(nearest.get("body") or "")
+        body_low = body_raw.lower()
+        low = text.lower()
+        bare = re.sub(r"[.!?,;:]+[\s]*$", "", text)
+        unquoted = re.sub(r'^[\s]*["\u201c\'\u2018]+', "", text)
+        unquoted = re.sub(r'["\u201d\'\u2019]+[\s]*$', "", unquoted)
+        differs = []
+        if re.match(r'^[\s]*["\u201c\'\u2018]', text) and unquoted.lower() in body_low:
+            differs.append("the quotation marks around it")
+        elif re.match(r"^[a-z]", text) and (text[0].upper() + low[1:]) in body_raw:
+            differs.append("the capital letter it starts with")
+        elif bare != text and bare.lower() in body_low:
+            differs.append("the punctuation at the end")
+        elif bare == text and (low + ".") in body_low:
+            differs.append("the full stop at the end")
+        if differs:
+            message = (
+                "Refused. The words are " + str(nearest.get("evidence_id")) + "'s, but not character for character: "
+                + " and ".join(differs) + ". A quote enters a letter exactly as the document writes it."
+            )
+        else:
+            message = (
+                "Refused. Every word of this sentence appears in " + str(nearest.get("evidence_id"))
+                + ", but not as one whole sentence of it. A quote has to be a complete sentence."
+            )
     return {
         "admitted": False,
         "code": "UNSOURCED_SENTENCE",
-        "message": "Refused. No evidence item contains these words, so this sentence cannot enter a letter.",
+        "message": message,
         "text": text,
         "nearest": nearest,
         "checked": len(evidence),

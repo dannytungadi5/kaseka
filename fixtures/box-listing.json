@@ -1,65 +1,23 @@
 {
- "when": "2026-12-31T04:54:31+00:00",
+ "when": "2026-12-31T06:34:58+00:00",
  "actions": [
   {
    "name": "00-case.json",
    "how": "new version",
    "status": 201,
-   "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688796204735\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986262811896\",\"sha1\":\"c1f770588367b30372d6a466153cf"
-  },
-  {
-   "name": "01-notice.txt",
-   "how": "new version",
-   "status": 201,
-   "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688800774241\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986265257248\",\"sha1\":\"5c02152a37733bd61ff34af3ca203"
-  },
-  {
-   "name": "02-followup.txt",
-   "how": "new version",
-   "status": 201,
-   "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688800423454\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986264081768\",\"sha1\":\"86ed1b04c16f424856cf48b78d360"
-  },
-  {
-   "name": "03-acknowledgment-check.txt",
-   "how": "new version",
-   "status": 201,
-   "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688800360961\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986266988567\",\"sha1\":\"ba880de38460438c8fd0f36463cf2"
-  },
-  {
-   "name": "04-escalation.txt",
-   "how": "new version",
-   "status": 201,
-   "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688799549220\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986264096583\",\"sha1\":\"235938ac4e173c6c231c386cd0aee"
+   "file_id": "2688796204735",
+   "bytes": 7646,
+   "sha1": "f0267bb1010e5c653e8998dada80ce58c247bdc2",
+   "sha256": "c355105c5d3f46063e5640b6be8be3f9d79df5ce911e05781c3838caf6fe5b5b"
   },
   {
    "name": "05-close.txt",
    "how": "new version",
    "status": 201,
-   "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688797744828\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986262075770\",\"sha1\":\"3d8e2b6154f67f5872be5f5ae5aac"
-  },
-  {
-   "name": "01-evidence/ev-001.json",
-   "how": "new version",
-   "status": 201,
-   "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688800010292\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986261132225\",\"sha1\":\"3284b64b96fabc81a9e9a7644f28f"
-  },
-  {
-   "name": "01-evidence/ev-001.txt",
-   "how": "new version",
-   "status": 201,
-   "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688799713440\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986263933067\",\"sha1\":\"ba2f6d68732c70da5b59d88479315"
-  },
-  {
-   "name": "01-evidence/ev-002.json",
-   "how": "new version",
-   "status": 201,
-   "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688796702864\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986262161448\",\"sha1\":\"babbbbcc0d395a7be58887d823635"
-  },
-  {
-   "name": "01-evidence/ev-002.txt",
-   "how": "new version",
-   "status": 201,
-   "body": "{\"total_count\":1,\"entries\":[{\"type\":\"file\",\"id\":\"2688800101528\",\"file_version\":{\"type\":\"file_version\",\"id\":\"2986261122511\",\"sha1\":\"b916320bfc834dcd8b1313477d250"
+   "file_id": "2688797744828",
+   "bytes": 438,
+   "sha1": "3d8e2b6154f67f5872be5f5ae5aac06189be185f",
+   "sha256": "a6588f45dd3bc971c6a574af06d921bd25f5a6e86b11d77d78f4bab985b53aac"
   }
  ],
  "folder": {
@@ -70,21 +28,21 @@
     "name": "01-evidence",
     "type": "folder",
     "size": 456,
-    "modified_at": "2026-12-30T19:56:12-08:00"
+    "modified_at": "2026-12-30T20:54:40-08:00"
    },
    {
     "id": "2688796204735",
     "name": "00-case.json",
     "type": "file",
-    "size": 7543,
-    "modified_at": "2026-12-30T20:54:32-08:00"
+    "size": 7646,
+    "modified_at": "2026-12-30T22:34:57-08:00"
    },
    {
     "id": "2688800774241",
     "name": "01-notice.txt",
     "type": "file",
-    "size": 1495,
-    "modified_at": "2026-12-30T20:54:33-08:00"
+    "size": 1469,
+    "modified_at": "2026-12-30T22:11:54-08:00"
    },
    {
     "id": "2688800423454",
@@ -112,7 +70,7 @@
     "name": "05-close.txt",
     "type": "file",
     "size": 438,
-    "modified_at": "2026-12-30T20:54:36-08:00"
+    "modified_at": "2026-12-30T22:34:58-08:00"
    }
   ]
  },

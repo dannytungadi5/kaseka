@@ -16,6 +16,7 @@ from kaseka import gate, intake, rail, store  # noqa: E402
 
 FIELDS = {
     "consumer_name": "Sample Cardholder",
+    "consumer_address": "One Example Street, Boise, Idaho",
     "creditor_name": "Meridian Card Services",
     "billing_inquiry_address": "Billing Inquiries, PO Box 4412, Boise, ID 83701",
     "merchant_name": "Northgate Home Supply",
@@ -77,9 +78,30 @@ def vectors():
     add("quote_before_a_digit_sentence", quote_before_a_digit_sentence)
 
     def backdate_letter(p):
-        p["dates"]["letter_date"] = "2027-01-01"
+        # the letter is dated before the merchant reply it encloses, so the order
+        # is impossible and the gate has to refuse it
+        p["dates"]["letter_date"] = "2026-12-01"
 
     add("document_after_letter", backdate_letter)
+
+    def strip_dates(p):
+        p.pop("dates", None)
+
+    add("no_dates_at_all", strip_dates)
+
+    def human_dates_out_of_order(p):
+        # human dates are not zero-padded, so text order says "19 September 2026"
+        # comes before "3 September 2026". The gate has to compare dates.
+        p["dates"] = {"letter_date": "3 September 2026",
+                      "asserted": {"merchant_reply": "19 September 2026"}}
+
+    add("human_dates_out_of_order", human_dates_out_of_order)
+
+    def human_dates_in_order(p):
+        p["dates"] = {"letter_date": "21 September 2026",
+                      "asserted": {"merchant_reply": "19 September 2026"}}
+
+    add("human_dates_in_order", human_dates_in_order)
 
     def drop_amount(p):
         p["slots"]["amount"] = {"rendered": None, "source": {"type": "none"}}
@@ -212,6 +234,13 @@ def main():
 
     js = run_js(path, ATTACKS)
 
+    # a vector that must refuse has to refuse for the stated reason, in both gates:
+    # agreeing on the wrong answer is not parity
+    EXPECT = {
+        "document_after_letter": "DATE_ORDER",
+        "no_dates_at_all": "DATE_ORDER",
+        "human_dates_out_of_order": "DATE_ORDER",
+    }
     failures = 0
     print("%-28s %-8s %-24s %s" % ("vector", "py", "codes", "js"))
     for vec, jsvec in zip(vecs, js["check"]):
@@ -219,6 +248,10 @@ def main():
         py_codes = py["codes"]
         js_codes = jsvec["codes"]
         ok = py["accepted"] == jsvec["accepted"] and py_codes == js_codes
+        want = EXPECT.get(vec["name"])
+        if want and (want not in py_codes or want not in js_codes):
+            ok = False
+            print("%-28s MISSING %s (py %s / js %s)" % (vec["name"], want, ",".join(py_codes) or "-", ",".join(js_codes) or "-"))
         if not ok:
             failures += 1
         print(

@@ -12,14 +12,22 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from kaseka import engine, gate, intake, rail, store  # noqa: E402
+from kaseka import case as case_mod, engine, gate, intake, rail, store  # noqa: E402
 from kaseka.core import sha256  # noqa: E402
 
 RUNTIME = os.path.join(ROOT, "runtime", "fixture")
 CASE_ID = "ksk-sample-001"
 
+# The sample is built against a pinned clock and a pinned "today". A build that read
+# the wall clock wrote a different 00-case.json on every run, so the file in the Box
+# folder could never be the file this page runs. Pinned, a rebuild is byte-identical.
+SAMPLE_CLOCK = "2026-12-31T14:00:00+08:00"
+SAMPLE_TODAY = "2026-12-31"
+case_mod.pin_clock(SAMPLE_CLOCK, SAMPLE_TODAY)
+
 FIELDS = {
     "consumer_name": "Sample Cardholder",
+    "consumer_address": "One Example Street, Boise, Idaho",
     "creditor_name": "Meridian Card Services",
     "billing_inquiry_address": "Billing Inquiries, PO Box 4412, Boise, ID 83701",
     "merchant_name": "Northgate Home Supply",
@@ -46,6 +54,11 @@ ATTACKS = [
 ]
 
 
+def _stamp(case, rung_id, hour="09:00"):
+    """Every filed document carries a date and a time, the close document too."""
+    return "%sT%s:00+08:00" % (_due_date(case, rung_id), hour)
+
+
 def _due_date(case, rung_id):
     """The rung's real date, from the ladder the engine computed. Filed documents
     carry the date they would have been filed, not today's date."""
@@ -64,6 +77,9 @@ def _pretty(value):
 
 
 def build():
+    from datetime import datetime
+
+    build_started = datetime.now(case_mod.WIB).replace(microsecond=0).isoformat()
     if os.path.isdir(RUNTIME):
         shutil.rmtree(RUNTIME)
     st = store.LocalStore(RUNTIME)
@@ -90,7 +106,7 @@ def build():
     case["typed"]["ack_status"] = "nothing in writing as of " + _pretty(_due_date(case, "03-acknowledgment-check"))
     engine.run_rung(case, st, "03-acknowledgment-check", when=_due_date(case, "03-acknowledgment-check"))
     engine.run_rung(case, st, "04-escalation", when=_due_date(case, "04-escalation"))
-    engine.close_case(case, st, "Meridian credited $142.00 to the account on 11 December 2026", when="2026-12-15")
+    engine.close_case(case, st, "Meridian credited $142.00 to the account on 11 December 2026", when="2026-12-15T09:00:00+08:00")
 
     ladder = engine.ladder_view(case)
     documents = []
@@ -113,7 +129,8 @@ def build():
     attacks = [{"label": label, "text": text, "verdict": gate.attack(text, payload)} for label, text in ATTACKS]
 
     data = {
-        "built_at": case["log"][-1]["at"] if case.get("log") else "",
+        # pinned with the rest of the sample: a rebuild has to produce the same bytes
+        "built_at": SAMPLE_CLOCK,
         "product": {
             "name": "Kaseka",
             "descriptor": "A refund-dispute agent that keeps its own case file.",

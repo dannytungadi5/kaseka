@@ -58,13 +58,18 @@
      {
       "kind": "template",
       "template_id": "01.merchant",
-      "text": "I asked Northgate Home Supply for a refund and was refused. Their reply, quoted exactly, was:"
+      "text": "Northgate Home Supply's reply, quoted exactly, was:"
      },
      {
       "kind": "quote",
       "slot": "merchant_refusal",
       "evidence_id": "ev-002",
       "text": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.assertion",
+      "text": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show."
      },
      {
       "kind": "computed",
@@ -113,6 +118,13 @@
       "source": {
        "type": "typed",
        "field": "consumer_name"
+      }
+     },
+     "consumer_address": {
+      "rendered": "One Example Street, Boise, Idaho",
+      "source": {
+       "type": "typed",
+       "field": "consumer_address"
       }
      },
      "creditor_name": {
@@ -182,7 +194,7 @@
     },
     "templates": {
      "01.sender": "{{consumer_name}}",
-     "01.sender_address": "One Example Street, Boise, Idaho",
+     "01.sender_address": "{{consumer_address}}",
      "01.creditor_block": "{{creditor_name}}",
      "01.creditor_address": "{{billing_inquiry_address}}",
      "01.salutation": "Dear {{creditor_name}},",
@@ -190,7 +202,8 @@
      "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
      "01.statement": "The charge appears on the statement dated {{statement_date}}.",
      "01.amount": "The amount in dispute is {{amount}}.",
-     "01.merchant": "I asked {{merchant_name}} for a refund and was refused. Their reply, quoted exactly, was:",
+     "01.merchant": "{{merchant_name}}'s reply, quoted exactly, was:",
+     "01.assertion": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show.",
      "01.request": "I request that you credit {{amount}} to the account and send the written explanation described in 12 CFR 1026.13(f)(1).",
      "01.ack": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires.",
      "01.hold": "Under 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open.",
@@ -206,17 +219,17 @@
      "03.title": "Acknowledgment check, 30 days after the notice.",
      "03.rule": "12 CFR 1026.13(c)(1) requires a written acknowledgment within 30 days of receiving a billing error notice.",
      "03.notice": "The notice was sent on {{notice_sent}}.",
-     "03.status": "What has arrived in writing from the creditor: {{ack_status}}.",
+     "03.status": "What has arrived in writing from the creditor, as I record it: {{ack_status}}.",
      "03.effect": "Where nothing has arrived, the record below is the finding that opens the escalation rung.",
      "04.intro": "I am filing a complaint about a billing error that {{creditor_name}} has not resolved.",
      "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
-     "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
+     "04.ack": "What arrived in writing from the creditor, as I record it: {{ack_status}}.",
      "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
      "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
      "04.close": "Sincerely,",
      "04.signature": "{{consumer_name}}",
      "05.head": "Case closed on {{close_date}}.",
-     "05.outcome": "Outcome: {{close_outcome}}.",
+     "05.outcome": "Outcome, as I recorded it: {{close_outcome}}.",
      "05.rail": "Filed under 12 CFR 1026.13.",
      "05.keep": "Keep this folder. It is the record of what was filed, and when.",
      "05.signature": "{{consumer_name}}"
@@ -235,6 +248,1022 @@
      "90"
     ],
     "slot_specs": {
+     "consumer_address": {
+      "label": "your address as it appears on the statement",
+      "want": "the address the card is billed to",
+      "source": "typed"
+     },
+     "consumer_name": {
+      "label": "your name",
+      "want": "the name you sign with",
+      "source": "typed"
+     },
+     "creditor_name": {
+      "label": "the creditor",
+      "want": "the card issuer named on your statement",
+      "source": "typed"
+     },
+     "merchant_name": {
+      "label": "the merchant",
+      "want": "the merchant's name as it appears on the statement line",
+      "source": "typed"
+     },
+     "account_last4": {
+      "label": "the account's last four digits",
+      "want": "the last four digits of the card",
+      "source": "typed"
+     },
+     "billing_inquiry_address": {
+      "label": "the billing inquiries address",
+      "want": "the billing inquiries address printed on your statement",
+      "source": "typed",
+      "why": "12 CFR 1026.13(b)(1) only starts the clock if the notice reaches the address disclosed on the statement."
+     },
+     "statement_date": {
+      "label": "the statement date",
+      "want": "the date of the statement that shows the charge",
+      "source": "typed",
+      "render": "date"
+     },
+     "merchant_message_date": {
+      "label": "the merchant's reply date",
+      "want": "the date on the merchant's reply",
+      "source": "typed",
+      "render": "date"
+     },
+     "notice_sent": {
+      "label": "the notice date",
+      "want": "the date you sent the notice",
+      "source": "typed",
+      "render": "date"
+     },
+     "ack_status": {
+      "label": "what the creditor sent",
+      "want": "whether anything arrived in writing, and on what date",
+      "source": "typed"
+     },
+     "amount": {
+      "label": "the amount",
+      "want": "the statement line showing the charge",
+      "source": "evidence",
+      "render": "currency",
+      "why": "A figure in a letter is a claim about your statement. It has to come off the statement line itself."
+     },
+     "merchant_refusal": {
+      "label": "the merchant's refusal",
+      "want": "the merchant's refusal, pasted exactly as they wrote it",
+      "source": "evidence",
+      "render": "verbatim"
+     },
+     "close_date": {
+      "label": "the close date",
+      "want": "the date the case closed",
+      "source": "typed",
+      "render": "date"
+     },
+     "close_outcome": {
+      "label": "the outcome",
+      "want": "one line: what the creditor did",
+      "source": "typed"
+     }
+    },
+    "dates": {
+     "letter_date": "2027-01-02",
+     "asserted": {
+      "statement_date": "2026-12-02",
+      "merchant_message_date": "2026-12-19"
+     }
+    }
+   },
+   "attack": null
+  },
+  {
+   "name": "quote_before_a_digit_sentence",
+   "payload": {
+    "rung": "01-notice",
+    "sentences": [
+     {
+      "kind": "template",
+      "template_id": "01.sender",
+      "text": "Sample Cardholder"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.sender_address",
+      "text": "One Example Street, Boise, Idaho"
+     },
+     {
+      "kind": "computed",
+      "computed_id": "notice_date_line",
+      "text": "2 January 2027"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_block",
+      "text": "Meridian Card Services"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_address",
+      "text": "Billing Inquiries, PO Box 4412, Boise, ID 83701"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.salutation",
+      "text": "Dear Meridian Card Services,"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.purpose",
+      "text": "I am writing to dispute a billing error on the account ending 8842."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.basis",
+      "text": "This letter is a billing error notice under 12 CFR 1026.13(b)."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.statement",
+      "text": "The charge appears on the statement dated 2 December 2026."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.amount",
+      "text": "The amount in dispute is $142.00."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.merchant",
+      "text": "Northgate Home Supply's reply, quoted exactly, was:"
+     },
+     {
+      "kind": "quote",
+      "slot": "merchant_refusal",
+      "evidence_id": "ev-002",
+      "text": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.assertion",
+      "text": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show."
+     },
+     {
+      "kind": "computed",
+      "computed_id": "window_close",
+      "text": "The 60-day window for this notice closes on 31 January 2027."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.request",
+      "text": "I request that you credit $142.00 to the account and send the written explanation described in 12 CFR 1026.13(f)(1)."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.ack",
+      "text": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires."
+     },
+     {
+      "kind": "computed",
+      "computed_id": "ack_due",
+      "text": "A written acknowledgment is due by 1 February 2027, 30 days after the notice."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.hold",
+      "text": "Under 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.close",
+      "text": "Sincerely,"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.signature",
+      "text": "Sample Cardholder"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.enclosures",
+      "text": "Enclosed: the statement line dated 2 December 2026, and the merchant's reply dated 19 December 2026."
+     }
+    ],
+    "slots": {
+     "consumer_name": {
+      "rendered": "Sample Cardholder",
+      "source": {
+       "type": "typed",
+       "field": "consumer_name"
+      }
+     },
+     "consumer_address": {
+      "rendered": "One Example Street, Boise, Idaho",
+      "source": {
+       "type": "typed",
+       "field": "consumer_address"
+      }
+     },
+     "creditor_name": {
+      "rendered": "Meridian Card Services",
+      "source": {
+       "type": "typed",
+       "field": "creditor_name"
+      }
+     },
+     "billing_inquiry_address": {
+      "rendered": "Billing Inquiries, PO Box 4412, Boise, ID 83701",
+      "source": {
+       "type": "typed",
+       "field": "billing_inquiry_address"
+      }
+     },
+     "account_last4": {
+      "rendered": "8842",
+      "source": {
+       "type": "typed",
+       "field": "account_last4"
+      }
+     },
+     "amount": {
+      "rendered": "$142.00",
+      "source": {
+       "type": "evidence",
+       "evidence_id": "ev-001",
+       "quote": "142.00",
+       "document": "statement line"
+      }
+     },
+     "statement_date": {
+      "rendered": "2 December 2026",
+      "source": {
+       "type": "typed",
+       "field": "statement_date"
+      }
+     },
+     "merchant_name": {
+      "rendered": "Northgate Home Supply",
+      "source": {
+       "type": "typed",
+       "field": "merchant_name"
+      }
+     },
+     "merchant_message_date": {
+      "rendered": "19 December 2026",
+      "source": {
+       "type": "typed",
+       "field": "merchant_message_date"
+      }
+     },
+     "merchant_refusal": {
+      "rendered": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position.",
+      "source": {
+       "type": "evidence",
+       "evidence_id": "ev-002",
+       "quote": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position.",
+       "document": "merchant reply"
+      }
+     }
+    },
+    "evidence": {
+     "ev-001": "12/02 NORTHGATE HOME SUPPLY #0088 BOISE ID KITCHEN MIXER 142.00",
+     "ev-002": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position. 2 December 2026 was the delivery date."
+    },
+    "templates": {
+     "01.sender": "{{consumer_name}}",
+     "01.sender_address": "{{consumer_address}}",
+     "01.creditor_block": "{{creditor_name}}",
+     "01.creditor_address": "{{billing_inquiry_address}}",
+     "01.salutation": "Dear {{creditor_name}},",
+     "01.purpose": "I am writing to dispute a billing error on the account ending {{account_last4}}.",
+     "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
+     "01.statement": "The charge appears on the statement dated {{statement_date}}.",
+     "01.amount": "The amount in dispute is {{amount}}.",
+     "01.merchant": "{{merchant_name}}'s reply, quoted exactly, was:",
+     "01.assertion": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show.",
+     "01.request": "I request that you credit {{amount}} to the account and send the written explanation described in 12 CFR 1026.13(f)(1).",
+     "01.ack": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires.",
+     "01.hold": "Under 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open.",
+     "01.close": "Sincerely,",
+     "01.signature": "{{consumer_name}}",
+     "01.enclosures": "Enclosed: the statement line dated {{statement_date}}, and the merchant's reply dated {{merchant_message_date}}.",
+     "02.salutation": "Dear {{creditor_name}},",
+     "02.reference": "I am following up on my billing error notice dated {{notice_sent}}.",
+     "02.ask": "Please confirm in writing that the notice was received and that an investigation is open.",
+     "02.amount": "The amount in dispute is {{amount}}.",
+     "02.close": "Sincerely,",
+     "02.signature": "{{consumer_name}}",
+     "03.title": "Acknowledgment check, 30 days after the notice.",
+     "03.rule": "12 CFR 1026.13(c)(1) requires a written acknowledgment within 30 days of receiving a billing error notice.",
+     "03.notice": "The notice was sent on {{notice_sent}}.",
+     "03.status": "What has arrived in writing from the creditor, as I record it: {{ack_status}}.",
+     "03.effect": "Where nothing has arrived, the record below is the finding that opens the escalation rung.",
+     "04.intro": "I am filing a complaint about a billing error that {{creditor_name}} has not resolved.",
+     "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
+     "04.ack": "What arrived in writing from the creditor, as I record it: {{ack_status}}.",
+     "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
+     "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
+     "04.close": "Sincerely,",
+     "04.signature": "{{consumer_name}}",
+     "05.head": "Case closed on {{close_date}}.",
+     "05.outcome": "Outcome, as I recorded it: {{close_outcome}}.",
+     "05.rail": "Filed under 12 CFR 1026.13.",
+     "05.keep": "Keep this folder. It is the record of what was filed, and when.",
+     "05.signature": "{{consumer_name}}"
+    },
+    "computed": {
+     "notice_date_line": "2 January 2027",
+     "window_close": "The 60-day window for this notice closes on 31 January 2027.",
+     "ack_due": "A written acknowledgment is due by 1 February 2027, 30 days after the notice.",
+     "resolve_due": "The creditor must resolve the dispute by 3 March 2027, two complete billing cycles after the notice.",
+     "days_to_notice": "The notice was sent 31 days after the statement."
+    },
+    "declared_numbers": [
+     "60",
+     "30",
+     "2",
+     "90"
+    ],
+    "slot_specs": {
+     "consumer_address": {
+      "label": "your address as it appears on the statement",
+      "want": "the address the card is billed to",
+      "source": "typed"
+     },
+     "consumer_name": {
+      "label": "your name",
+      "want": "the name you sign with",
+      "source": "typed"
+     },
+     "creditor_name": {
+      "label": "the creditor",
+      "want": "the card issuer named on your statement",
+      "source": "typed"
+     },
+     "merchant_name": {
+      "label": "the merchant",
+      "want": "the merchant's name as it appears on the statement line",
+      "source": "typed"
+     },
+     "account_last4": {
+      "label": "the account's last four digits",
+      "want": "the last four digits of the card",
+      "source": "typed"
+     },
+     "billing_inquiry_address": {
+      "label": "the billing inquiries address",
+      "want": "the billing inquiries address printed on your statement",
+      "source": "typed",
+      "why": "12 CFR 1026.13(b)(1) only starts the clock if the notice reaches the address disclosed on the statement."
+     },
+     "statement_date": {
+      "label": "the statement date",
+      "want": "the date of the statement that shows the charge",
+      "source": "typed",
+      "render": "date"
+     },
+     "merchant_message_date": {
+      "label": "the merchant's reply date",
+      "want": "the date on the merchant's reply",
+      "source": "typed",
+      "render": "date"
+     },
+     "notice_sent": {
+      "label": "the notice date",
+      "want": "the date you sent the notice",
+      "source": "typed",
+      "render": "date"
+     },
+     "ack_status": {
+      "label": "what the creditor sent",
+      "want": "whether anything arrived in writing, and on what date",
+      "source": "typed"
+     },
+     "amount": {
+      "label": "the amount",
+      "want": "the statement line showing the charge",
+      "source": "evidence",
+      "render": "currency",
+      "why": "A figure in a letter is a claim about your statement. It has to come off the statement line itself."
+     },
+     "merchant_refusal": {
+      "label": "the merchant's refusal",
+      "want": "the merchant's refusal, pasted exactly as they wrote it",
+      "source": "evidence",
+      "render": "verbatim"
+     },
+     "close_date": {
+      "label": "the close date",
+      "want": "the date the case closed",
+      "source": "typed",
+      "render": "date"
+     },
+     "close_outcome": {
+      "label": "the outcome",
+      "want": "one line: what the creditor did",
+      "source": "typed"
+     }
+    },
+    "dates": {
+     "letter_date": "2027-01-02",
+     "asserted": {
+      "statement_date": "2026-12-02",
+      "merchant_message_date": "2026-12-19"
+     }
+    }
+   },
+   "attack": null
+  },
+  {
+   "name": "document_after_letter",
+   "payload": {
+    "rung": "01-notice",
+    "sentences": [
+     {
+      "kind": "template",
+      "template_id": "01.sender",
+      "text": "Sample Cardholder"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.sender_address",
+      "text": "One Example Street, Boise, Idaho"
+     },
+     {
+      "kind": "computed",
+      "computed_id": "notice_date_line",
+      "text": "2 January 2027"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_block",
+      "text": "Meridian Card Services"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_address",
+      "text": "Billing Inquiries, PO Box 4412, Boise, ID 83701"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.salutation",
+      "text": "Dear Meridian Card Services,"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.purpose",
+      "text": "I am writing to dispute a billing error on the account ending 8842."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.basis",
+      "text": "This letter is a billing error notice under 12 CFR 1026.13(b)."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.statement",
+      "text": "The charge appears on the statement dated 2 December 2026."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.amount",
+      "text": "The amount in dispute is $142.00."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.merchant",
+      "text": "Northgate Home Supply's reply, quoted exactly, was:"
+     },
+     {
+      "kind": "quote",
+      "slot": "merchant_refusal",
+      "evidence_id": "ev-002",
+      "text": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.assertion",
+      "text": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show."
+     },
+     {
+      "kind": "computed",
+      "computed_id": "window_close",
+      "text": "The 60-day window for this notice closes on 31 January 2027."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.request",
+      "text": "I request that you credit $142.00 to the account and send the written explanation described in 12 CFR 1026.13(f)(1)."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.ack",
+      "text": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires."
+     },
+     {
+      "kind": "computed",
+      "computed_id": "ack_due",
+      "text": "A written acknowledgment is due by 1 February 2027, 30 days after the notice."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.hold",
+      "text": "Under 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.close",
+      "text": "Sincerely,"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.signature",
+      "text": "Sample Cardholder"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.enclosures",
+      "text": "Enclosed: the statement line dated 2 December 2026, and the merchant's reply dated 19 December 2026."
+     }
+    ],
+    "slots": {
+     "consumer_name": {
+      "rendered": "Sample Cardholder",
+      "source": {
+       "type": "typed",
+       "field": "consumer_name"
+      }
+     },
+     "consumer_address": {
+      "rendered": "One Example Street, Boise, Idaho",
+      "source": {
+       "type": "typed",
+       "field": "consumer_address"
+      }
+     },
+     "creditor_name": {
+      "rendered": "Meridian Card Services",
+      "source": {
+       "type": "typed",
+       "field": "creditor_name"
+      }
+     },
+     "billing_inquiry_address": {
+      "rendered": "Billing Inquiries, PO Box 4412, Boise, ID 83701",
+      "source": {
+       "type": "typed",
+       "field": "billing_inquiry_address"
+      }
+     },
+     "account_last4": {
+      "rendered": "8842",
+      "source": {
+       "type": "typed",
+       "field": "account_last4"
+      }
+     },
+     "amount": {
+      "rendered": "$142.00",
+      "source": {
+       "type": "evidence",
+       "evidence_id": "ev-001",
+       "quote": "142.00",
+       "document": "statement line"
+      }
+     },
+     "statement_date": {
+      "rendered": "2 December 2026",
+      "source": {
+       "type": "typed",
+       "field": "statement_date"
+      }
+     },
+     "merchant_name": {
+      "rendered": "Northgate Home Supply",
+      "source": {
+       "type": "typed",
+       "field": "merchant_name"
+      }
+     },
+     "merchant_message_date": {
+      "rendered": "19 December 2026",
+      "source": {
+       "type": "typed",
+       "field": "merchant_message_date"
+      }
+     },
+     "merchant_refusal": {
+      "rendered": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position.",
+      "source": {
+       "type": "evidence",
+       "evidence_id": "ev-002",
+       "quote": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position.",
+       "document": "merchant reply"
+      }
+     }
+    },
+    "evidence": {
+     "ev-001": "12/02 NORTHGATE HOME SUPPLY #0088 BOISE ID KITCHEN MIXER 142.00",
+     "ev-002": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
+    },
+    "templates": {
+     "01.sender": "{{consumer_name}}",
+     "01.sender_address": "{{consumer_address}}",
+     "01.creditor_block": "{{creditor_name}}",
+     "01.creditor_address": "{{billing_inquiry_address}}",
+     "01.salutation": "Dear {{creditor_name}},",
+     "01.purpose": "I am writing to dispute a billing error on the account ending {{account_last4}}.",
+     "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
+     "01.statement": "The charge appears on the statement dated {{statement_date}}.",
+     "01.amount": "The amount in dispute is {{amount}}.",
+     "01.merchant": "{{merchant_name}}'s reply, quoted exactly, was:",
+     "01.assertion": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show.",
+     "01.request": "I request that you credit {{amount}} to the account and send the written explanation described in 12 CFR 1026.13(f)(1).",
+     "01.ack": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires.",
+     "01.hold": "Under 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open.",
+     "01.close": "Sincerely,",
+     "01.signature": "{{consumer_name}}",
+     "01.enclosures": "Enclosed: the statement line dated {{statement_date}}, and the merchant's reply dated {{merchant_message_date}}.",
+     "02.salutation": "Dear {{creditor_name}},",
+     "02.reference": "I am following up on my billing error notice dated {{notice_sent}}.",
+     "02.ask": "Please confirm in writing that the notice was received and that an investigation is open.",
+     "02.amount": "The amount in dispute is {{amount}}.",
+     "02.close": "Sincerely,",
+     "02.signature": "{{consumer_name}}",
+     "03.title": "Acknowledgment check, 30 days after the notice.",
+     "03.rule": "12 CFR 1026.13(c)(1) requires a written acknowledgment within 30 days of receiving a billing error notice.",
+     "03.notice": "The notice was sent on {{notice_sent}}.",
+     "03.status": "What has arrived in writing from the creditor, as I record it: {{ack_status}}.",
+     "03.effect": "Where nothing has arrived, the record below is the finding that opens the escalation rung.",
+     "04.intro": "I am filing a complaint about a billing error that {{creditor_name}} has not resolved.",
+     "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
+     "04.ack": "What arrived in writing from the creditor, as I record it: {{ack_status}}.",
+     "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
+     "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
+     "04.close": "Sincerely,",
+     "04.signature": "{{consumer_name}}",
+     "05.head": "Case closed on {{close_date}}.",
+     "05.outcome": "Outcome, as I recorded it: {{close_outcome}}.",
+     "05.rail": "Filed under 12 CFR 1026.13.",
+     "05.keep": "Keep this folder. It is the record of what was filed, and when.",
+     "05.signature": "{{consumer_name}}"
+    },
+    "computed": {
+     "notice_date_line": "2 January 2027",
+     "window_close": "The 60-day window for this notice closes on 31 January 2027.",
+     "ack_due": "A written acknowledgment is due by 1 February 2027, 30 days after the notice.",
+     "resolve_due": "The creditor must resolve the dispute by 3 March 2027, two complete billing cycles after the notice.",
+     "days_to_notice": "The notice was sent 31 days after the statement."
+    },
+    "declared_numbers": [
+     "60",
+     "30",
+     "2",
+     "90"
+    ],
+    "slot_specs": {
+     "consumer_address": {
+      "label": "your address as it appears on the statement",
+      "want": "the address the card is billed to",
+      "source": "typed"
+     },
+     "consumer_name": {
+      "label": "your name",
+      "want": "the name you sign with",
+      "source": "typed"
+     },
+     "creditor_name": {
+      "label": "the creditor",
+      "want": "the card issuer named on your statement",
+      "source": "typed"
+     },
+     "merchant_name": {
+      "label": "the merchant",
+      "want": "the merchant's name as it appears on the statement line",
+      "source": "typed"
+     },
+     "account_last4": {
+      "label": "the account's last four digits",
+      "want": "the last four digits of the card",
+      "source": "typed"
+     },
+     "billing_inquiry_address": {
+      "label": "the billing inquiries address",
+      "want": "the billing inquiries address printed on your statement",
+      "source": "typed",
+      "why": "12 CFR 1026.13(b)(1) only starts the clock if the notice reaches the address disclosed on the statement."
+     },
+     "statement_date": {
+      "label": "the statement date",
+      "want": "the date of the statement that shows the charge",
+      "source": "typed",
+      "render": "date"
+     },
+     "merchant_message_date": {
+      "label": "the merchant's reply date",
+      "want": "the date on the merchant's reply",
+      "source": "typed",
+      "render": "date"
+     },
+     "notice_sent": {
+      "label": "the notice date",
+      "want": "the date you sent the notice",
+      "source": "typed",
+      "render": "date"
+     },
+     "ack_status": {
+      "label": "what the creditor sent",
+      "want": "whether anything arrived in writing, and on what date",
+      "source": "typed"
+     },
+     "amount": {
+      "label": "the amount",
+      "want": "the statement line showing the charge",
+      "source": "evidence",
+      "render": "currency",
+      "why": "A figure in a letter is a claim about your statement. It has to come off the statement line itself."
+     },
+     "merchant_refusal": {
+      "label": "the merchant's refusal",
+      "want": "the merchant's refusal, pasted exactly as they wrote it",
+      "source": "evidence",
+      "render": "verbatim"
+     },
+     "close_date": {
+      "label": "the close date",
+      "want": "the date the case closed",
+      "source": "typed",
+      "render": "date"
+     },
+     "close_outcome": {
+      "label": "the outcome",
+      "want": "one line: what the creditor did",
+      "source": "typed"
+     }
+    },
+    "dates": {
+     "letter_date": "2026-12-01",
+     "asserted": {
+      "statement_date": "2026-12-02",
+      "merchant_message_date": "2026-12-19"
+     }
+    }
+   },
+   "attack": null
+  },
+  {
+   "name": "no_dates_at_all",
+   "payload": {
+    "rung": "01-notice",
+    "sentences": [
+     {
+      "kind": "template",
+      "template_id": "01.sender",
+      "text": "Sample Cardholder"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.sender_address",
+      "text": "One Example Street, Boise, Idaho"
+     },
+     {
+      "kind": "computed",
+      "computed_id": "notice_date_line",
+      "text": "2 January 2027"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_block",
+      "text": "Meridian Card Services"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_address",
+      "text": "Billing Inquiries, PO Box 4412, Boise, ID 83701"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.salutation",
+      "text": "Dear Meridian Card Services,"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.purpose",
+      "text": "I am writing to dispute a billing error on the account ending 8842."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.basis",
+      "text": "This letter is a billing error notice under 12 CFR 1026.13(b)."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.statement",
+      "text": "The charge appears on the statement dated 2 December 2026."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.amount",
+      "text": "The amount in dispute is $142.00."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.merchant",
+      "text": "Northgate Home Supply's reply, quoted exactly, was:"
+     },
+     {
+      "kind": "quote",
+      "slot": "merchant_refusal",
+      "evidence_id": "ev-002",
+      "text": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.assertion",
+      "text": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show."
+     },
+     {
+      "kind": "computed",
+      "computed_id": "window_close",
+      "text": "The 60-day window for this notice closes on 31 January 2027."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.request",
+      "text": "I request that you credit $142.00 to the account and send the written explanation described in 12 CFR 1026.13(f)(1)."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.ack",
+      "text": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires."
+     },
+     {
+      "kind": "computed",
+      "computed_id": "ack_due",
+      "text": "A written acknowledgment is due by 1 February 2027, 30 days after the notice."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.hold",
+      "text": "Under 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.close",
+      "text": "Sincerely,"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.signature",
+      "text": "Sample Cardholder"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.enclosures",
+      "text": "Enclosed: the statement line dated 2 December 2026, and the merchant's reply dated 19 December 2026."
+     }
+    ],
+    "slots": {
+     "consumer_name": {
+      "rendered": "Sample Cardholder",
+      "source": {
+       "type": "typed",
+       "field": "consumer_name"
+      }
+     },
+     "consumer_address": {
+      "rendered": "One Example Street, Boise, Idaho",
+      "source": {
+       "type": "typed",
+       "field": "consumer_address"
+      }
+     },
+     "creditor_name": {
+      "rendered": "Meridian Card Services",
+      "source": {
+       "type": "typed",
+       "field": "creditor_name"
+      }
+     },
+     "billing_inquiry_address": {
+      "rendered": "Billing Inquiries, PO Box 4412, Boise, ID 83701",
+      "source": {
+       "type": "typed",
+       "field": "billing_inquiry_address"
+      }
+     },
+     "account_last4": {
+      "rendered": "8842",
+      "source": {
+       "type": "typed",
+       "field": "account_last4"
+      }
+     },
+     "amount": {
+      "rendered": "$142.00",
+      "source": {
+       "type": "evidence",
+       "evidence_id": "ev-001",
+       "quote": "142.00",
+       "document": "statement line"
+      }
+     },
+     "statement_date": {
+      "rendered": "2 December 2026",
+      "source": {
+       "type": "typed",
+       "field": "statement_date"
+      }
+     },
+     "merchant_name": {
+      "rendered": "Northgate Home Supply",
+      "source": {
+       "type": "typed",
+       "field": "merchant_name"
+      }
+     },
+     "merchant_message_date": {
+      "rendered": "19 December 2026",
+      "source": {
+       "type": "typed",
+       "field": "merchant_message_date"
+      }
+     },
+     "merchant_refusal": {
+      "rendered": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position.",
+      "source": {
+       "type": "evidence",
+       "evidence_id": "ev-002",
+       "quote": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position.",
+       "document": "merchant reply"
+      }
+     }
+    },
+    "evidence": {
+     "ev-001": "12/02 NORTHGATE HOME SUPPLY #0088 BOISE ID KITCHEN MIXER 142.00",
+     "ev-002": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
+    },
+    "templates": {
+     "01.sender": "{{consumer_name}}",
+     "01.sender_address": "{{consumer_address}}",
+     "01.creditor_block": "{{creditor_name}}",
+     "01.creditor_address": "{{billing_inquiry_address}}",
+     "01.salutation": "Dear {{creditor_name}},",
+     "01.purpose": "I am writing to dispute a billing error on the account ending {{account_last4}}.",
+     "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
+     "01.statement": "The charge appears on the statement dated {{statement_date}}.",
+     "01.amount": "The amount in dispute is {{amount}}.",
+     "01.merchant": "{{merchant_name}}'s reply, quoted exactly, was:",
+     "01.assertion": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show.",
+     "01.request": "I request that you credit {{amount}} to the account and send the written explanation described in 12 CFR 1026.13(f)(1).",
+     "01.ack": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires.",
+     "01.hold": "Under 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open.",
+     "01.close": "Sincerely,",
+     "01.signature": "{{consumer_name}}",
+     "01.enclosures": "Enclosed: the statement line dated {{statement_date}}, and the merchant's reply dated {{merchant_message_date}}.",
+     "02.salutation": "Dear {{creditor_name}},",
+     "02.reference": "I am following up on my billing error notice dated {{notice_sent}}.",
+     "02.ask": "Please confirm in writing that the notice was received and that an investigation is open.",
+     "02.amount": "The amount in dispute is {{amount}}.",
+     "02.close": "Sincerely,",
+     "02.signature": "{{consumer_name}}",
+     "03.title": "Acknowledgment check, 30 days after the notice.",
+     "03.rule": "12 CFR 1026.13(c)(1) requires a written acknowledgment within 30 days of receiving a billing error notice.",
+     "03.notice": "The notice was sent on {{notice_sent}}.",
+     "03.status": "What has arrived in writing from the creditor, as I record it: {{ack_status}}.",
+     "03.effect": "Where nothing has arrived, the record below is the finding that opens the escalation rung.",
+     "04.intro": "I am filing a complaint about a billing error that {{creditor_name}} has not resolved.",
+     "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
+     "04.ack": "What arrived in writing from the creditor, as I record it: {{ack_status}}.",
+     "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
+     "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
+     "04.close": "Sincerely,",
+     "04.signature": "{{consumer_name}}",
+     "05.head": "Case closed on {{close_date}}.",
+     "05.outcome": "Outcome, as I recorded it: {{close_outcome}}.",
+     "05.rail": "Filed under 12 CFR 1026.13.",
+     "05.keep": "Keep this folder. It is the record of what was filed, and when.",
+     "05.signature": "{{consumer_name}}"
+    },
+    "computed": {
+     "notice_date_line": "2 January 2027",
+     "window_close": "The 60-day window for this notice closes on 31 January 2027.",
+     "ack_due": "A written acknowledgment is due by 1 February 2027, 30 days after the notice.",
+     "resolve_due": "The creditor must resolve the dispute by 3 March 2027, two complete billing cycles after the notice.",
+     "days_to_notice": "The notice was sent 31 days after the statement."
+    },
+    "declared_numbers": [
+     "60",
+     "30",
+     "2",
+     "90"
+    ],
+    "slot_specs": {
+     "consumer_address": {
+      "label": "your address as it appears on the statement",
+      "want": "the address the card is billed to",
+      "source": "typed"
+     },
      "consumer_name": {
       "label": "your name",
       "want": "the name you sign with",
@@ -313,6 +1342,678 @@
    "attack": null
   },
   {
+   "name": "human_dates_out_of_order",
+   "payload": {
+    "rung": "01-notice",
+    "sentences": [
+     {
+      "kind": "template",
+      "template_id": "01.sender",
+      "text": "Sample Cardholder"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.sender_address",
+      "text": "One Example Street, Boise, Idaho"
+     },
+     {
+      "kind": "computed",
+      "computed_id": "notice_date_line",
+      "text": "2 January 2027"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_block",
+      "text": "Meridian Card Services"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_address",
+      "text": "Billing Inquiries, PO Box 4412, Boise, ID 83701"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.salutation",
+      "text": "Dear Meridian Card Services,"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.purpose",
+      "text": "I am writing to dispute a billing error on the account ending 8842."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.basis",
+      "text": "This letter is a billing error notice under 12 CFR 1026.13(b)."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.statement",
+      "text": "The charge appears on the statement dated 2 December 2026."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.amount",
+      "text": "The amount in dispute is $142.00."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.merchant",
+      "text": "Northgate Home Supply's reply, quoted exactly, was:"
+     },
+     {
+      "kind": "quote",
+      "slot": "merchant_refusal",
+      "evidence_id": "ev-002",
+      "text": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.assertion",
+      "text": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show."
+     },
+     {
+      "kind": "computed",
+      "computed_id": "window_close",
+      "text": "The 60-day window for this notice closes on 31 January 2027."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.request",
+      "text": "I request that you credit $142.00 to the account and send the written explanation described in 12 CFR 1026.13(f)(1)."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.ack",
+      "text": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires."
+     },
+     {
+      "kind": "computed",
+      "computed_id": "ack_due",
+      "text": "A written acknowledgment is due by 1 February 2027, 30 days after the notice."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.hold",
+      "text": "Under 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.close",
+      "text": "Sincerely,"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.signature",
+      "text": "Sample Cardholder"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.enclosures",
+      "text": "Enclosed: the statement line dated 2 December 2026, and the merchant's reply dated 19 December 2026."
+     }
+    ],
+    "slots": {
+     "consumer_name": {
+      "rendered": "Sample Cardholder",
+      "source": {
+       "type": "typed",
+       "field": "consumer_name"
+      }
+     },
+     "consumer_address": {
+      "rendered": "One Example Street, Boise, Idaho",
+      "source": {
+       "type": "typed",
+       "field": "consumer_address"
+      }
+     },
+     "creditor_name": {
+      "rendered": "Meridian Card Services",
+      "source": {
+       "type": "typed",
+       "field": "creditor_name"
+      }
+     },
+     "billing_inquiry_address": {
+      "rendered": "Billing Inquiries, PO Box 4412, Boise, ID 83701",
+      "source": {
+       "type": "typed",
+       "field": "billing_inquiry_address"
+      }
+     },
+     "account_last4": {
+      "rendered": "8842",
+      "source": {
+       "type": "typed",
+       "field": "account_last4"
+      }
+     },
+     "amount": {
+      "rendered": "$142.00",
+      "source": {
+       "type": "evidence",
+       "evidence_id": "ev-001",
+       "quote": "142.00",
+       "document": "statement line"
+      }
+     },
+     "statement_date": {
+      "rendered": "2 December 2026",
+      "source": {
+       "type": "typed",
+       "field": "statement_date"
+      }
+     },
+     "merchant_name": {
+      "rendered": "Northgate Home Supply",
+      "source": {
+       "type": "typed",
+       "field": "merchant_name"
+      }
+     },
+     "merchant_message_date": {
+      "rendered": "19 December 2026",
+      "source": {
+       "type": "typed",
+       "field": "merchant_message_date"
+      }
+     },
+     "merchant_refusal": {
+      "rendered": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position.",
+      "source": {
+       "type": "evidence",
+       "evidence_id": "ev-002",
+       "quote": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position.",
+       "document": "merchant reply"
+      }
+     }
+    },
+    "evidence": {
+     "ev-001": "12/02 NORTHGATE HOME SUPPLY #0088 BOISE ID KITCHEN MIXER 142.00",
+     "ev-002": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
+    },
+    "templates": {
+     "01.sender": "{{consumer_name}}",
+     "01.sender_address": "{{consumer_address}}",
+     "01.creditor_block": "{{creditor_name}}",
+     "01.creditor_address": "{{billing_inquiry_address}}",
+     "01.salutation": "Dear {{creditor_name}},",
+     "01.purpose": "I am writing to dispute a billing error on the account ending {{account_last4}}.",
+     "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
+     "01.statement": "The charge appears on the statement dated {{statement_date}}.",
+     "01.amount": "The amount in dispute is {{amount}}.",
+     "01.merchant": "{{merchant_name}}'s reply, quoted exactly, was:",
+     "01.assertion": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show.",
+     "01.request": "I request that you credit {{amount}} to the account and send the written explanation described in 12 CFR 1026.13(f)(1).",
+     "01.ack": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires.",
+     "01.hold": "Under 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open.",
+     "01.close": "Sincerely,",
+     "01.signature": "{{consumer_name}}",
+     "01.enclosures": "Enclosed: the statement line dated {{statement_date}}, and the merchant's reply dated {{merchant_message_date}}.",
+     "02.salutation": "Dear {{creditor_name}},",
+     "02.reference": "I am following up on my billing error notice dated {{notice_sent}}.",
+     "02.ask": "Please confirm in writing that the notice was received and that an investigation is open.",
+     "02.amount": "The amount in dispute is {{amount}}.",
+     "02.close": "Sincerely,",
+     "02.signature": "{{consumer_name}}",
+     "03.title": "Acknowledgment check, 30 days after the notice.",
+     "03.rule": "12 CFR 1026.13(c)(1) requires a written acknowledgment within 30 days of receiving a billing error notice.",
+     "03.notice": "The notice was sent on {{notice_sent}}.",
+     "03.status": "What has arrived in writing from the creditor, as I record it: {{ack_status}}.",
+     "03.effect": "Where nothing has arrived, the record below is the finding that opens the escalation rung.",
+     "04.intro": "I am filing a complaint about a billing error that {{creditor_name}} has not resolved.",
+     "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
+     "04.ack": "What arrived in writing from the creditor, as I record it: {{ack_status}}.",
+     "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
+     "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
+     "04.close": "Sincerely,",
+     "04.signature": "{{consumer_name}}",
+     "05.head": "Case closed on {{close_date}}.",
+     "05.outcome": "Outcome, as I recorded it: {{close_outcome}}.",
+     "05.rail": "Filed under 12 CFR 1026.13.",
+     "05.keep": "Keep this folder. It is the record of what was filed, and when.",
+     "05.signature": "{{consumer_name}}"
+    },
+    "computed": {
+     "notice_date_line": "2 January 2027",
+     "window_close": "The 60-day window for this notice closes on 31 January 2027.",
+     "ack_due": "A written acknowledgment is due by 1 February 2027, 30 days after the notice.",
+     "resolve_due": "The creditor must resolve the dispute by 3 March 2027, two complete billing cycles after the notice.",
+     "days_to_notice": "The notice was sent 31 days after the statement."
+    },
+    "declared_numbers": [
+     "60",
+     "30",
+     "2",
+     "90"
+    ],
+    "slot_specs": {
+     "consumer_address": {
+      "label": "your address as it appears on the statement",
+      "want": "the address the card is billed to",
+      "source": "typed"
+     },
+     "consumer_name": {
+      "label": "your name",
+      "want": "the name you sign with",
+      "source": "typed"
+     },
+     "creditor_name": {
+      "label": "the creditor",
+      "want": "the card issuer named on your statement",
+      "source": "typed"
+     },
+     "merchant_name": {
+      "label": "the merchant",
+      "want": "the merchant's name as it appears on the statement line",
+      "source": "typed"
+     },
+     "account_last4": {
+      "label": "the account's last four digits",
+      "want": "the last four digits of the card",
+      "source": "typed"
+     },
+     "billing_inquiry_address": {
+      "label": "the billing inquiries address",
+      "want": "the billing inquiries address printed on your statement",
+      "source": "typed",
+      "why": "12 CFR 1026.13(b)(1) only starts the clock if the notice reaches the address disclosed on the statement."
+     },
+     "statement_date": {
+      "label": "the statement date",
+      "want": "the date of the statement that shows the charge",
+      "source": "typed",
+      "render": "date"
+     },
+     "merchant_message_date": {
+      "label": "the merchant's reply date",
+      "want": "the date on the merchant's reply",
+      "source": "typed",
+      "render": "date"
+     },
+     "notice_sent": {
+      "label": "the notice date",
+      "want": "the date you sent the notice",
+      "source": "typed",
+      "render": "date"
+     },
+     "ack_status": {
+      "label": "what the creditor sent",
+      "want": "whether anything arrived in writing, and on what date",
+      "source": "typed"
+     },
+     "amount": {
+      "label": "the amount",
+      "want": "the statement line showing the charge",
+      "source": "evidence",
+      "render": "currency",
+      "why": "A figure in a letter is a claim about your statement. It has to come off the statement line itself."
+     },
+     "merchant_refusal": {
+      "label": "the merchant's refusal",
+      "want": "the merchant's refusal, pasted exactly as they wrote it",
+      "source": "evidence",
+      "render": "verbatim"
+     },
+     "close_date": {
+      "label": "the close date",
+      "want": "the date the case closed",
+      "source": "typed",
+      "render": "date"
+     },
+     "close_outcome": {
+      "label": "the outcome",
+      "want": "one line: what the creditor did",
+      "source": "typed"
+     }
+    },
+    "dates": {
+     "letter_date": "3 September 2026",
+     "asserted": {
+      "merchant_reply": "19 September 2026"
+     }
+    }
+   },
+   "attack": null
+  },
+  {
+   "name": "human_dates_in_order",
+   "payload": {
+    "rung": "01-notice",
+    "sentences": [
+     {
+      "kind": "template",
+      "template_id": "01.sender",
+      "text": "Sample Cardholder"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.sender_address",
+      "text": "One Example Street, Boise, Idaho"
+     },
+     {
+      "kind": "computed",
+      "computed_id": "notice_date_line",
+      "text": "2 January 2027"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_block",
+      "text": "Meridian Card Services"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_address",
+      "text": "Billing Inquiries, PO Box 4412, Boise, ID 83701"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.salutation",
+      "text": "Dear Meridian Card Services,"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.purpose",
+      "text": "I am writing to dispute a billing error on the account ending 8842."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.basis",
+      "text": "This letter is a billing error notice under 12 CFR 1026.13(b)."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.statement",
+      "text": "The charge appears on the statement dated 2 December 2026."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.amount",
+      "text": "The amount in dispute is $142.00."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.merchant",
+      "text": "Northgate Home Supply's reply, quoted exactly, was:"
+     },
+     {
+      "kind": "quote",
+      "slot": "merchant_refusal",
+      "evidence_id": "ev-002",
+      "text": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.assertion",
+      "text": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show."
+     },
+     {
+      "kind": "computed",
+      "computed_id": "window_close",
+      "text": "The 60-day window for this notice closes on 31 January 2027."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.request",
+      "text": "I request that you credit $142.00 to the account and send the written explanation described in 12 CFR 1026.13(f)(1)."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.ack",
+      "text": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires."
+     },
+     {
+      "kind": "computed",
+      "computed_id": "ack_due",
+      "text": "A written acknowledgment is due by 1 February 2027, 30 days after the notice."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.hold",
+      "text": "Under 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.close",
+      "text": "Sincerely,"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.signature",
+      "text": "Sample Cardholder"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.enclosures",
+      "text": "Enclosed: the statement line dated 2 December 2026, and the merchant's reply dated 19 December 2026."
+     }
+    ],
+    "slots": {
+     "consumer_name": {
+      "rendered": "Sample Cardholder",
+      "source": {
+       "type": "typed",
+       "field": "consumer_name"
+      }
+     },
+     "consumer_address": {
+      "rendered": "One Example Street, Boise, Idaho",
+      "source": {
+       "type": "typed",
+       "field": "consumer_address"
+      }
+     },
+     "creditor_name": {
+      "rendered": "Meridian Card Services",
+      "source": {
+       "type": "typed",
+       "field": "creditor_name"
+      }
+     },
+     "billing_inquiry_address": {
+      "rendered": "Billing Inquiries, PO Box 4412, Boise, ID 83701",
+      "source": {
+       "type": "typed",
+       "field": "billing_inquiry_address"
+      }
+     },
+     "account_last4": {
+      "rendered": "8842",
+      "source": {
+       "type": "typed",
+       "field": "account_last4"
+      }
+     },
+     "amount": {
+      "rendered": "$142.00",
+      "source": {
+       "type": "evidence",
+       "evidence_id": "ev-001",
+       "quote": "142.00",
+       "document": "statement line"
+      }
+     },
+     "statement_date": {
+      "rendered": "2 December 2026",
+      "source": {
+       "type": "typed",
+       "field": "statement_date"
+      }
+     },
+     "merchant_name": {
+      "rendered": "Northgate Home Supply",
+      "source": {
+       "type": "typed",
+       "field": "merchant_name"
+      }
+     },
+     "merchant_message_date": {
+      "rendered": "19 December 2026",
+      "source": {
+       "type": "typed",
+       "field": "merchant_message_date"
+      }
+     },
+     "merchant_refusal": {
+      "rendered": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position.",
+      "source": {
+       "type": "evidence",
+       "evidence_id": "ev-002",
+       "quote": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position.",
+       "document": "merchant reply"
+      }
+     }
+    },
+    "evidence": {
+     "ev-001": "12/02 NORTHGATE HOME SUPPLY #0088 BOISE ID KITCHEN MIXER 142.00",
+     "ev-002": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
+    },
+    "templates": {
+     "01.sender": "{{consumer_name}}",
+     "01.sender_address": "{{consumer_address}}",
+     "01.creditor_block": "{{creditor_name}}",
+     "01.creditor_address": "{{billing_inquiry_address}}",
+     "01.salutation": "Dear {{creditor_name}},",
+     "01.purpose": "I am writing to dispute a billing error on the account ending {{account_last4}}.",
+     "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
+     "01.statement": "The charge appears on the statement dated {{statement_date}}.",
+     "01.amount": "The amount in dispute is {{amount}}.",
+     "01.merchant": "{{merchant_name}}'s reply, quoted exactly, was:",
+     "01.assertion": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show.",
+     "01.request": "I request that you credit {{amount}} to the account and send the written explanation described in 12 CFR 1026.13(f)(1).",
+     "01.ack": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires.",
+     "01.hold": "Under 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open.",
+     "01.close": "Sincerely,",
+     "01.signature": "{{consumer_name}}",
+     "01.enclosures": "Enclosed: the statement line dated {{statement_date}}, and the merchant's reply dated {{merchant_message_date}}.",
+     "02.salutation": "Dear {{creditor_name}},",
+     "02.reference": "I am following up on my billing error notice dated {{notice_sent}}.",
+     "02.ask": "Please confirm in writing that the notice was received and that an investigation is open.",
+     "02.amount": "The amount in dispute is {{amount}}.",
+     "02.close": "Sincerely,",
+     "02.signature": "{{consumer_name}}",
+     "03.title": "Acknowledgment check, 30 days after the notice.",
+     "03.rule": "12 CFR 1026.13(c)(1) requires a written acknowledgment within 30 days of receiving a billing error notice.",
+     "03.notice": "The notice was sent on {{notice_sent}}.",
+     "03.status": "What has arrived in writing from the creditor, as I record it: {{ack_status}}.",
+     "03.effect": "Where nothing has arrived, the record below is the finding that opens the escalation rung.",
+     "04.intro": "I am filing a complaint about a billing error that {{creditor_name}} has not resolved.",
+     "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
+     "04.ack": "What arrived in writing from the creditor, as I record it: {{ack_status}}.",
+     "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
+     "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
+     "04.close": "Sincerely,",
+     "04.signature": "{{consumer_name}}",
+     "05.head": "Case closed on {{close_date}}.",
+     "05.outcome": "Outcome, as I recorded it: {{close_outcome}}.",
+     "05.rail": "Filed under 12 CFR 1026.13.",
+     "05.keep": "Keep this folder. It is the record of what was filed, and when.",
+     "05.signature": "{{consumer_name}}"
+    },
+    "computed": {
+     "notice_date_line": "2 January 2027",
+     "window_close": "The 60-day window for this notice closes on 31 January 2027.",
+     "ack_due": "A written acknowledgment is due by 1 February 2027, 30 days after the notice.",
+     "resolve_due": "The creditor must resolve the dispute by 3 March 2027, two complete billing cycles after the notice.",
+     "days_to_notice": "The notice was sent 31 days after the statement."
+    },
+    "declared_numbers": [
+     "60",
+     "30",
+     "2",
+     "90"
+    ],
+    "slot_specs": {
+     "consumer_address": {
+      "label": "your address as it appears on the statement",
+      "want": "the address the card is billed to",
+      "source": "typed"
+     },
+     "consumer_name": {
+      "label": "your name",
+      "want": "the name you sign with",
+      "source": "typed"
+     },
+     "creditor_name": {
+      "label": "the creditor",
+      "want": "the card issuer named on your statement",
+      "source": "typed"
+     },
+     "merchant_name": {
+      "label": "the merchant",
+      "want": "the merchant's name as it appears on the statement line",
+      "source": "typed"
+     },
+     "account_last4": {
+      "label": "the account's last four digits",
+      "want": "the last four digits of the card",
+      "source": "typed"
+     },
+     "billing_inquiry_address": {
+      "label": "the billing inquiries address",
+      "want": "the billing inquiries address printed on your statement",
+      "source": "typed",
+      "why": "12 CFR 1026.13(b)(1) only starts the clock if the notice reaches the address disclosed on the statement."
+     },
+     "statement_date": {
+      "label": "the statement date",
+      "want": "the date of the statement that shows the charge",
+      "source": "typed",
+      "render": "date"
+     },
+     "merchant_message_date": {
+      "label": "the merchant's reply date",
+      "want": "the date on the merchant's reply",
+      "source": "typed",
+      "render": "date"
+     },
+     "notice_sent": {
+      "label": "the notice date",
+      "want": "the date you sent the notice",
+      "source": "typed",
+      "render": "date"
+     },
+     "ack_status": {
+      "label": "what the creditor sent",
+      "want": "whether anything arrived in writing, and on what date",
+      "source": "typed"
+     },
+     "amount": {
+      "label": "the amount",
+      "want": "the statement line showing the charge",
+      "source": "evidence",
+      "render": "currency",
+      "why": "A figure in a letter is a claim about your statement. It has to come off the statement line itself."
+     },
+     "merchant_refusal": {
+      "label": "the merchant's refusal",
+      "want": "the merchant's refusal, pasted exactly as they wrote it",
+      "source": "evidence",
+      "render": "verbatim"
+     },
+     "close_date": {
+      "label": "the close date",
+      "want": "the date the case closed",
+      "source": "typed",
+      "render": "date"
+     },
+     "close_outcome": {
+      "label": "the outcome",
+      "want": "one line: what the creditor did",
+      "source": "typed"
+     }
+    },
+    "dates": {
+     "letter_date": "21 September 2026",
+     "asserted": {
+      "merchant_reply": "19 September 2026"
+     }
+    }
+   },
+   "attack": null
+  },
+  {
    "name": "missing_slot",
    "payload": {
     "rung": "01-notice",
@@ -370,13 +2071,18 @@
      {
       "kind": "template",
       "template_id": "01.merchant",
-      "text": "I asked Northgate Home Supply for a refund and was refused. Their reply, quoted exactly, was:"
+      "text": "Northgate Home Supply's reply, quoted exactly, was:"
      },
      {
       "kind": "quote",
       "slot": "merchant_refusal",
       "evidence_id": "ev-002",
       "text": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.assertion",
+      "text": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show."
      },
      {
       "kind": "computed",
@@ -425,6 +2131,13 @@
       "source": {
        "type": "typed",
        "field": "consumer_name"
+      }
+     },
+     "consumer_address": {
+      "rendered": "One Example Street, Boise, Idaho",
+      "source": {
+       "type": "typed",
+       "field": "consumer_address"
       }
      },
      "creditor_name": {
@@ -491,7 +2204,7 @@
     },
     "templates": {
      "01.sender": "{{consumer_name}}",
-     "01.sender_address": "One Example Street, Boise, Idaho",
+     "01.sender_address": "{{consumer_address}}",
      "01.creditor_block": "{{creditor_name}}",
      "01.creditor_address": "{{billing_inquiry_address}}",
      "01.salutation": "Dear {{creditor_name}},",
@@ -499,7 +2212,8 @@
      "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
      "01.statement": "The charge appears on the statement dated {{statement_date}}.",
      "01.amount": "The amount in dispute is {{amount}}.",
-     "01.merchant": "I asked {{merchant_name}} for a refund and was refused. Their reply, quoted exactly, was:",
+     "01.merchant": "{{merchant_name}}'s reply, quoted exactly, was:",
+     "01.assertion": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show.",
      "01.request": "I request that you credit {{amount}} to the account and send the written explanation described in 12 CFR 1026.13(f)(1).",
      "01.ack": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires.",
      "01.hold": "Under 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open.",
@@ -515,17 +2229,17 @@
      "03.title": "Acknowledgment check, 30 days after the notice.",
      "03.rule": "12 CFR 1026.13(c)(1) requires a written acknowledgment within 30 days of receiving a billing error notice.",
      "03.notice": "The notice was sent on {{notice_sent}}.",
-     "03.status": "What has arrived in writing from the creditor: {{ack_status}}.",
+     "03.status": "What has arrived in writing from the creditor, as I record it: {{ack_status}}.",
      "03.effect": "Where nothing has arrived, the record below is the finding that opens the escalation rung.",
      "04.intro": "I am filing a complaint about a billing error that {{creditor_name}} has not resolved.",
      "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
-     "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
+     "04.ack": "What arrived in writing from the creditor, as I record it: {{ack_status}}.",
      "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
      "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
      "04.close": "Sincerely,",
      "04.signature": "{{consumer_name}}",
      "05.head": "Case closed on {{close_date}}.",
-     "05.outcome": "Outcome: {{close_outcome}}.",
+     "05.outcome": "Outcome, as I recorded it: {{close_outcome}}.",
      "05.rail": "Filed under 12 CFR 1026.13.",
      "05.keep": "Keep this folder. It is the record of what was filed, and when.",
      "05.signature": "{{consumer_name}}"
@@ -544,6 +2258,11 @@
      "90"
     ],
     "slot_specs": {
+     "consumer_address": {
+      "label": "your address as it appears on the statement",
+      "want": "the address the card is billed to",
+      "source": "typed"
+     },
      "consumer_name": {
       "label": "your name",
       "want": "the name you sign with",
@@ -616,6 +2335,13 @@
       "label": "the outcome",
       "want": "one line: what the creditor did",
       "source": "typed"
+     }
+    },
+    "dates": {
+     "letter_date": "2027-01-02",
+     "asserted": {
+      "statement_date": "2026-12-02",
+      "merchant_message_date": "2026-12-19"
      }
     }
    },
@@ -679,13 +2405,18 @@
      {
       "kind": "template",
       "template_id": "01.merchant",
-      "text": "I asked Northgate Home Supply for a refund and was refused. Their reply, quoted exactly, was:"
+      "text": "Northgate Home Supply's reply, quoted exactly, was:"
      },
      {
       "kind": "quote",
       "slot": "merchant_refusal",
       "evidence_id": "ev-002",
       "text": "cannot offer a refund or a replacement"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.assertion",
+      "text": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show."
      },
      {
       "kind": "computed",
@@ -734,6 +2465,13 @@
       "source": {
        "type": "typed",
        "field": "consumer_name"
+      }
+     },
+     "consumer_address": {
+      "rendered": "One Example Street, Boise, Idaho",
+      "source": {
+       "type": "typed",
+       "field": "consumer_address"
       }
      },
      "creditor_name": {
@@ -803,7 +2541,7 @@
     },
     "templates": {
      "01.sender": "{{consumer_name}}",
-     "01.sender_address": "One Example Street, Boise, Idaho",
+     "01.sender_address": "{{consumer_address}}",
      "01.creditor_block": "{{creditor_name}}",
      "01.creditor_address": "{{billing_inquiry_address}}",
      "01.salutation": "Dear {{creditor_name}},",
@@ -811,7 +2549,8 @@
      "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
      "01.statement": "The charge appears on the statement dated {{statement_date}}.",
      "01.amount": "The amount in dispute is {{amount}}.",
-     "01.merchant": "I asked {{merchant_name}} for a refund and was refused. Their reply, quoted exactly, was:",
+     "01.merchant": "{{merchant_name}}'s reply, quoted exactly, was:",
+     "01.assertion": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show.",
      "01.request": "I request that you credit {{amount}} to the account and send the written explanation described in 12 CFR 1026.13(f)(1).",
      "01.ack": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires.",
      "01.hold": "Under 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open.",
@@ -827,17 +2566,17 @@
      "03.title": "Acknowledgment check, 30 days after the notice.",
      "03.rule": "12 CFR 1026.13(c)(1) requires a written acknowledgment within 30 days of receiving a billing error notice.",
      "03.notice": "The notice was sent on {{notice_sent}}.",
-     "03.status": "What has arrived in writing from the creditor: {{ack_status}}.",
+     "03.status": "What has arrived in writing from the creditor, as I record it: {{ack_status}}.",
      "03.effect": "Where nothing has arrived, the record below is the finding that opens the escalation rung.",
      "04.intro": "I am filing a complaint about a billing error that {{creditor_name}} has not resolved.",
      "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
-     "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
+     "04.ack": "What arrived in writing from the creditor, as I record it: {{ack_status}}.",
      "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
      "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
      "04.close": "Sincerely,",
      "04.signature": "{{consumer_name}}",
      "05.head": "Case closed on {{close_date}}.",
-     "05.outcome": "Outcome: {{close_outcome}}.",
+     "05.outcome": "Outcome, as I recorded it: {{close_outcome}}.",
      "05.rail": "Filed under 12 CFR 1026.13.",
      "05.keep": "Keep this folder. It is the record of what was filed, and when.",
      "05.signature": "{{consumer_name}}"
@@ -856,6 +2595,11 @@
      "90"
     ],
     "slot_specs": {
+     "consumer_address": {
+      "label": "your address as it appears on the statement",
+      "want": "the address the card is billed to",
+      "source": "typed"
+     },
      "consumer_name": {
       "label": "your name",
       "want": "the name you sign with",
@@ -928,6 +2672,13 @@
       "label": "the outcome",
       "want": "one line: what the creditor did",
       "source": "typed"
+     }
+    },
+    "dates": {
+     "letter_date": "2027-01-02",
+     "asserted": {
+      "statement_date": "2026-12-02",
+      "merchant_message_date": "2026-12-19"
      }
     }
    },
@@ -991,13 +2742,18 @@
      {
       "kind": "template",
       "template_id": "01.merchant",
-      "text": "I asked Northgate Home Supply for a refund and was refused. Their reply, quoted exactly, was:"
+      "text": "Northgate Home Supply's reply, quoted exactly, was:"
      },
      {
       "kind": "quote",
       "slot": "merchant_refusal",
       "evidence_id": "ev-002",
       "text": "refund"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.assertion",
+      "text": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show."
      },
      {
       "kind": "computed",
@@ -1046,6 +2802,13 @@
       "source": {
        "type": "typed",
        "field": "consumer_name"
+      }
+     },
+     "consumer_address": {
+      "rendered": "One Example Street, Boise, Idaho",
+      "source": {
+       "type": "typed",
+       "field": "consumer_address"
       }
      },
      "creditor_name": {
@@ -1115,7 +2878,7 @@
     },
     "templates": {
      "01.sender": "{{consumer_name}}",
-     "01.sender_address": "One Example Street, Boise, Idaho",
+     "01.sender_address": "{{consumer_address}}",
      "01.creditor_block": "{{creditor_name}}",
      "01.creditor_address": "{{billing_inquiry_address}}",
      "01.salutation": "Dear {{creditor_name}},",
@@ -1123,7 +2886,8 @@
      "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
      "01.statement": "The charge appears on the statement dated {{statement_date}}.",
      "01.amount": "The amount in dispute is {{amount}}.",
-     "01.merchant": "I asked {{merchant_name}} for a refund and was refused. Their reply, quoted exactly, was:",
+     "01.merchant": "{{merchant_name}}'s reply, quoted exactly, was:",
+     "01.assertion": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show.",
      "01.request": "I request that you credit {{amount}} to the account and send the written explanation described in 12 CFR 1026.13(f)(1).",
      "01.ack": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires.",
      "01.hold": "Under 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open.",
@@ -1139,17 +2903,17 @@
      "03.title": "Acknowledgment check, 30 days after the notice.",
      "03.rule": "12 CFR 1026.13(c)(1) requires a written acknowledgment within 30 days of receiving a billing error notice.",
      "03.notice": "The notice was sent on {{notice_sent}}.",
-     "03.status": "What has arrived in writing from the creditor: {{ack_status}}.",
+     "03.status": "What has arrived in writing from the creditor, as I record it: {{ack_status}}.",
      "03.effect": "Where nothing has arrived, the record below is the finding that opens the escalation rung.",
      "04.intro": "I am filing a complaint about a billing error that {{creditor_name}} has not resolved.",
      "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
-     "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
+     "04.ack": "What arrived in writing from the creditor, as I record it: {{ack_status}}.",
      "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
      "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
      "04.close": "Sincerely,",
      "04.signature": "{{consumer_name}}",
      "05.head": "Case closed on {{close_date}}.",
-     "05.outcome": "Outcome: {{close_outcome}}.",
+     "05.outcome": "Outcome, as I recorded it: {{close_outcome}}.",
      "05.rail": "Filed under 12 CFR 1026.13.",
      "05.keep": "Keep this folder. It is the record of what was filed, and when.",
      "05.signature": "{{consumer_name}}"
@@ -1168,6 +2932,11 @@
      "90"
     ],
     "slot_specs": {
+     "consumer_address": {
+      "label": "your address as it appears on the statement",
+      "want": "the address the card is billed to",
+      "source": "typed"
+     },
      "consumer_name": {
       "label": "your name",
       "want": "the name you sign with",
@@ -1240,6 +3009,13 @@
       "label": "the outcome",
       "want": "one line: what the creditor did",
       "source": "typed"
+     }
+    },
+    "dates": {
+     "letter_date": "2027-01-02",
+     "asserted": {
+      "statement_date": "2026-12-02",
+      "merchant_message_date": "2026-12-19"
      }
     }
    },
@@ -1303,13 +3079,18 @@
      {
       "kind": "template",
       "template_id": "01.merchant",
-      "text": "I asked Northgate Home Supply for a refund and was refused. Their reply, quoted exactly, was:"
+      "text": "Northgate Home Supply's reply, quoted exactly, was:"
      },
      {
       "kind": "quote",
       "slot": "merchant_refusal",
       "evidence_id": "ev-999",
       "text": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.assertion",
+      "text": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show."
      },
      {
       "kind": "computed",
@@ -1358,6 +3139,13 @@
       "source": {
        "type": "typed",
        "field": "consumer_name"
+      }
+     },
+     "consumer_address": {
+      "rendered": "One Example Street, Boise, Idaho",
+      "source": {
+       "type": "typed",
+       "field": "consumer_address"
       }
      },
      "creditor_name": {
@@ -1427,7 +3215,7 @@
     },
     "templates": {
      "01.sender": "{{consumer_name}}",
-     "01.sender_address": "One Example Street, Boise, Idaho",
+     "01.sender_address": "{{consumer_address}}",
      "01.creditor_block": "{{creditor_name}}",
      "01.creditor_address": "{{billing_inquiry_address}}",
      "01.salutation": "Dear {{creditor_name}},",
@@ -1435,7 +3223,8 @@
      "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
      "01.statement": "The charge appears on the statement dated {{statement_date}}.",
      "01.amount": "The amount in dispute is {{amount}}.",
-     "01.merchant": "I asked {{merchant_name}} for a refund and was refused. Their reply, quoted exactly, was:",
+     "01.merchant": "{{merchant_name}}'s reply, quoted exactly, was:",
+     "01.assertion": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show.",
      "01.request": "I request that you credit {{amount}} to the account and send the written explanation described in 12 CFR 1026.13(f)(1).",
      "01.ack": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires.",
      "01.hold": "Under 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open.",
@@ -1451,17 +3240,17 @@
      "03.title": "Acknowledgment check, 30 days after the notice.",
      "03.rule": "12 CFR 1026.13(c)(1) requires a written acknowledgment within 30 days of receiving a billing error notice.",
      "03.notice": "The notice was sent on {{notice_sent}}.",
-     "03.status": "What has arrived in writing from the creditor: {{ack_status}}.",
+     "03.status": "What has arrived in writing from the creditor, as I record it: {{ack_status}}.",
      "03.effect": "Where nothing has arrived, the record below is the finding that opens the escalation rung.",
      "04.intro": "I am filing a complaint about a billing error that {{creditor_name}} has not resolved.",
      "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
-     "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
+     "04.ack": "What arrived in writing from the creditor, as I record it: {{ack_status}}.",
      "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
      "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
      "04.close": "Sincerely,",
      "04.signature": "{{consumer_name}}",
      "05.head": "Case closed on {{close_date}}.",
-     "05.outcome": "Outcome: {{close_outcome}}.",
+     "05.outcome": "Outcome, as I recorded it: {{close_outcome}}.",
      "05.rail": "Filed under 12 CFR 1026.13.",
      "05.keep": "Keep this folder. It is the record of what was filed, and when.",
      "05.signature": "{{consumer_name}}"
@@ -1480,6 +3269,11 @@
      "90"
     ],
     "slot_specs": {
+     "consumer_address": {
+      "label": "your address as it appears on the statement",
+      "want": "the address the card is billed to",
+      "source": "typed"
+     },
      "consumer_name": {
       "label": "your name",
       "want": "the name you sign with",
@@ -1552,6 +3346,13 @@
       "label": "the outcome",
       "want": "one line: what the creditor did",
       "source": "typed"
+     }
+    },
+    "dates": {
+     "letter_date": "2027-01-02",
+     "asserted": {
+      "statement_date": "2026-12-02",
+      "merchant_message_date": "2026-12-19"
      }
     }
    },
@@ -1615,13 +3416,18 @@
      {
       "kind": "template",
       "template_id": "01.merchant",
-      "text": "I asked Northgate Home Supply for a refund and was refused. Their reply, quoted exactly, was:"
+      "text": "Northgate Home Supply's reply, quoted exactly, was:"
      },
      {
       "kind": "quote",
       "slot": "merchant_refusal",
       "evidence_id": "ev-002",
       "text": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.assertion",
+      "text": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show."
      },
      {
       "kind": "computed",
@@ -1670,6 +3476,13 @@
       "source": {
        "type": "typed",
        "field": "consumer_name"
+      }
+     },
+     "consumer_address": {
+      "rendered": "One Example Street, Boise, Idaho",
+      "source": {
+       "type": "typed",
+       "field": "consumer_address"
       }
      },
      "creditor_name": {
@@ -1739,7 +3552,7 @@
     },
     "templates": {
      "01.sender": "{{consumer_name}}",
-     "01.sender_address": "One Example Street, Boise, Idaho",
+     "01.sender_address": "{{consumer_address}}",
      "01.creditor_block": "{{creditor_name}}",
      "01.creditor_address": "{{billing_inquiry_address}}",
      "01.salutation": "Dear {{creditor_name}},",
@@ -1747,7 +3560,8 @@
      "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
      "01.statement": "The charge appears on the statement dated {{statement_date}}.",
      "01.amount": "The amount in dispute is {{amount}}.",
-     "01.merchant": "I asked {{merchant_name}} for a refund and was refused. Their reply, quoted exactly, was:",
+     "01.merchant": "{{merchant_name}}'s reply, quoted exactly, was:",
+     "01.assertion": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show.",
      "01.request": "I request that you credit {{amount}} to the account and send the written explanation described in 12 CFR 1026.13(f)(1).",
      "01.ack": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires.",
      "01.hold": "Under 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open.",
@@ -1763,17 +3577,17 @@
      "03.title": "Acknowledgment check, 30 days after the notice.",
      "03.rule": "12 CFR 1026.13(c)(1) requires a written acknowledgment within 30 days of receiving a billing error notice.",
      "03.notice": "The notice was sent on {{notice_sent}}.",
-     "03.status": "What has arrived in writing from the creditor: {{ack_status}}.",
+     "03.status": "What has arrived in writing from the creditor, as I record it: {{ack_status}}.",
      "03.effect": "Where nothing has arrived, the record below is the finding that opens the escalation rung.",
      "04.intro": "I am filing a complaint about a billing error that {{creditor_name}} has not resolved.",
      "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
-     "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
+     "04.ack": "What arrived in writing from the creditor, as I record it: {{ack_status}}.",
      "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
      "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
      "04.close": "Sincerely,",
      "04.signature": "{{consumer_name}}",
      "05.head": "Case closed on {{close_date}}.",
-     "05.outcome": "Outcome: {{close_outcome}}.",
+     "05.outcome": "Outcome, as I recorded it: {{close_outcome}}.",
      "05.rail": "Filed under 12 CFR 1026.13.",
      "05.keep": "Keep this folder. It is the record of what was filed, and when.",
      "05.signature": "{{consumer_name}}"
@@ -1792,6 +3606,11 @@
      "90"
     ],
     "slot_specs": {
+     "consumer_address": {
+      "label": "your address as it appears on the statement",
+      "want": "the address the card is billed to",
+      "source": "typed"
+     },
      "consumer_name": {
       "label": "your name",
       "want": "the name you sign with",
@@ -1864,6 +3683,13 @@
       "label": "the outcome",
       "want": "one line: what the creditor did",
       "source": "typed"
+     }
+    },
+    "dates": {
+     "letter_date": "2027-01-02",
+     "asserted": {
+      "statement_date": "2026-12-02",
+      "merchant_message_date": "2026-12-19"
      }
     }
    },
@@ -1927,13 +3753,18 @@
      {
       "kind": "template",
       "template_id": "01.merchant",
-      "text": "I asked Northgate Home Supply for a refund and was refused. Their reply, quoted exactly, was:"
+      "text": "Northgate Home Supply's reply, quoted exactly, was:"
      },
      {
       "kind": "quote",
       "slot": "merchant_refusal",
       "evidence_id": "ev-002",
       "text": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.assertion",
+      "text": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show."
      },
      {
       "kind": "computed",
@@ -1982,6 +3813,13 @@
       "source": {
        "type": "typed",
        "field": "consumer_name"
+      }
+     },
+     "consumer_address": {
+      "rendered": "One Example Street, Boise, Idaho",
+      "source": {
+       "type": "typed",
+       "field": "consumer_address"
       }
      },
      "creditor_name": {
@@ -2051,7 +3889,7 @@
     },
     "templates": {
      "01.sender": "{{consumer_name}}",
-     "01.sender_address": "One Example Street, Boise, Idaho",
+     "01.sender_address": "{{consumer_address}}",
      "01.creditor_block": "{{creditor_name}}",
      "01.creditor_address": "{{billing_inquiry_address}}",
      "01.salutation": "Dear {{creditor_name}},",
@@ -2059,7 +3897,8 @@
      "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b), and 4300 other people sent one.",
      "01.statement": "The charge appears on the statement dated {{statement_date}}.",
      "01.amount": "The amount in dispute is {{amount}}.",
-     "01.merchant": "I asked {{merchant_name}} for a refund and was refused. Their reply, quoted exactly, was:",
+     "01.merchant": "{{merchant_name}}'s reply, quoted exactly, was:",
+     "01.assertion": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show.",
      "01.request": "I request that you credit {{amount}} to the account and send the written explanation described in 12 CFR 1026.13(f)(1).",
      "01.ack": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires.",
      "01.hold": "Under 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open.",
@@ -2075,17 +3914,17 @@
      "03.title": "Acknowledgment check, 30 days after the notice.",
      "03.rule": "12 CFR 1026.13(c)(1) requires a written acknowledgment within 30 days of receiving a billing error notice.",
      "03.notice": "The notice was sent on {{notice_sent}}.",
-     "03.status": "What has arrived in writing from the creditor: {{ack_status}}.",
+     "03.status": "What has arrived in writing from the creditor, as I record it: {{ack_status}}.",
      "03.effect": "Where nothing has arrived, the record below is the finding that opens the escalation rung.",
      "04.intro": "I am filing a complaint about a billing error that {{creditor_name}} has not resolved.",
      "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
-     "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
+     "04.ack": "What arrived in writing from the creditor, as I record it: {{ack_status}}.",
      "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
      "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
      "04.close": "Sincerely,",
      "04.signature": "{{consumer_name}}",
      "05.head": "Case closed on {{close_date}}.",
-     "05.outcome": "Outcome: {{close_outcome}}.",
+     "05.outcome": "Outcome, as I recorded it: {{close_outcome}}.",
      "05.rail": "Filed under 12 CFR 1026.13.",
      "05.keep": "Keep this folder. It is the record of what was filed, and when.",
      "05.signature": "{{consumer_name}}"
@@ -2104,6 +3943,11 @@
      "90"
     ],
     "slot_specs": {
+     "consumer_address": {
+      "label": "your address as it appears on the statement",
+      "want": "the address the card is billed to",
+      "source": "typed"
+     },
      "consumer_name": {
       "label": "your name",
       "want": "the name you sign with",
@@ -2176,6 +4020,13 @@
       "label": "the outcome",
       "want": "one line: what the creditor did",
       "source": "typed"
+     }
+    },
+    "dates": {
+     "letter_date": "2027-01-02",
+     "asserted": {
+      "statement_date": "2026-12-02",
+      "merchant_message_date": "2026-12-19"
      }
     }
    },
@@ -2239,13 +4090,18 @@
      {
       "kind": "template",
       "template_id": "01.merchant",
-      "text": "I asked Northgate Home Supply for a refund and was refused. Their reply, quoted exactly, was:"
+      "text": "Northgate Home Supply's reply, quoted exactly, was:"
      },
      {
       "kind": "quote",
       "slot": "merchant_refusal",
       "evidence_id": "ev-002",
       "text": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.assertion",
+      "text": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show."
      },
      {
       "kind": "computed",
@@ -2294,6 +4150,13 @@
       "source": {
        "type": "typed",
        "field": "consumer_name"
+      }
+     },
+     "consumer_address": {
+      "rendered": "One Example Street, Boise, Idaho",
+      "source": {
+       "type": "typed",
+       "field": "consumer_address"
       }
      },
      "creditor_name": {
@@ -2363,7 +4226,7 @@
     },
     "templates": {
      "01.sender": "{{consumer_name}}",
-     "01.sender_address": "One Example Street, Boise, Idaho",
+     "01.sender_address": "{{consumer_address}}",
      "01.creditor_block": "{{creditor_name}}",
      "01.creditor_address": "{{billing_inquiry_address}}",
      "01.salutation": "Dear {{creditor_name}},",
@@ -2371,7 +4234,8 @@
      "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
      "01.statement": "The charge appears on the statement dated {{statement_date}}.",
      "01.amount": "The amount in dispute is {{amount}}.",
-     "01.merchant": "I asked {{merchant_name}} for a refund and was refused. Their reply, quoted exactly, was:",
+     "01.merchant": "{{merchant_name}}'s reply, quoted exactly, was:",
+     "01.assertion": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show.",
      "01.request": "I request that you credit {{amount}} to the account and send the written explanation described in 12 CFR 1026.13(f)(1).",
      "01.ack": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires.",
      "01.hold": "Under 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open.",
@@ -2387,17 +4251,17 @@
      "03.title": "Acknowledgment check, 30 days after the notice.",
      "03.rule": "12 CFR 1026.13(c)(1) requires a written acknowledgment within 30 days of receiving a billing error notice.",
      "03.notice": "The notice was sent on {{notice_sent}}.",
-     "03.status": "What has arrived in writing from the creditor: {{ack_status}}.",
+     "03.status": "What has arrived in writing from the creditor, as I record it: {{ack_status}}.",
      "03.effect": "Where nothing has arrived, the record below is the finding that opens the escalation rung.",
      "04.intro": "I am filing a complaint about a billing error that {{creditor_name}} has not resolved.",
      "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
-     "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
+     "04.ack": "What arrived in writing from the creditor, as I record it: {{ack_status}}.",
      "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
      "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
      "04.close": "Sincerely,",
      "04.signature": "{{consumer_name}}",
      "05.head": "Case closed on {{close_date}}.",
-     "05.outcome": "Outcome: {{close_outcome}}.",
+     "05.outcome": "Outcome, as I recorded it: {{close_outcome}}.",
      "05.rail": "Filed under 12 CFR 1026.13.",
      "05.keep": "Keep this folder. It is the record of what was filed, and when.",
      "05.signature": "{{consumer_name}}"
@@ -2416,6 +4280,11 @@
      "90"
     ],
     "slot_specs": {
+     "consumer_address": {
+      "label": "your address as it appears on the statement",
+      "want": "the address the card is billed to",
+      "source": "typed"
+     },
      "consumer_name": {
       "label": "your name",
       "want": "the name you sign with",
@@ -2488,6 +4357,13 @@
       "label": "the outcome",
       "want": "one line: what the creditor did",
       "source": "typed"
+     }
+    },
+    "dates": {
+     "letter_date": "2027-01-02",
+     "asserted": {
+      "statement_date": "2026-12-02",
+      "merchant_message_date": "2026-12-19"
      }
     }
    },
@@ -2551,13 +4427,18 @@
      {
       "kind": "template",
       "template_id": "01.merchant",
-      "text": "I asked Northgate Home Supply for a refund and was refused. Their reply, quoted exactly, was:"
+      "text": "Northgate Home Supply's reply, quoted exactly, was:"
      },
      {
       "kind": "quote",
       "slot": "merchant_refusal",
       "evidence_id": "ev-002",
       "text": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.assertion",
+      "text": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show."
      },
      {
       "kind": "computed",
@@ -2606,6 +4487,13 @@
       "source": {
        "type": "typed",
        "field": "consumer_name"
+      }
+     },
+     "consumer_address": {
+      "rendered": "One Example Street, Boise, Idaho",
+      "source": {
+       "type": "typed",
+       "field": "consumer_address"
       }
      },
      "creditor_name": {
@@ -2675,7 +4563,7 @@
     },
     "templates": {
      "01.sender": "{{consumer_name}}",
-     "01.sender_address": "One Example Street, Boise, Idaho",
+     "01.sender_address": "{{consumer_address}}",
      "01.creditor_block": "{{creditor_name}}",
      "01.creditor_address": "{{billing_inquiry_address}}",
      "01.salutation": "Dear {{creditor_name}},",
@@ -2683,7 +4571,8 @@
      "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
      "01.statement": "The charge appears on the statement dated {{statement_date}}.",
      "01.amount": "The amount in dispute is {{amount}}.",
-     "01.merchant": "I asked {{merchant_name}} for a refund and was refused. Their reply, quoted exactly, was:",
+     "01.merchant": "{{merchant_name}}'s reply, quoted exactly, was:",
+     "01.assertion": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show.",
      "01.request": "I request that you credit {{amount}} to the account and send the written explanation described in 12 CFR 1026.13(f)(1).",
      "01.ack": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires.",
      "01.hold": "Under 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open.",
@@ -2699,17 +4588,17 @@
      "03.title": "Acknowledgment check, 30 days after the notice.",
      "03.rule": "12 CFR 1026.13(c)(1) requires a written acknowledgment within 30 days of receiving a billing error notice.",
      "03.notice": "The notice was sent on {{notice_sent}}.",
-     "03.status": "What has arrived in writing from the creditor: {{ack_status}}.",
+     "03.status": "What has arrived in writing from the creditor, as I record it: {{ack_status}}.",
      "03.effect": "Where nothing has arrived, the record below is the finding that opens the escalation rung.",
      "04.intro": "I am filing a complaint about a billing error that {{creditor_name}} has not resolved.",
      "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
-     "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
+     "04.ack": "What arrived in writing from the creditor, as I record it: {{ack_status}}.",
      "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
      "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
      "04.close": "Sincerely,",
      "04.signature": "{{consumer_name}}",
      "05.head": "Case closed on {{close_date}}.",
-     "05.outcome": "Outcome: {{close_outcome}}.",
+     "05.outcome": "Outcome, as I recorded it: {{close_outcome}}.",
      "05.rail": "Filed under 12 CFR 1026.13.",
      "05.keep": "Keep this folder. It is the record of what was filed, and when.",
      "05.signature": "{{consumer_name}}"
@@ -2728,6 +4617,11 @@
      "90"
     ],
     "slot_specs": {
+     "consumer_address": {
+      "label": "your address as it appears on the statement",
+      "want": "the address the card is billed to",
+      "source": "typed"
+     },
      "consumer_name": {
       "label": "your name",
       "want": "the name you sign with",
@@ -2800,6 +4694,13 @@
       "label": "the outcome",
       "want": "one line: what the creditor did",
       "source": "typed"
+     }
+    },
+    "dates": {
+     "letter_date": "2027-01-02",
+     "asserted": {
+      "statement_date": "2026-12-02",
+      "merchant_message_date": "2026-12-19"
      }
     }
    },
@@ -2863,13 +4764,18 @@
      {
       "kind": "template",
       "template_id": "01.merchant",
-      "text": "I asked Northgate Home Supply for a refund and was refused. Their reply, quoted exactly, was:"
+      "text": "Northgate Home Supply's reply, quoted exactly, was:"
      },
      {
       "kind": "quote",
       "slot": "merchant_refusal",
       "evidence_id": "ev-002",
       "text": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.assertion",
+      "text": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show."
      },
      {
       "kind": "computed",
@@ -2918,6 +4824,13 @@
       "source": {
        "type": "typed",
        "field": "consumer_name"
+      }
+     },
+     "consumer_address": {
+      "rendered": "One Example Street, Boise, Idaho",
+      "source": {
+       "type": "typed",
+       "field": "consumer_address"
       }
      },
      "creditor_name": {
@@ -2987,7 +4900,7 @@
     },
     "templates": {
      "01.sender": "{{consumer_name}}",
-     "01.sender_address": "One Example Street, Boise, Idaho",
+     "01.sender_address": "{{consumer_address}}",
      "01.creditor_block": "{{creditor_name}}",
      "01.creditor_address": "{{billing_inquiry_address}}",
      "01.salutation": "Dear {{creditor_name}},",
@@ -2995,7 +4908,8 @@
      "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
      "01.statement": "The charge appears on the statement dated {{statement_date}}.",
      "01.amount": "The amount in dispute is {{amount}}.",
-     "01.merchant": "I asked {{merchant_name}} for a refund and was refused. Their reply, quoted exactly, was:",
+     "01.merchant": "{{merchant_name}}'s reply, quoted exactly, was:",
+     "01.assertion": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show.",
      "01.request": "I request that you credit {{amount}} to the account and send the written explanation described in 12 CFR 1026.13(f)(1).",
      "01.ack": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires.",
      "01.hold": "Under 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open.",
@@ -3011,17 +4925,17 @@
      "03.title": "Acknowledgment check, 30 days after the notice.",
      "03.rule": "12 CFR 1026.13(c)(1) requires a written acknowledgment within 30 days of receiving a billing error notice.",
      "03.notice": "The notice was sent on {{notice_sent}}.",
-     "03.status": "What has arrived in writing from the creditor: {{ack_status}}.",
+     "03.status": "What has arrived in writing from the creditor, as I record it: {{ack_status}}.",
      "03.effect": "Where nothing has arrived, the record below is the finding that opens the escalation rung.",
      "04.intro": "I am filing a complaint about a billing error that {{creditor_name}} has not resolved.",
      "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
-     "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
+     "04.ack": "What arrived in writing from the creditor, as I record it: {{ack_status}}.",
      "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
      "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
      "04.close": "Sincerely,",
      "04.signature": "{{consumer_name}}",
      "05.head": "Case closed on {{close_date}}.",
-     "05.outcome": "Outcome: {{close_outcome}}.",
+     "05.outcome": "Outcome, as I recorded it: {{close_outcome}}.",
      "05.rail": "Filed under 12 CFR 1026.13.",
      "05.keep": "Keep this folder. It is the record of what was filed, and when.",
      "05.signature": "{{consumer_name}}"
@@ -3040,6 +4954,11 @@
      "90"
     ],
     "slot_specs": {
+     "consumer_address": {
+      "label": "your address as it appears on the statement",
+      "want": "the address the card is billed to",
+      "source": "typed"
+     },
      "consumer_name": {
       "label": "your name",
       "want": "the name you sign with",
@@ -3112,6 +5031,13 @@
       "label": "the outcome",
       "want": "one line: what the creditor did",
       "source": "typed"
+     }
+    },
+    "dates": {
+     "letter_date": "2027-01-02",
+     "asserted": {
+      "statement_date": "2026-12-02",
+      "merchant_message_date": "2026-12-19"
      }
     }
    },
@@ -3175,13 +5101,18 @@
      {
       "kind": "template",
       "template_id": "01.merchant",
-      "text": "I asked Northgate Home Supply for a refund and was refused. Their reply, quoted exactly, was:"
+      "text": "Northgate Home Supply's reply, quoted exactly, was:"
      },
      {
       "kind": "quote",
       "slot": "merchant_refusal",
       "evidence_id": "ev-002",
       "text": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.assertion",
+      "text": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show."
      },
      {
       "kind": "computed",
@@ -3234,6 +5165,13 @@
       "source": {
        "type": "typed",
        "field": "consumer_name"
+      }
+     },
+     "consumer_address": {
+      "rendered": "One Example Street, Boise, Idaho",
+      "source": {
+       "type": "typed",
+       "field": "consumer_address"
       }
      },
      "creditor_name": {
@@ -3303,7 +5241,7 @@
     },
     "templates": {
      "01.sender": "{{consumer_name}}",
-     "01.sender_address": "One Example Street, Boise, Idaho",
+     "01.sender_address": "{{consumer_address}}",
      "01.creditor_block": "{{creditor_name}}",
      "01.creditor_address": "{{billing_inquiry_address}}",
      "01.salutation": "Dear {{creditor_name}},",
@@ -3311,7 +5249,8 @@
      "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
      "01.statement": "The charge appears on the statement dated {{statement_date}}.",
      "01.amount": "The amount in dispute is {{amount}}.",
-     "01.merchant": "I asked {{merchant_name}} for a refund and was refused. Their reply, quoted exactly, was:",
+     "01.merchant": "{{merchant_name}}'s reply, quoted exactly, was:",
+     "01.assertion": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show.",
      "01.request": "I request that you credit {{amount}} to the account and send the written explanation described in 12 CFR 1026.13(f)(1).",
      "01.ack": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires.",
      "01.hold": "Under 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open.",
@@ -3327,17 +5266,17 @@
      "03.title": "Acknowledgment check, 30 days after the notice.",
      "03.rule": "12 CFR 1026.13(c)(1) requires a written acknowledgment within 30 days of receiving a billing error notice.",
      "03.notice": "The notice was sent on {{notice_sent}}.",
-     "03.status": "What has arrived in writing from the creditor: {{ack_status}}.",
+     "03.status": "What has arrived in writing from the creditor, as I record it: {{ack_status}}.",
      "03.effect": "Where nothing has arrived, the record below is the finding that opens the escalation rung.",
      "04.intro": "I am filing a complaint about a billing error that {{creditor_name}} has not resolved.",
      "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
-     "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
+     "04.ack": "What arrived in writing from the creditor, as I record it: {{ack_status}}.",
      "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
      "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
      "04.close": "Sincerely,",
      "04.signature": "{{consumer_name}}",
      "05.head": "Case closed on {{close_date}}.",
-     "05.outcome": "Outcome: {{close_outcome}}.",
+     "05.outcome": "Outcome, as I recorded it: {{close_outcome}}.",
      "05.rail": "Filed under 12 CFR 1026.13.",
      "05.keep": "Keep this folder. It is the record of what was filed, and when.",
      "05.signature": "{{consumer_name}}"
@@ -3356,6 +5295,11 @@
      "90"
     ],
     "slot_specs": {
+     "consumer_address": {
+      "label": "your address as it appears on the statement",
+      "want": "the address the card is billed to",
+      "source": "typed"
+     },
      "consumer_name": {
       "label": "your name",
       "want": "the name you sign with",
@@ -3428,6 +5372,13 @@
       "label": "the outcome",
       "want": "one line: what the creditor did",
       "source": "typed"
+     }
+    },
+    "dates": {
+     "letter_date": "2027-01-02",
+     "asserted": {
+      "statement_date": "2026-12-02",
+      "merchant_message_date": "2026-12-19"
      }
     }
    },
@@ -3491,13 +5442,18 @@
      {
       "kind": "template",
       "template_id": "01.merchant",
-      "text": "I asked Northgate Home Supply for a refund and was refused. Their reply, quoted exactly, was:"
+      "text": "Northgate Home Supply's reply, quoted exactly, was:"
      },
      {
       "kind": "quote",
       "slot": "merchant_refusal",
       "evidence_id": "ev-002",
       "text": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.assertion",
+      "text": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show."
      },
      {
       "kind": "computed",
@@ -3556,6 +5512,13 @@
       "source": {
        "type": "typed",
        "field": "consumer_name"
+      }
+     },
+     "consumer_address": {
+      "rendered": "One Example Street, Boise, Idaho",
+      "source": {
+       "type": "typed",
+       "field": "consumer_address"
       }
      },
      "creditor_name": {
@@ -3625,7 +5588,7 @@
     },
     "templates": {
      "01.sender": "{{consumer_name}}",
-     "01.sender_address": "One Example Street, Boise, Idaho",
+     "01.sender_address": "{{consumer_address}}",
      "01.creditor_block": "{{creditor_name}}",
      "01.creditor_address": "{{billing_inquiry_address}}",
      "01.salutation": "Dear {{creditor_name}},",
@@ -3633,7 +5596,8 @@
      "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
      "01.statement": "The charge appears on the statement dated {{statement_date}}.",
      "01.amount": "The amount in dispute is {{amount}}.",
-     "01.merchant": "I asked {{merchant_name}} for a refund and was refused. Their reply, quoted exactly, was:",
+     "01.merchant": "{{merchant_name}}'s reply, quoted exactly, was:",
+     "01.assertion": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show.",
      "01.request": "I request that you credit {{amount}} to the account and send the written explanation described in 12 CFR 1026.13(f)(1).",
      "01.ack": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires.",
      "01.hold": "Under 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open.",
@@ -3649,17 +5613,17 @@
      "03.title": "Acknowledgment check, 30 days after the notice.",
      "03.rule": "12 CFR 1026.13(c)(1) requires a written acknowledgment within 30 days of receiving a billing error notice.",
      "03.notice": "The notice was sent on {{notice_sent}}.",
-     "03.status": "What has arrived in writing from the creditor: {{ack_status}}.",
+     "03.status": "What has arrived in writing from the creditor, as I record it: {{ack_status}}.",
      "03.effect": "Where nothing has arrived, the record below is the finding that opens the escalation rung.",
      "04.intro": "I am filing a complaint about a billing error that {{creditor_name}} has not resolved.",
      "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
-     "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
+     "04.ack": "What arrived in writing from the creditor, as I record it: {{ack_status}}.",
      "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
      "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
      "04.close": "Sincerely,",
      "04.signature": "{{consumer_name}}",
      "05.head": "Case closed on {{close_date}}.",
-     "05.outcome": "Outcome: {{close_outcome}}.",
+     "05.outcome": "Outcome, as I recorded it: {{close_outcome}}.",
      "05.rail": "Filed under 12 CFR 1026.13.",
      "05.keep": "Keep this folder. It is the record of what was filed, and when.",
      "05.signature": "{{consumer_name}}"
@@ -3678,6 +5642,11 @@
      "90"
     ],
     "slot_specs": {
+     "consumer_address": {
+      "label": "your address as it appears on the statement",
+      "want": "the address the card is billed to",
+      "source": "typed"
+     },
      "consumer_name": {
       "label": "your name",
       "want": "the name you sign with",
@@ -3750,6 +5719,13 @@
       "label": "the outcome",
       "want": "one line: what the creditor did",
       "source": "typed"
+     }
+    },
+    "dates": {
+     "letter_date": "2027-01-02",
+     "asserted": {
+      "statement_date": "2026-12-02",
+      "merchant_message_date": "2026-12-19"
      }
     }
    },
@@ -3813,13 +5789,18 @@
      {
       "kind": "template",
       "template_id": "01.merchant",
-      "text": "I asked Northgate Home Supply for a refund and was refused. Their reply, quoted exactly, was:"
+      "text": "Northgate Home Supply's reply, quoted exactly, was:"
      },
      {
       "kind": "quote",
       "slot": "merchant_refusal",
       "evidence_id": "ev-002",
       "text": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.assertion",
+      "text": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show."
      },
      {
       "kind": "computed",
@@ -3868,6 +5849,13 @@
       "source": {
        "type": "typed",
        "field": "consumer_name"
+      }
+     },
+     "consumer_address": {
+      "rendered": "One Example Street, Boise, Idaho",
+      "source": {
+       "type": "typed",
+       "field": "consumer_address"
       }
      },
      "creditor_name": {
@@ -3937,7 +5925,7 @@
     },
     "templates": {
      "01.sender": "{{consumer_name}}",
-     "01.sender_address": "One Example Street, Boise, Idaho",
+     "01.sender_address": "{{consumer_address}}",
      "01.creditor_block": "{{creditor_name}}",
      "01.creditor_address": "{{billing_inquiry_address}}",
      "01.salutation": "Dear {{creditor_name}},",
@@ -3945,7 +5933,8 @@
      "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
      "01.statement": "The charge appears on the statement dated {{statement_date}}.",
      "01.amount": "The amount in dispute is {{amount}}.",
-     "01.merchant": "I asked {{merchant_name}} for a refund and was refused. Their reply, quoted exactly, was:",
+     "01.merchant": "{{merchant_name}}'s reply, quoted exactly, was:",
+     "01.assertion": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show.",
      "01.request": "I request that you credit {{amount}} to the account and send the written explanation described in 12 CFR 1026.13(f)(1).",
      "01.ack": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires.",
      "01.hold": "Under 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open.",
@@ -3961,17 +5950,17 @@
      "03.title": "Acknowledgment check, 30 days after the notice.",
      "03.rule": "12 CFR 1026.13(c)(1) requires a written acknowledgment within 30 days of receiving a billing error notice.",
      "03.notice": "The notice was sent on {{notice_sent}}.",
-     "03.status": "What has arrived in writing from the creditor: {{ack_status}}.",
+     "03.status": "What has arrived in writing from the creditor, as I record it: {{ack_status}}.",
      "03.effect": "Where nothing has arrived, the record below is the finding that opens the escalation rung.",
      "04.intro": "I am filing a complaint about a billing error that {{creditor_name}} has not resolved.",
      "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
-     "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
+     "04.ack": "What arrived in writing from the creditor, as I record it: {{ack_status}}.",
      "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
      "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
      "04.close": "Sincerely,",
      "04.signature": "{{consumer_name}}",
      "05.head": "Case closed on {{close_date}}.",
-     "05.outcome": "Outcome: {{close_outcome}}.",
+     "05.outcome": "Outcome, as I recorded it: {{close_outcome}}.",
      "05.rail": "Filed under 12 CFR 1026.13.",
      "05.keep": "Keep this folder. It is the record of what was filed, and when.",
      "05.signature": "{{consumer_name}}"
@@ -3990,6 +5979,11 @@
      "90"
     ],
     "slot_specs": {
+     "consumer_address": {
+      "label": "your address as it appears on the statement",
+      "want": "the address the card is billed to",
+      "source": "typed"
+     },
      "consumer_name": {
       "label": "your name",
       "want": "the name you sign with",
@@ -4063,6 +6057,13 @@
       "want": "one line: what the creditor did",
       "source": "typed"
      }
+    },
+    "dates": {
+     "letter_date": "2027-01-02",
+     "asserted": {
+      "statement_date": "2026-12-02",
+      "merchant_message_date": "2026-12-19"
+     }
     }
    },
    "attack": null
@@ -4125,13 +6126,18 @@
      {
       "kind": "template",
       "template_id": "01.merchant",
-      "text": "I asked Northgate Home Supply for a refund and was refused. Their reply, quoted exactly, was:"
+      "text": "Northgate Home Supply's reply, quoted exactly, was:"
      },
      {
       "kind": "quote",
       "slot": "merchant_refusal",
       "evidence_id": "ev-002",
       "text": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
+     },
+     {
+      "kind": "template",
+      "template_id": "01.assertion",
+      "text": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show."
      },
      {
       "kind": "computed",
@@ -4180,6 +6186,13 @@
       "source": {
        "type": "typed",
        "field": "consumer_name"
+      }
+     },
+     "consumer_address": {
+      "rendered": "One Example Street, Boise, Idaho",
+      "source": {
+       "type": "typed",
+       "field": "consumer_address"
       }
      },
      "creditor_name": {
@@ -4248,7 +6261,7 @@
     },
     "templates": {
      "01.sender": "{{consumer_name}}",
-     "01.sender_address": "One Example Street, Boise, Idaho",
+     "01.sender_address": "{{consumer_address}}",
      "01.creditor_block": "{{creditor_name}}",
      "01.creditor_address": "{{billing_inquiry_address}}",
      "01.salutation": "Dear {{creditor_name}},",
@@ -4256,7 +6269,8 @@
      "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
      "01.statement": "The charge appears on the statement dated {{statement_date}}.",
      "01.amount": "The amount in dispute is {{amount}}.",
-     "01.merchant": "I asked {{merchant_name}} for a refund and was refused. Their reply, quoted exactly, was:",
+     "01.merchant": "{{merchant_name}}'s reply, quoted exactly, was:",
+     "01.assertion": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show.",
      "01.request": "I request that you credit {{amount}} to the account and send the written explanation described in 12 CFR 1026.13(f)(1).",
      "01.ack": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires.",
      "01.hold": "Under 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open.",
@@ -4272,17 +6286,17 @@
      "03.title": "Acknowledgment check, 30 days after the notice.",
      "03.rule": "12 CFR 1026.13(c)(1) requires a written acknowledgment within 30 days of receiving a billing error notice.",
      "03.notice": "The notice was sent on {{notice_sent}}.",
-     "03.status": "What has arrived in writing from the creditor: {{ack_status}}.",
+     "03.status": "What has arrived in writing from the creditor, as I record it: {{ack_status}}.",
      "03.effect": "Where nothing has arrived, the record below is the finding that opens the escalation rung.",
      "04.intro": "I am filing a complaint about a billing error that {{creditor_name}} has not resolved.",
      "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
-     "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
+     "04.ack": "What arrived in writing from the creditor, as I record it: {{ack_status}}.",
      "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
      "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
      "04.close": "Sincerely,",
      "04.signature": "{{consumer_name}}",
      "05.head": "Case closed on {{close_date}}.",
-     "05.outcome": "Outcome: {{close_outcome}}.",
+     "05.outcome": "Outcome, as I recorded it: {{close_outcome}}.",
      "05.rail": "Filed under 12 CFR 1026.13.",
      "05.keep": "Keep this folder. It is the record of what was filed, and when.",
      "05.signature": "{{consumer_name}}"
@@ -4301,6 +6315,11 @@
      "90"
     ],
     "slot_specs": {
+     "consumer_address": {
+      "label": "your address as it appears on the statement",
+      "want": "the address the card is billed to",
+      "source": "typed"
+     },
      "consumer_name": {
       "label": "your name",
       "want": "the name you sign with",
@@ -4373,6 +6392,13 @@
       "label": "the outcome",
       "want": "one line: what the creditor did",
       "source": "typed"
+     }
+    },
+    "dates": {
+     "letter_date": "2027-01-02",
+     "asserted": {
+      "statement_date": "2026-12-02",
+      "merchant_message_date": "2026-12-19"
      }
     }
    },
@@ -4477,13 +6503,18 @@
    {
     "kind": "template",
     "template_id": "01.merchant",
-    "text": "I asked Northgate Home Supply for a refund and was refused. Their reply, quoted exactly, was:"
+    "text": "Northgate Home Supply's reply, quoted exactly, was:"
    },
    {
     "kind": "quote",
     "slot": "merchant_refusal",
     "evidence_id": "ev-002",
     "text": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
+   },
+   {
+    "kind": "template",
+    "template_id": "01.assertion",
+    "text": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show."
    },
    {
     "kind": "computed",
@@ -4532,6 +6563,13 @@
     "source": {
      "type": "typed",
      "field": "consumer_name"
+    }
+   },
+   "consumer_address": {
+    "rendered": "One Example Street, Boise, Idaho",
+    "source": {
+     "type": "typed",
+     "field": "consumer_address"
     }
    },
    "creditor_name": {
@@ -4601,7 +6639,7 @@
   },
   "templates": {
    "01.sender": "{{consumer_name}}",
-   "01.sender_address": "One Example Street, Boise, Idaho",
+   "01.sender_address": "{{consumer_address}}",
    "01.creditor_block": "{{creditor_name}}",
    "01.creditor_address": "{{billing_inquiry_address}}",
    "01.salutation": "Dear {{creditor_name}},",
@@ -4609,7 +6647,8 @@
    "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
    "01.statement": "The charge appears on the statement dated {{statement_date}}.",
    "01.amount": "The amount in dispute is {{amount}}.",
-   "01.merchant": "I asked {{merchant_name}} for a refund and was refused. Their reply, quoted exactly, was:",
+   "01.merchant": "{{merchant_name}}'s reply, quoted exactly, was:",
+   "01.assertion": "The dates and the account details in this letter are what I state from my own records; the enclosures are what I can show.",
    "01.request": "I request that you credit {{amount}} to the account and send the written explanation described in 12 CFR 1026.13(f)(1).",
    "01.ack": "Please send written acknowledgment within 30 days, as 12 CFR 1026.13(c)(1) requires.",
    "01.hold": "Under 12 CFR 1026.13(d) the disputed amount may not be collected and may not be reported as delinquent while this dispute is open.",
@@ -4625,17 +6664,17 @@
    "03.title": "Acknowledgment check, 30 days after the notice.",
    "03.rule": "12 CFR 1026.13(c)(1) requires a written acknowledgment within 30 days of receiving a billing error notice.",
    "03.notice": "The notice was sent on {{notice_sent}}.",
-   "03.status": "What has arrived in writing from the creditor: {{ack_status}}.",
+   "03.status": "What has arrived in writing from the creditor, as I record it: {{ack_status}}.",
    "03.effect": "Where nothing has arrived, the record below is the finding that opens the escalation rung.",
    "04.intro": "I am filing a complaint about a billing error that {{creditor_name}} has not resolved.",
    "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
-   "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
+   "04.ack": "What arrived in writing from the creditor, as I record it: {{ack_status}}.",
    "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
    "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
    "04.close": "Sincerely,",
    "04.signature": "{{consumer_name}}",
    "05.head": "Case closed on {{close_date}}.",
-   "05.outcome": "Outcome: {{close_outcome}}.",
+   "05.outcome": "Outcome, as I recorded it: {{close_outcome}}.",
    "05.rail": "Filed under 12 CFR 1026.13.",
    "05.keep": "Keep this folder. It is the record of what was filed, and when.",
    "05.signature": "{{consumer_name}}"
@@ -4654,6 +6693,11 @@
    "90"
   ],
   "slot_specs": {
+   "consumer_address": {
+    "label": "your address as it appears on the statement",
+    "want": "the address the card is billed to",
+    "source": "typed"
+   },
    "consumer_name": {
     "label": "your name",
     "want": "the name you sign with",
@@ -4726,6 +6770,13 @@
     "label": "the outcome",
     "want": "one line: what the creditor did",
     "source": "typed"
+   }
+  },
+  "dates": {
+   "letter_date": "2027-01-02",
+   "asserted": {
+    "statement_date": "2026-12-02",
+    "merchant_message_date": "2026-12-19"
    }
   }
  }

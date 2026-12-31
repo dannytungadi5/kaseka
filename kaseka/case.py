@@ -12,12 +12,35 @@ WIB = timezone(timedelta(hours=8))
 STATE_SCHEMA = "kaseka/case@1"
 
 
+# A pinned clock. The worked sample is built by a script, and a script that read the
+# wall clock would write a different case file on every run: the bytes in the Box
+# folder could then never be the bytes the page runs. The fixture build pins both
+# the clock and today's date; live cases leave them unset and read the real clock.
+_CLOCK = None
+_TODAY = None
+
+
+def pin_clock(stamp=None, today=None):
+    global _CLOCK, _TODAY
+    _CLOCK = stamp
+    _TODAY = today
+
+
 def now_iso():
+    if _CLOCK:
+        return _CLOCK
     return datetime.now(WIB).replace(microsecond=0).isoformat()
 
 
+def today_iso():
+    if _TODAY:
+        return _TODAY
+    return datetime.now(WIB).date().isoformat()
+
+
 def new_case_id(when=None):
-    stamp = (when or datetime.now(WIB)).strftime("%Y%m%d")
+    when = when or (_CLOCK and datetime.fromisoformat(_CLOCK)) or datetime.now(WIB)
+    stamp = when.strftime("%Y%m%d")
     return "ksk-" + stamp + "-" + secrets.token_hex(3)
 
 

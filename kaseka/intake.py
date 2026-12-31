@@ -155,6 +155,7 @@ def run(fields, store, label="live", allow_model=False, partial=False, case_id=N
 
     for name in (
         "consumer_name",
+        "consumer_address",
         "creditor_name",
         "merchant_name",
         "account_last4",
@@ -199,6 +200,4 @@ def run(fields, store, label="live", allow_model=False, partial=False, case_id=N
 
 
 def iso_today():
-    from datetime import datetime
-
-    return datetime.now().date().isoformat()
+    return case_mod.today_iso()

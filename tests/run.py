@@ -19,6 +19,7 @@ from kaseka.core import add_days, long_date  # noqa: E402
 TMP = os.path.join(ROOT, "runtime", "tests")
 FIELDS = {
     "consumer_name": "Sample Cardholder",
+    "consumer_address": "One Example Street, Boise, Idaho",
     "creditor_name": "Meridian Card Services",
     "billing_inquiry_address": "Billing Inquiries, PO Box 4412, Boise, ID 83701",
     "merchant_name": "Northgate Home Supply",
