@@ -287,9 +287,30 @@ class BoxStore:
         return json.loads(self.read_document(case_id, names[-1]))
 
     def write_evidence(self, case_id, evidence_id, text, meta=None):
-        self._upload(case_id, "01-evidence/%s.txt" % evidence_id, (text or "").rstrip() + "\n")
-        self._upload(case_id, "01-evidence/%s.json" % evidence_id, json.dumps(meta or {}, indent=2), "application/json")
-        return "01-evidence/%s.txt" % evidence_id
+        """Additive, and quiet when the bytes are already there.
+
+        A save rewrites every evidence item, so the second save of a case would
+        otherwise hit the additive rule and die. Evidence does not change once it
+        is written: an item whose stored bytes hash to the same sha256 is left
+        alone, and one that would change is refused loudly, never replaced.
+        """
+        txt_path = "01-evidence/%s.txt" % evidence_id
+        meta_path = "01-evidence/%s.json" % evidence_id
+        body = (text or "").rstrip() + "\n"
+        index = self._walk(case_id)
+        if txt_path in index:
+            stored = self.read_document(case_id, txt_path)
+            if stored is not None and sha256(stored) == sha256(body):
+                if meta_path not in index:
+                    self._upload(case_id, meta_path, json.dumps(meta or {}, indent=2), "application/json")
+                return txt_path
+            raise OverwriteRefused(
+                "%s is already in case %s with different bytes; evidence is written once"
+                % (txt_path, case_id)
+            )
+        self._upload(case_id, txt_path, body)
+        self._upload(case_id, meta_path, json.dumps(meta or {}, indent=2), "application/json")
+        return txt_path
 
     def write_document(self, case_id, filename, text):
         return self._upload(case_id, filename, (text or "").rstrip() + "\n")
