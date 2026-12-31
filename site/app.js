@@ -41,7 +41,7 @@
     var host = $("ladder");
     host.textContent = "";
     ladderRows = [];
-    D.ladder_day0.forEach(function (rung, index) {
+    D.ladder.forEach(function (rung, index) {
       var row = el("div", "rung pre");
       row.style.setProperty("--i", index);
 
@@ -75,7 +75,10 @@
   settle();
 
   /* ---------- the demo clock ---------- */
-  var clock = { running: false, elapsed: 0, last: 0, per: D.demo_clock.seconds_per_rung };
+  // one demo minute per rung, played fast: about a second and a half of real time
+  // per rung, so a visitor sees the ladder move. The real dates beside it are the
+  // regulation's and the note under the control says so.
+  var clock = { running: false, elapsed: 0, last: 0, per: D.demo_clock.seconds_per_rung, rate: 40 };
 
   function paintClock() {
     var reached = Math.floor(clock.elapsed / clock.per);
@@ -97,7 +100,7 @@
   function tick(ts) {
     if (!clock.running) return;
     if (!clock.last) clock.last = ts;
-    clock.elapsed += (ts - clock.last) / 1000;
+    clock.elapsed += ((ts - clock.last) / 1000) * clock.rate;
     clock.last = ts;
     paintClock();
     if (Math.floor(clock.elapsed / clock.per) >= D.ladder_day0.length) {
@@ -372,22 +375,39 @@
     var run = $("bind-run");
     var done = false;
 
+    var statement = (D.evidence || []).filter(function (e) {
+      return e.id === "ev-002" || /statement/i.test(e.label || "");
+    })[0] || {};
+    var SOURCE = String(statement.text || "").replace(/\s+/g, " ").trim().toUpperCase();
+
+    // the four parts that make a line the statement line, read off the source itself
+    var PARTS = {
+      date: (SOURCE.match(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/) || [""])[0],
+      merchant: "NORTHGATE HOME SUPPLY",
+      amount: (SOURCE.match(/\b\d+\.\d{2}\b/) || [""])[0],
+      descriptor: "KITCHEN MIXER",
+    };
+
     function normalise(text) {
       return String(text || "").toUpperCase().replace(/\s+/g, " ").trim();
     }
 
-    function binds(text) {
+    // exact on the whole line, or every part present. Nothing cleverer than that:
+    // a fragment that happens to carry the amount is not the statement.
+    function check(text) {
       var t = normalise(text);
-      if (!t) return "empty";
-      var amount = /(^|[^0-9])142\.00([^0-9]|$)/.test(t);
-      var merchant = t.indexOf("NORTHGATE") !== -1;
-      var day = t.indexOf("12/02") !== -1 || t.indexOf("12/2/") !== -1;
-      if (amount && (merchant || day)) return "yes";
-      if (amount) return "amount only";
-      return "no";
+      if (!t) return { ok: false, why: "empty" };
+      if (t === SOURCE) return { ok: true, how: "the whole line" };
+      var missing = [];
+      if (PARTS.date && t.indexOf(PARTS.date) === -1) missing.push("the date");
+      if (PARTS.merchant && t.indexOf(PARTS.merchant) === -1) missing.push("the merchant");
+      if (PARTS.amount && t.indexOf(PARTS.amount) === -1) missing.push("the amount");
+      if (PARTS.descriptor && t.indexOf(PARTS.descriptor) === -1) missing.push("what was bought");
+      if (!missing.length) return { ok: true, how: "all four parts" };
+      return { ok: false, why: missing };
     }
 
-    function file() {
+    function file(how) {
       if (done) return;
       done = true;
       $("letter-title").textContent = "Billing error notice, after the statement line";
@@ -402,29 +422,34 @@
       filed.textContent = "";
       filed.appendChild(el("b", null, "Filed: " + doc + "  ·  " + when + "  ·  " + cite));
       filed.appendChild(el("span", null,
-        "  The agent filed this document in the case folder earlier; this page is replaying it, and writes nothing to Box."));
-      status.textContent = "bound: the figure came off the statement line";
+        "  Bound from " + how + ". The agent filed this document in the case folder earlier; this page is replaying it, and writes nothing to Box."));
+      status.textContent = "bound: this is the statement line";
       status.className = "bind-status ok";
       input.disabled = true;
       run.disabled = true;
     }
 
     function attempt() {
-      var verdict = binds(input.value);
-      if (verdict === "yes") return file();
       if (done) return;
+      var verdict = check(input.value);
+      if (verdict.ok) return file(verdict.how);
       status.className = "bind-status bad";
-      if (verdict === "empty") {
+      if (verdict.why === "empty") {
         status.textContent = "Nothing pasted. The sentence stays refused.";
         return;
       }
-      if (verdict === "amount only") {
-        status.textContent = "The figure alone is not the line. Paste the whole statement line, with the merchant or the date on it.";
-        return;
-      }
-      status.textContent = "That is not the statement line. The figure has to come off the statement itself, so this does not bind.";
+      var missing = verdict.why.length > 1
+        ? verdict.why.slice(0, -1).join(", ") + " and " + verdict.why[verdict.why.length - 1]
+        : verdict.why[0];
+      status.textContent = "Not the statement line. It is missing " + missing +
+        ". The figure has to come off the statement itself, so this does not bind.";
     }
 
+    $("bind-show").addEventListener("click", function () {
+      var box = $("bind-source");
+      box.hidden = false;
+      box.textContent = "The statement line, as the agent received it:  " + String(statement.text || "").trim();
+    });
     run.addEventListener("click", attempt);
     input.addEventListener("keydown", function (event) {
       if ((event.metaKey || event.ctrlKey) && event.key === "Enter") attempt();
@@ -436,12 +461,18 @@
     var body = $("req-table").querySelector("tbody");
     D.ladder.forEach(function (rung) {
       var tr = el("tr");
-      tr.appendChild(el("td", null, rung.name));
-      tr.appendChild(el("td", null, rung.due_label));
+      var name = el("td", null, rung.name);
+      name.setAttribute("data-label", "Rung");
+      tr.appendChild(name);
+      var when = el("td", null, rung.due_label);
+      when.setAttribute("data-label", "Date");
+      tr.appendChild(when);
       var cite = el("td");
+      cite.setAttribute("data-label", "Source of the date");
       cite.appendChild(el("span", "cite", rung.citation));
       tr.appendChild(cite);
       var need = el("td", "need");
+      need.setAttribute("data-label", "Evidence it needs");
       var specs = D.gate.slot_specs;
       var wanted = rung.requires
         .filter(function (name) { return specs[name]; })
@@ -594,7 +625,8 @@
       ["rail", panel.rail],
       ["status", panel.status],
       ["compute required", panel.sprite_state === "not_created" ? "none" : panel.sprite_state],
-      ["files in folder", panel.folder.files],
+      ["items in the folder", panel.folder.files + ": " + panel.folder.documents_filed +
+        " documents, the state file, the evidence folder"],
       ["documents filed", panel.folder.documents_filed],
       ["evidence items", panel.folder.evidence_items],
       ["letters accepted", panel.gate.letters_accepted + " of " + panel.gate.letters_built],

@@ -92,7 +92,7 @@ def next_rung(case):
     return None
 
 
-def run_rung(case, store, rung_id=None, reason="manual"):
+def run_rung(case, store, rung_id=None, reason="manual", when=None):
     """The one entry point. The automation and the button both land here."""
     rung_id = rung_id or next_rung(case)
     if rung_id is None:
@@ -126,12 +126,12 @@ def run_rung(case, store, rung_id=None, reason="manual"):
         {
             "filename": rung["document"],
             "rung": rung_id,
-            "filed_at": case_mod.now_iso(),
+            "filed_at": when or case_mod.now_iso(),
             "citation": rung["citation"],
             "chars": len(text),
         }
     )
-    _mark(case, rung_id, "filed", codes=[])
+    _mark(case, rung_id, "filed", codes=[], when=when)
     case_mod.log(case, "rung.filed", f"{rung_id} -> {rung['document']} ({reason})")
     case_mod.plan_rungs(case)
     case_mod.save(store, case)
@@ -149,14 +149,14 @@ def _document_header(case, rung):
     return "\n".join(lines)
 
 
-def _mark(case, rung_id, status, blocked_by=None, codes=None):
+def _mark(case, rung_id, status, blocked_by=None, codes=None, when=None):
     for entry in case.get("rungs", []):
         if entry["id"] == rung_id:
             entry["status"] = status
             entry["blocked_by"] = blocked_by or []
             entry["gate_codes"] = codes or []
             if status == "filed":
-                entry["filed_at"] = case_mod.now_iso()
+                entry["filed_at"] = when or case_mod.now_iso()
             return
     case.setdefault("rungs", []).append(
         {
@@ -199,7 +199,7 @@ def close_case(case, store, outcome, when=None):
         {
             "filename": rail.CLOSE_RUNG["document"],
             "rung": rail.CLOSE_RUNG["id"],
-            "filed_at": case_mod.now_iso(),
+            "filed_at": when or case_mod.now_iso(),
             "citation": rail.CLOSE_RUNG["citation"],
             "chars": len(verdict["rendered"]),
         }

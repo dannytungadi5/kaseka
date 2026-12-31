@@ -15,7 +15,7 @@
 <div class="topbar">
   <div class="wrap topbar-inner">
     <div class="brand"><span class="mark">K</span> Kaseka</div>
-    <div class="topbar-meta">Hack-mas 2026 &middot; worked sample &middot; synthetic case</div>
+    <div class="topbar-meta">Hack-mas 2026</div>
   </div>
 </div>
 
@@ -24,9 +24,9 @@
 
     <section class="hero">
       <div class="hero-copy">
-        <p class="eyebrow">Refund disputes &middot; US cards &middot; one cited rail</p>
-        <h1>A refund-dispute agent that keeps its own case file.</h1>
-        <p class="lede"><strong>Kaseka</strong> turns a refused refund into a case file with a clock.</p>
+        <p class="eyebrow">For US cardholders whose refund was refused</p>
+        <h1>Other agents draft.<br>This one refuses.</h1>
+        <p class="lede">Paste the refusal, and <strong>Kaseka</strong> gives you dated letters that cannot invent facts. No model writes a sentence: a fact enters a letter only as a whole sentence of a document you supplied, or the letter does not build. That is why it can be trusted with a deadline, and why the checker, not a model, decides what goes in.</p>
 
         <div class="status-chip" id="status-chip">
           <span class="dot" aria-hidden="true"></span>
@@ -57,7 +57,7 @@
           <button class="btn" id="clock-step" type="button">Step</button>
           <span class="demo-clock" id="demo-clock">demo <b>+0:00</b></span>
         </div>
-        <p class="rail-note" id="demo-note">Demo clock, one minute per rung. Real cases run on the dates above, which come from the regulation, not from us.</p>
+        <p class="rail-note" id="demo-note">Demo clock, one minute per rung, played fast. The dates beside each rung are the real ones and they come from the regulation, not from us.</p>
 
         <div class="folder-card" id="hero-folder">
           <div class="fc-head">
@@ -72,33 +72,9 @@
 
     <hr class="rule">
 
-    <section class="pad" id="video">
-      <div class="sec-head">
-        <span class="sec-num">01</span>
-        <h2 class="sec-title">The 90-second demo</h2>
-      </div>
-      <div class="video-frame pending" id="video-frame">
-        <div class="video-pending">
-          <div class="vp-label">The 90-second cut</div>
-          <h3>The video records this page, so building the page is building the video.</h3>
-          <p>Six shots, no slide deck, subtitles matched to the voiceover word for word.</p>
-          <div class="shots">
-            <div class="shot"><b>0:00</b><span>A refused refund on screen</span></div>
-            <div class="shot"><b>0:10</b><span>The ladder assembles, evidence ids attach</span></div>
-            <div class="shot"><b>0:30</b><span>The refusal beat: unsourced line struck out</span></div>
-            <div class="shot"><b>0:50</b><span>The folder: numbered documents</span></div>
-            <div class="shot"><b>1:10</b><span>The clock fires the next rung</span></div>
-            <div class="shot"><b>1:20</b><span>Name and pitch</span></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <hr class="rule">
-
     <section class="pad" id="rail">
       <div class="sec-head">
-        <span class="sec-num">02</span>
+        <span class="sec-num">01</span>
         <h2 class="sec-title">Four rungs, four dates, one regulation.</h2>
         <p class="sec-sub">Every date is read off the regulation and shown next to the rung that uses it. Each rung also declares the evidence it needs. Without that evidence the rung does not fire, and the page says which slice is missing.</p>
       </div>
@@ -116,7 +92,7 @@
 
     <section class="pad" id="refusal">
       <div class="sec-head">
-        <span class="sec-num">03</span>
+        <span class="sec-num">02</span>
         <h2 class="sec-title">One unsourced figure, and the letter does not build.</h2>
         <p class="sec-sub">This is the real letter from the worked sample, gated twice: once before the statement line arrived, once after. Every sentence is template text, an exact slice of evidence, or a date the engine computed. Nothing else gets in.</p>
       </div>
@@ -137,7 +113,7 @@
       <div class="bind" id="bind">
         <div class="bind-head">
           <span class="bind-label">The missing slice: the statement line showing the charge.</span>
-          <span class="bind-hint" id="bind-hint">paste it and the sentence binds</span>
+          <span class="bind-hint"><button class="linkish" id="bind-show" type="button">show me the line</button></span>
         </div>
         <textarea id="bind-input" rows="2" spellcheck="false" autocomplete="off"
           placeholder="paste the statement line here"></textarea>
@@ -145,6 +121,7 @@
           <button class="btn" id="bind-run" type="button">Bind it and file the rung</button>
           <span class="bind-status" id="bind-status">waiting for the statement line</span>
         </div>
+        <p class="bind-source" id="bind-source" hidden></p>
         <p class="bind-filed" id="bind-filed" hidden></p>
       </div>
     </section>
@@ -153,7 +130,7 @@
 
     <section class="pad" id="sample">
       <div class="sec-head">
-        <span class="sec-num">04</span>
+        <span class="sec-num">03</span>
         <h2 class="sec-title">The worked sample, end to end.</h2>
         <p class="sec-sub">Synthetic merchant, synthetic amounts, synthetic correspondence. Every document below was produced by the engine and filed in order. Scroll and the timeline lights up; scroll back and it reverses.</p>
       </div>
@@ -168,7 +145,7 @@
 
     <section class="pad" id="proof">
       <div class="sec-head">
-        <span class="sec-num">05</span>
+        <span class="sec-num">04</span>
         <h2 class="sec-title">The folder is the case.</h2>
         <p class="sec-sub">Box holds one numbered document per rung and one state file, in order. The ladder, the attack box and every letter above run in your browser, from a case file the agent already filed. That is the design and not a fallback: the state lives in a folder outside the compute, so the case reads the same whether or not the agent is awake, and the entry survives a lapsed credit.</p>
       </div>

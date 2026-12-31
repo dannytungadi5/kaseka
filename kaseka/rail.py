@@ -43,6 +43,10 @@ LEGAL_FIGURES = ["60", "30", "2", "90"]
 
 SENTENCE_TEMPLATES = {
     # 01 notice
+    "01.sender": "{{consumer_name}}",
+    "01.sender_address": "One Example Street, Boise, Idaho",
+    "01.creditor_block": "{{creditor_name}}",
+    "01.creditor_address": "{{billing_inquiry_address}}",
     "01.salutation": "Dear {{creditor_name}},",
     "01.purpose": "I am writing to dispute a billing error on the account ending {{account_last4}}.",
     "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
@@ -73,6 +77,7 @@ SENTENCE_TEMPLATES = {
     "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
     "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
     "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
+    "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
     "04.close": "Sincerely,",
     "04.signature": "{{consumer_name}}",
     # close
@@ -86,6 +91,11 @@ SENTENCE_TEMPLATES = {
 # Computed sentences. Each one is a full sentence whose only variable is a date the
 # engine computes from case state; the gate recomputes it and compares the text.
 COMPUTED = {
+    "notice_date_line": {
+        "template": "{{date}}",
+        "citation": "the date this notice is sent",
+        "deadline": "notice_date",
+    },
     "window_close": {
         "template": "The 60-day window for this notice closes on {{date}}.",
         "citation": "12 CFR 1026.13(b)(1)",
@@ -153,6 +163,11 @@ RUNGS = [
         "document": "01-notice.txt",
         "requires": ["consumer_name", "creditor_name", "billing_inquiry_address", "account_last4", "amount", "statement_date", "merchant_name", "merchant_message_date", "merchant_refusal"],
         "plan": [
+            {"kind": "template", "template_id": "01.sender"},
+            {"kind": "template", "template_id": "01.sender_address"},
+            {"kind": "computed", "computed_id": "notice_date_line"},
+            {"kind": "template", "template_id": "01.creditor_block"},
+            {"kind": "template", "template_id": "01.creditor_address"},
             {"kind": "template", "template_id": "01.salutation"},
             {"kind": "template", "template_id": "01.purpose"},
             {"kind": "template", "template_id": "01.basis"},
@@ -225,6 +240,7 @@ RUNGS = [
             {"kind": "quote", "slot": "merchant_refusal"},
             {"kind": "computed", "computed_id": "resolve_due"},
             {"kind": "template", "template_id": "04.ask"},
+            {"kind": "template", "template_id": "04.regulator"},
             {"kind": "template", "template_id": "04.close"},
             {"kind": "template", "template_id": "04.signature"},
         ],
@@ -285,6 +301,7 @@ def compute_deadlines(case):
     cap = add_days(receipt, 90)                      # 1026.13(c)(2) outer bound
     resolve_by = two_cycles if two_cycles <= cap else cap
     return {
+        "notice_date": iso(notice),
         "window_closes": iso(window_closes),
         "ack_by": iso(ack_by),
         "resolve_by": iso(resolve_by),

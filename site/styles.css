@@ -439,3 +439,48 @@ footer .small { margin-top: 10px; font-family: var(--mono); font-size: 11px; col
   padding-top: 10px;
 }
 .bind-filed b { color: var(--ink); font-weight: 600; }
+
+.linkish {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent, #6ee7a8);
+  font: inherit;
+  font-family: var(--mono);
+  font-size: 12px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.bind-source {
+  margin: 10px 0 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink);
+  background: rgba(0,0,0,0.25);
+  border-left: 2px solid var(--accent, #6ee7a8);
+  padding: 8px 10px;
+  word-break: break-word;
+}
+
+/* narrow screens: the requirements table stacks instead of scrolling sideways */
+@media (max-width: 620px) {
+  .table-wrap { overflow-x: visible; padding: 12px 12px 2px; }
+  .req-table, .req-table tbody, .req-table tr, .req-table td { display: block; width: 100%; }
+  .req-table thead { display: none; }
+  .req-table tr { padding: 12px 0; border-bottom: 1px solid var(--line-soft); }
+  .req-table tr:last-child { border-bottom: 0; }
+  .req-table td { border: 0; padding: 2px 0; white-space: normal !important; }
+  .req-table td::before {
+    content: attr(data-label);
+    display: block;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--mute);
+    margin-bottom: 2px;
+  }
+  .req-table td:empty { display: none; }
+}

@@ -171,11 +171,31 @@ def test_gate_refuses_an_injected_sentence():
 def test_gate_admits_a_true_quote():
     st, record = full_case()
     payload = case_mod.gate_payload(record, rail.RUNG_BY_ID["01-notice"])
-    verdict = gate.attack("cannot offer a refund", payload)
+    whole = ("We have reviewed your request and cannot offer a refund "
+             "because the item was delivered as described.")
+    verdict = gate.attack(whole, payload)
     eq(verdict["admitted"], True, "admitted")
     eq(verdict["as"], "quote", "class")
     merchant = [e["id"] for e in record["evidence"] if e["kind"] == "merchant"][0]
     eq(verdict["evidence_id"], merchant, "the quote is attributed to the merchant reply")
+
+
+def test_gate_refuses_a_fragment_of_a_true_quote():
+    """A fragment can invert the meaning of the sentence it was cut from."""
+    st, record = full_case()
+    payload = case_mod.gate_payload(record, rail.RUNG_BY_ID["01-notice"])
+    for fragment in ("cannot offer a refund",
+                     "offer a refund because the item was delivered as described"):
+        verdict = gate.attack(fragment, payload)
+        eq(verdict["admitted"], False, "fragment admitted: %r" % fragment)
+        eq(verdict["code"], "UNSOURCED_SENTENCE", "code for %r" % fragment)
+
+
+def test_the_attack_box_admits_the_products_own_true_sentence():
+    st, record = full_case()
+    payload = case_mod.gate_payload(record, rail.RUNG_BY_ID["01-notice"])
+    verdict = gate.attack("The amount in dispute is $142.00.", payload)
+    eq(verdict["admitted"], True, "the product's own sentence must pass its own gate")
 
 
 # -- the engine -------------------------------------------------------------

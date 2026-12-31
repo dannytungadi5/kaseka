@@ -21,7 +21,7 @@ JavaScript, and scripts/parity.py proves the two agree on fixtures/gate-vectors.
 """
 import re
 
-from .core import digits_key, norm, numbers_in, overlap
+from .core import digits_key, is_whole_sentence, norm, numbers_in, overlap, sentences
 
 MIN_QUOTE_CHARS = 12
 
@@ -143,9 +143,7 @@ def check(payload):
             body = evidence.get(evidence_id)
             if body is None:
                 result["codes"].append(_sentence("NO_EVIDENCE_ITEM", text, evidence_id=evidence_id))
-            elif len(fold(text)) < MIN_QUOTE_CHARS:
-                result["codes"].append(_sentence("SHORT_QUOTE", text, evidence_id=evidence_id))
-            elif fold(text) not in fold(body):
+            elif not is_whole_sentence(text, body):
                 result["codes"].append(_sentence("UNSOURCED_QUOTE", text, evidence_id=evidence_id))
 
         elif kind == "computed":
@@ -277,14 +275,24 @@ def attack(text, payload):
     if not text:
         return {"admitted": False, "code": "EMPTY", "message": "Nothing pasted.", "text": text}
 
-    if len(fold(text)) < MIN_QUOTE_CHARS:
-        return {
-            "admitted": False,
-            "code": "SHORT_QUOTE",
-            "message": "Too short to carry a claim. The gate refuses it before it looks anywhere else.",
-            "text": text,
-            "min_chars": MIN_QUOTE_CHARS,
-        }
+    if not fold(text):
+        return {"admitted": False, "code": "EMPTY", "message": "Nothing pasted.", "text": text}
+
+    for rendered in payload.get("sentences") or []:
+        if fold(rendered.get("text")) == fold(text):
+            kind = rendered.get("kind")
+            label = {"template": "one of the rung's own procedural sentences",
+                     "quote": "a whole sentence of one of the evidence documents",
+                     "computed": "a date the engine recomputes from the case"}.get(kind, "part of this case")
+            return {
+                "admitted": True,
+                "as": kind,
+                "template_id": rendered.get("template_id"),
+                "evidence_id": rendered.get("evidence_id"),
+                "computed_id": rendered.get("computed_id"),
+                "message": "Admitted, because this is %s." % label,
+                "text": text,
+            }
 
     for template_id, source in templates.items():
         literal = _PLACEHOLDER.sub("\u2039slot\u2039", source)
@@ -308,12 +316,12 @@ def attack(text, payload):
             }
 
     for evidence_id, body in evidence.items():
-        if fold(text) in fold(body):
+        if is_whole_sentence(text, body):
             return {
                 "admitted": True,
                 "as": "quote",
                 "evidence_id": evidence_id,
-                "message": "Admitted, because these exact words are in the evidence. The letter will show which document they came from.",
+                "message": "Admitted, because this is one whole sentence of that document. The letter shows which document it came from.",
                 "text": text,
             }
 

@@ -33,6 +33,32 @@
     UNSOURCED_SENTENCE: "no evidence item contains this sentence"
   };
 
+  function sentences(text) {
+    var body = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
+    if (!body) return [];
+    return body.split(/(?<=[.!?])\s+(?=[A-Z"\u201c(])/).map(function (part) {
+      return part.trim();
+    }).filter(Boolean);
+  }
+
+  /* A quote is admitted only when it is one whole sentence of the source, start to
+     end. A fragment can invert the meaning of the sentence it was cut from, so
+     length is not the test; sentence boundaries are. */
+  function isWholeSentence(quote, source) {
+    var quoted = sentences(quote);
+    if (!quoted.length) return false;
+    var whole = sentences(source);
+    var width = quoted.length;
+    for (var start = 0; start + width <= whole.length; start++) {
+      var same = true;
+      for (var i = 0; i < width; i++) {
+        if (fold(whole[start + i]) !== fold(quoted[i])) { same = false; break; }
+      }
+      if (same) return true;
+    }
+    return false;
+  }
+
   function fold(text) {
     var s = String(text == null ? "" : text);
     s = s.replace(/\u2018|\u2019/g, "'").replace(/\u201c|\u201d/g, '"').replace(/\u00a0/g, " ");
@@ -138,9 +164,7 @@
         var body = evidence[s.evidence_id];
         if (body === undefined) {
           result.codes.push(ref("NO_EVIDENCE_ITEM", text, { evidence_id: s.evidence_id }));
-        } else if (fold(text).length < MIN_QUOTE_CHARS) {
-          result.codes.push(ref("SHORT_QUOTE", text, { evidence_id: s.evidence_id }));
-        } else if (fold(body).indexOf(fold(text)) < 0) {
+        } else if (!isWholeSentence(text, body)) {
           result.codes.push(ref("UNSOURCED_QUOTE", text, { evidence_id: s.evidence_id }));
         }
       } else if (kind === "computed") {
@@ -261,14 +285,19 @@
 
     if (!text) return { admitted: false, code: "EMPTY", message: "Nothing pasted.", text: text };
 
-    if (fold(text).length < MIN_QUOTE_CHARS) {
-      return {
-        admitted: false,
-        code: "SHORT_QUOTE",
-        message: "Too short to carry a claim. The gate refuses it before it looks anywhere else.",
-        text: text,
-        min_chars: MIN_QUOTE_CHARS
-      };
+    var rendered = payload.sentences || [];
+    for (i = 0; i < rendered.length; i++) {
+      if (fold(rendered[i].text) === fold(text)) {
+        var kind = rendered[i].kind;
+        var label = kind === "quote" ? "a whole sentence of one of the evidence documents"
+          : kind === "computed" ? "a date the engine recomputes from the case"
+          : "one of the rung's own procedural sentences";
+        return {
+          admitted: true, as: kind, template_id: rendered[i].template_id,
+          evidence_id: rendered[i].evidence_id, computed_id: rendered[i].computed_id,
+          message: "Admitted, because this is " + label + ".", text: text
+        };
+      }
     }
 
     for (key in templates) {
@@ -283,8 +312,8 @@
       }
     }
     for (key in evidence) {
-      if (fold(evidence[key]).indexOf(fold(text)) >= 0) {
-        return { admitted: true, as: "quote", evidence_id: key, message: "Admitted, because these exact words are in the evidence. The letter will show which document they came from.", text: text };
+      if (isWholeSentence(text, evidence[key])) {
+        return { admitted: true, as: "quote", evidence_id: key, message: "Admitted, because this is one whole sentence of that document. The letter shows which document it came from.", text: text };
       }
     }
 
@@ -305,5 +334,5 @@
     };
   }
 
-  return { fold: fold, substitute: substitute, check: check, attack: attack, CODES: CODES, MIN_QUOTE_CHARS: MIN_QUOTE_CHARS, numbersIn: numbersIn, overlap: overlap };
+  return { fold: fold, sentences: sentences, isWholeSentence: isWholeSentence, substitute: substitute, check: check, attack: attack, CODES: CODES, MIN_QUOTE_CHARS: MIN_QUOTE_CHARS, numbersIn: numbersIn, overlap: overlap };
 });

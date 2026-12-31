@@ -7,6 +7,31 @@
     "sentences": [
      {
       "kind": "template",
+      "template_id": "01.sender",
+      "text": "Sample Cardholder"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.sender_address",
+      "text": "One Example Street, Boise, Idaho"
+     },
+     {
+      "kind": "computed",
+      "computed_id": "notice_date_line",
+      "text": "2 January 2027"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_block",
+      "text": "Meridian Card Services"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_address",
+      "text": "Billing Inquiries, PO Box 4412, Boise, ID 83701"
+     },
+     {
+      "kind": "template",
       "template_id": "01.salutation",
       "text": "Dear Meridian Card Services,"
      },
@@ -156,6 +181,10 @@
      "ev-002": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
     },
     "templates": {
+     "01.sender": "{{consumer_name}}",
+     "01.sender_address": "One Example Street, Boise, Idaho",
+     "01.creditor_block": "{{creditor_name}}",
+     "01.creditor_address": "{{billing_inquiry_address}}",
      "01.salutation": "Dear {{creditor_name}},",
      "01.purpose": "I am writing to dispute a billing error on the account ending {{account_last4}}.",
      "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
@@ -183,6 +212,7 @@
      "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
      "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
      "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
+     "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
      "04.close": "Sincerely,",
      "04.signature": "{{consumer_name}}",
      "05.head": "Case closed on {{close_date}}.",
@@ -192,6 +222,7 @@
      "05.signature": "{{consumer_name}}"
     },
     "computed": {
+     "notice_date_line": "2 January 2027",
      "window_close": "The 60-day window for this notice closes on 31 January 2027.",
      "ack_due": "A written acknowledgment is due by 1 February 2027, 30 days after the notice.",
      "resolve_due": "The creditor must resolve the dispute by 3 March 2027, two complete billing cycles after the notice.",
@@ -286,6 +317,31 @@
    "payload": {
     "rung": "01-notice",
     "sentences": [
+     {
+      "kind": "template",
+      "template_id": "01.sender",
+      "text": "Sample Cardholder"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.sender_address",
+      "text": "One Example Street, Boise, Idaho"
+     },
+     {
+      "kind": "computed",
+      "computed_id": "notice_date_line",
+      "text": "2 January 2027"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_block",
+      "text": "Meridian Card Services"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_address",
+      "text": "Billing Inquiries, PO Box 4412, Boise, ID 83701"
+     },
      {
       "kind": "template",
       "template_id": "01.salutation",
@@ -434,6 +490,10 @@
      "ev-002": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
     },
     "templates": {
+     "01.sender": "{{consumer_name}}",
+     "01.sender_address": "One Example Street, Boise, Idaho",
+     "01.creditor_block": "{{creditor_name}}",
+     "01.creditor_address": "{{billing_inquiry_address}}",
      "01.salutation": "Dear {{creditor_name}},",
      "01.purpose": "I am writing to dispute a billing error on the account ending {{account_last4}}.",
      "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
@@ -461,6 +521,7 @@
      "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
      "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
      "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
+     "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
      "04.close": "Sincerely,",
      "04.signature": "{{consumer_name}}",
      "05.head": "Case closed on {{close_date}}.",
@@ -470,6 +531,7 @@
      "05.signature": "{{consumer_name}}"
     },
     "computed": {
+     "notice_date_line": "2 January 2027",
      "window_close": "The 60-day window for this notice closes on 31 January 2027.",
      "ack_due": "A written acknowledgment is due by 1 February 2027, 30 days after the notice.",
      "resolve_due": "The creditor must resolve the dispute by 3 March 2027, two complete billing cycles after the notice.",
@@ -564,6 +626,31 @@
    "payload": {
     "rung": "01-notice",
     "sentences": [
+     {
+      "kind": "template",
+      "template_id": "01.sender",
+      "text": "Sample Cardholder"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.sender_address",
+      "text": "One Example Street, Boise, Idaho"
+     },
+     {
+      "kind": "computed",
+      "computed_id": "notice_date_line",
+      "text": "2 January 2027"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_block",
+      "text": "Meridian Card Services"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_address",
+      "text": "Billing Inquiries, PO Box 4412, Boise, ID 83701"
+     },
      {
       "kind": "template",
       "template_id": "01.salutation",
@@ -715,6 +802,10 @@
      "ev-002": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
     },
     "templates": {
+     "01.sender": "{{consumer_name}}",
+     "01.sender_address": "One Example Street, Boise, Idaho",
+     "01.creditor_block": "{{creditor_name}}",
+     "01.creditor_address": "{{billing_inquiry_address}}",
      "01.salutation": "Dear {{creditor_name}},",
      "01.purpose": "I am writing to dispute a billing error on the account ending {{account_last4}}.",
      "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
@@ -742,6 +833,7 @@
      "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
      "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
      "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
+     "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
      "04.close": "Sincerely,",
      "04.signature": "{{consumer_name}}",
      "05.head": "Case closed on {{close_date}}.",
@@ -751,6 +843,7 @@
      "05.signature": "{{consumer_name}}"
     },
     "computed": {
+     "notice_date_line": "2 January 2027",
      "window_close": "The 60-day window for this notice closes on 31 January 2027.",
      "ack_due": "A written acknowledgment is due by 1 February 2027, 30 days after the notice.",
      "resolve_due": "The creditor must resolve the dispute by 3 March 2027, two complete billing cycles after the notice.",
@@ -845,6 +938,31 @@
    "payload": {
     "rung": "01-notice",
     "sentences": [
+     {
+      "kind": "template",
+      "template_id": "01.sender",
+      "text": "Sample Cardholder"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.sender_address",
+      "text": "One Example Street, Boise, Idaho"
+     },
+     {
+      "kind": "computed",
+      "computed_id": "notice_date_line",
+      "text": "2 January 2027"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_block",
+      "text": "Meridian Card Services"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_address",
+      "text": "Billing Inquiries, PO Box 4412, Boise, ID 83701"
+     },
      {
       "kind": "template",
       "template_id": "01.salutation",
@@ -996,6 +1114,10 @@
      "ev-002": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
     },
     "templates": {
+     "01.sender": "{{consumer_name}}",
+     "01.sender_address": "One Example Street, Boise, Idaho",
+     "01.creditor_block": "{{creditor_name}}",
+     "01.creditor_address": "{{billing_inquiry_address}}",
      "01.salutation": "Dear {{creditor_name}},",
      "01.purpose": "I am writing to dispute a billing error on the account ending {{account_last4}}.",
      "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
@@ -1023,6 +1145,7 @@
      "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
      "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
      "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
+     "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
      "04.close": "Sincerely,",
      "04.signature": "{{consumer_name}}",
      "05.head": "Case closed on {{close_date}}.",
@@ -1032,6 +1155,7 @@
      "05.signature": "{{consumer_name}}"
     },
     "computed": {
+     "notice_date_line": "2 January 2027",
      "window_close": "The 60-day window for this notice closes on 31 January 2027.",
      "ack_due": "A written acknowledgment is due by 1 February 2027, 30 days after the notice.",
      "resolve_due": "The creditor must resolve the dispute by 3 March 2027, two complete billing cycles after the notice.",
@@ -1126,6 +1250,31 @@
    "payload": {
     "rung": "01-notice",
     "sentences": [
+     {
+      "kind": "template",
+      "template_id": "01.sender",
+      "text": "Sample Cardholder"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.sender_address",
+      "text": "One Example Street, Boise, Idaho"
+     },
+     {
+      "kind": "computed",
+      "computed_id": "notice_date_line",
+      "text": "2 January 2027"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_block",
+      "text": "Meridian Card Services"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_address",
+      "text": "Billing Inquiries, PO Box 4412, Boise, ID 83701"
+     },
      {
       "kind": "template",
       "template_id": "01.salutation",
@@ -1277,6 +1426,10 @@
      "ev-002": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
     },
     "templates": {
+     "01.sender": "{{consumer_name}}",
+     "01.sender_address": "One Example Street, Boise, Idaho",
+     "01.creditor_block": "{{creditor_name}}",
+     "01.creditor_address": "{{billing_inquiry_address}}",
      "01.salutation": "Dear {{creditor_name}},",
      "01.purpose": "I am writing to dispute a billing error on the account ending {{account_last4}}.",
      "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
@@ -1304,6 +1457,7 @@
      "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
      "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
      "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
+     "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
      "04.close": "Sincerely,",
      "04.signature": "{{consumer_name}}",
      "05.head": "Case closed on {{close_date}}.",
@@ -1313,6 +1467,7 @@
      "05.signature": "{{consumer_name}}"
     },
     "computed": {
+     "notice_date_line": "2 January 2027",
      "window_close": "The 60-day window for this notice closes on 31 January 2027.",
      "ack_due": "A written acknowledgment is due by 1 February 2027, 30 days after the notice.",
      "resolve_due": "The creditor must resolve the dispute by 3 March 2027, two complete billing cycles after the notice.",
@@ -1407,6 +1562,31 @@
    "payload": {
     "rung": "01-notice",
     "sentences": [
+     {
+      "kind": "template",
+      "template_id": "01.sender",
+      "text": "Sample Cardholder"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.sender_address",
+      "text": "One Example Street, Boise, Idaho"
+     },
+     {
+      "kind": "computed",
+      "computed_id": "notice_date_line",
+      "text": "2 January 2027"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_block",
+      "text": "Meridian Card Services"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_address",
+      "text": "Billing Inquiries, PO Box 4412, Boise, ID 83701"
+     },
      {
       "kind": "template",
       "template_id": "01.salutation",
@@ -1558,6 +1738,10 @@
      "ev-002": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
     },
     "templates": {
+     "01.sender": "{{consumer_name}}",
+     "01.sender_address": "One Example Street, Boise, Idaho",
+     "01.creditor_block": "{{creditor_name}}",
+     "01.creditor_address": "{{billing_inquiry_address}}",
      "01.salutation": "Dear {{creditor_name}},",
      "01.purpose": "I am writing to dispute a billing error on the account ending {{account_last4}}.",
      "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
@@ -1585,6 +1769,7 @@
      "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
      "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
      "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
+     "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
      "04.close": "Sincerely,",
      "04.signature": "{{consumer_name}}",
      "05.head": "Case closed on {{close_date}}.",
@@ -1594,6 +1779,7 @@
      "05.signature": "{{consumer_name}}"
     },
     "computed": {
+     "notice_date_line": "2 January 2027",
      "window_close": "The 60-day window for this notice closes on 31 January 2027.",
      "ack_due": "A written acknowledgment is due by 1 February 2027, 30 days after the notice.",
      "resolve_due": "The creditor must resolve the dispute by 3 March 2027, two complete billing cycles after the notice.",
@@ -1688,6 +1874,31 @@
    "payload": {
     "rung": "01-notice",
     "sentences": [
+     {
+      "kind": "template",
+      "template_id": "01.sender",
+      "text": "Sample Cardholder"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.sender_address",
+      "text": "One Example Street, Boise, Idaho"
+     },
+     {
+      "kind": "computed",
+      "computed_id": "notice_date_line",
+      "text": "2 January 2027"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_block",
+      "text": "Meridian Card Services"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_address",
+      "text": "Billing Inquiries, PO Box 4412, Boise, ID 83701"
+     },
      {
       "kind": "template",
       "template_id": "01.salutation",
@@ -1839,6 +2050,10 @@
      "ev-002": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
     },
     "templates": {
+     "01.sender": "{{consumer_name}}",
+     "01.sender_address": "One Example Street, Boise, Idaho",
+     "01.creditor_block": "{{creditor_name}}",
+     "01.creditor_address": "{{billing_inquiry_address}}",
      "01.salutation": "Dear {{creditor_name}},",
      "01.purpose": "I am writing to dispute a billing error on the account ending {{account_last4}}.",
      "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b), and 4300 other people sent one.",
@@ -1866,6 +2081,7 @@
      "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
      "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
      "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
+     "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
      "04.close": "Sincerely,",
      "04.signature": "{{consumer_name}}",
      "05.head": "Case closed on {{close_date}}.",
@@ -1875,6 +2091,7 @@
      "05.signature": "{{consumer_name}}"
     },
     "computed": {
+     "notice_date_line": "2 January 2027",
      "window_close": "The 60-day window for this notice closes on 31 January 2027.",
      "ack_due": "A written acknowledgment is due by 1 February 2027, 30 days after the notice.",
      "resolve_due": "The creditor must resolve the dispute by 3 March 2027, two complete billing cycles after the notice.",
@@ -1969,6 +2186,31 @@
    "payload": {
     "rung": "01-notice",
     "sentences": [
+     {
+      "kind": "template",
+      "template_id": "01.sender",
+      "text": "Sample Cardholder"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.sender_address",
+      "text": "One Example Street, Boise, Idaho"
+     },
+     {
+      "kind": "computed",
+      "computed_id": "notice_date_line",
+      "text": "2 January 2027"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_block",
+      "text": "Meridian Card Services"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_address",
+      "text": "Billing Inquiries, PO Box 4412, Boise, ID 83701"
+     },
      {
       "kind": "template",
       "template_id": "01.salutation",
@@ -2120,6 +2362,10 @@
      "ev-002": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
     },
     "templates": {
+     "01.sender": "{{consumer_name}}",
+     "01.sender_address": "One Example Street, Boise, Idaho",
+     "01.creditor_block": "{{creditor_name}}",
+     "01.creditor_address": "{{billing_inquiry_address}}",
      "01.salutation": "Dear {{creditor_name}},",
      "01.purpose": "I am writing to dispute a billing error on the account ending {{account_last4}}.",
      "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
@@ -2147,6 +2393,7 @@
      "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
      "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
      "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
+     "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
      "04.close": "Sincerely,",
      "04.signature": "{{consumer_name}}",
      "05.head": "Case closed on {{close_date}}.",
@@ -2156,6 +2403,7 @@
      "05.signature": "{{consumer_name}}"
     },
     "computed": {
+     "notice_date_line": "2 January 2027",
      "window_close": "The 60-day window for this notice closes on 31 January 2027.",
      "ack_due": "A written acknowledgment is due by 1 February 2027, 30 days after the notice.",
      "resolve_due": "The creditor must resolve the dispute by 3 March 2027, two complete billing cycles after the notice.",
@@ -2250,6 +2498,31 @@
    "payload": {
     "rung": "01-notice",
     "sentences": [
+     {
+      "kind": "template",
+      "template_id": "01.sender",
+      "text": "Sample Cardholder"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.sender_address",
+      "text": "One Example Street, Boise, Idaho"
+     },
+     {
+      "kind": "computed",
+      "computed_id": "notice_date_line",
+      "text": "2 January 2027"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_block",
+      "text": "Meridian Card Services"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_address",
+      "text": "Billing Inquiries, PO Box 4412, Boise, ID 83701"
+     },
      {
       "kind": "template",
       "template_id": "01.salutation",
@@ -2401,6 +2674,10 @@
      "ev-002": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
     },
     "templates": {
+     "01.sender": "{{consumer_name}}",
+     "01.sender_address": "One Example Street, Boise, Idaho",
+     "01.creditor_block": "{{creditor_name}}",
+     "01.creditor_address": "{{billing_inquiry_address}}",
      "01.salutation": "Dear {{creditor_name}},",
      "01.purpose": "I am writing to dispute a billing error on the account ending {{account_last4}}.",
      "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
@@ -2428,6 +2705,7 @@
      "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
      "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
      "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
+     "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
      "04.close": "Sincerely,",
      "04.signature": "{{consumer_name}}",
      "05.head": "Case closed on {{close_date}}.",
@@ -2437,6 +2715,7 @@
      "05.signature": "{{consumer_name}}"
     },
     "computed": {
+     "notice_date_line": "2 January 2027",
      "window_close": "The 60-day window for this notice closes on 31 January 2027.",
      "ack_due": "A written acknowledgment is due by 1 February 2027, 30 days after the notice.",
      "resolve_due": "The creditor must resolve the dispute by 3 March 2027, two complete billing cycles after the notice.",
@@ -2531,6 +2810,31 @@
    "payload": {
     "rung": "01-notice",
     "sentences": [
+     {
+      "kind": "template",
+      "template_id": "01.sender",
+      "text": "Sample Cardholder"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.sender_address",
+      "text": "One Example Street, Boise, Idaho"
+     },
+     {
+      "kind": "computed",
+      "computed_id": "nope",
+      "text": "2 January 2027"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_block",
+      "text": "Meridian Card Services"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_address",
+      "text": "Billing Inquiries, PO Box 4412, Boise, ID 83701"
+     },
      {
       "kind": "template",
       "template_id": "01.salutation",
@@ -2682,6 +2986,10 @@
      "ev-002": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
     },
     "templates": {
+     "01.sender": "{{consumer_name}}",
+     "01.sender_address": "One Example Street, Boise, Idaho",
+     "01.creditor_block": "{{creditor_name}}",
+     "01.creditor_address": "{{billing_inquiry_address}}",
      "01.salutation": "Dear {{creditor_name}},",
      "01.purpose": "I am writing to dispute a billing error on the account ending {{account_last4}}.",
      "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
@@ -2709,6 +3017,7 @@
      "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
      "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
      "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
+     "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
      "04.close": "Sincerely,",
      "04.signature": "{{consumer_name}}",
      "05.head": "Case closed on {{close_date}}.",
@@ -2718,6 +3027,7 @@
      "05.signature": "{{consumer_name}}"
     },
     "computed": {
+     "notice_date_line": "2 January 2027",
      "window_close": "The 60-day window for this notice closes on 31 January 2027.",
      "ack_due": "A written acknowledgment is due by 1 February 2027, 30 days after the notice.",
      "resolve_due": "The creditor must resolve the dispute by 3 March 2027, two complete billing cycles after the notice.",
@@ -2812,6 +3122,31 @@
    "payload": {
     "rung": "01-notice",
     "sentences": [
+     {
+      "kind": "template",
+      "template_id": "01.sender",
+      "text": "Sample Cardholder"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.sender_address",
+      "text": "One Example Street, Boise, Idaho"
+     },
+     {
+      "kind": "computed",
+      "computed_id": "notice_date_line",
+      "text": "2 January 2027"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_block",
+      "text": "Meridian Card Services"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_address",
+      "text": "Billing Inquiries, PO Box 4412, Boise, ID 83701"
+     },
      {
       "kind": "template",
       "template_id": "01.salutation",
@@ -2967,6 +3302,10 @@
      "ev-002": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
     },
     "templates": {
+     "01.sender": "{{consumer_name}}",
+     "01.sender_address": "One Example Street, Boise, Idaho",
+     "01.creditor_block": "{{creditor_name}}",
+     "01.creditor_address": "{{billing_inquiry_address}}",
      "01.salutation": "Dear {{creditor_name}},",
      "01.purpose": "I am writing to dispute a billing error on the account ending {{account_last4}}.",
      "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
@@ -2994,6 +3333,7 @@
      "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
      "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
      "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
+     "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
      "04.close": "Sincerely,",
      "04.signature": "{{consumer_name}}",
      "05.head": "Case closed on {{close_date}}.",
@@ -3003,6 +3343,7 @@
      "05.signature": "{{consumer_name}}"
     },
     "computed": {
+     "notice_date_line": "2 January 2027",
      "window_close": "The 60-day window for this notice closes on 31 January 2027.",
      "ack_due": "A written acknowledgment is due by 1 February 2027, 30 days after the notice.",
      "resolve_due": "The creditor must resolve the dispute by 3 March 2027, two complete billing cycles after the notice.",
@@ -3097,6 +3438,31 @@
    "payload": {
     "rung": "01-notice",
     "sentences": [
+     {
+      "kind": "template",
+      "template_id": "01.sender",
+      "text": "Sample Cardholder"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.sender_address",
+      "text": "One Example Street, Boise, Idaho"
+     },
+     {
+      "kind": "computed",
+      "computed_id": "notice_date_line",
+      "text": "2 January 2027"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_block",
+      "text": "Meridian Card Services"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_address",
+      "text": "Billing Inquiries, PO Box 4412, Boise, ID 83701"
+     },
      {
       "kind": "template",
       "template_id": "01.salutation",
@@ -3258,6 +3624,10 @@
      "ev-002": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
     },
     "templates": {
+     "01.sender": "{{consumer_name}}",
+     "01.sender_address": "One Example Street, Boise, Idaho",
+     "01.creditor_block": "{{creditor_name}}",
+     "01.creditor_address": "{{billing_inquiry_address}}",
      "01.salutation": "Dear {{creditor_name}},",
      "01.purpose": "I am writing to dispute a billing error on the account ending {{account_last4}}.",
      "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
@@ -3285,6 +3655,7 @@
      "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
      "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
      "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
+     "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
      "04.close": "Sincerely,",
      "04.signature": "{{consumer_name}}",
      "05.head": "Case closed on {{close_date}}.",
@@ -3294,6 +3665,7 @@
      "05.signature": "{{consumer_name}}"
     },
     "computed": {
+     "notice_date_line": "2 January 2027",
      "window_close": "The 60-day window for this notice closes on 31 January 2027.",
      "ack_due": "A written acknowledgment is due by 1 February 2027, 30 days after the notice.",
      "resolve_due": "The creditor must resolve the dispute by 3 March 2027, two complete billing cycles after the notice.",
@@ -3388,6 +3760,31 @@
    "payload": {
     "rung": "01-notice",
     "sentences": [
+     {
+      "kind": "template",
+      "template_id": "01.sender",
+      "text": "Sample Cardholder"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.sender_address",
+      "text": "One Example Street, Boise, Idaho"
+     },
+     {
+      "kind": "computed",
+      "computed_id": "notice_date_line",
+      "text": "2 January 2027"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_block",
+      "text": "Meridian Card Services"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_address",
+      "text": "Billing Inquiries, PO Box 4412, Boise, ID 83701"
+     },
      {
       "kind": "template",
       "template_id": "01.salutation",
@@ -3539,6 +3936,10 @@
      "ev-002": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
     },
     "templates": {
+     "01.sender": "{{consumer_name}}",
+     "01.sender_address": "One Example Street, Boise, Idaho",
+     "01.creditor_block": "{{creditor_name}}",
+     "01.creditor_address": "{{billing_inquiry_address}}",
      "01.salutation": "Dear {{creditor_name}},",
      "01.purpose": "I am writing to dispute a billing error on the account ending {{account_last4}}.",
      "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
@@ -3566,6 +3967,7 @@
      "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
      "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
      "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
+     "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
      "04.close": "Sincerely,",
      "04.signature": "{{consumer_name}}",
      "05.head": "Case closed on {{close_date}}.",
@@ -3575,6 +3977,7 @@
      "05.signature": "{{consumer_name}}"
     },
     "computed": {
+     "notice_date_line": "2 January 2027",
      "window_close": "The 60-day window for this notice closes on 31 January 2027.",
      "ack_due": "A written acknowledgment is due by 1 February 2027, 30 days after the notice.",
      "resolve_due": "The creditor must resolve the dispute by 3 March 2027, two complete billing cycles after the notice.",
@@ -3669,6 +4072,31 @@
    "payload": {
     "rung": "01-notice",
     "sentences": [
+     {
+      "kind": "template",
+      "template_id": "01.sender",
+      "text": "Sample Cardholder"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.sender_address",
+      "text": "One Example Street, Boise, Idaho"
+     },
+     {
+      "kind": "computed",
+      "computed_id": "notice_date_line",
+      "text": "2 January 2027"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_block",
+      "text": "Meridian Card Services"
+     },
+     {
+      "kind": "template",
+      "template_id": "01.creditor_address",
+      "text": "Billing Inquiries, PO Box 4412, Boise, ID 83701"
+     },
      {
       "kind": "template",
       "template_id": "01.salutation",
@@ -3819,6 +4247,10 @@
      "ev-002": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
     },
     "templates": {
+     "01.sender": "{{consumer_name}}",
+     "01.sender_address": "One Example Street, Boise, Idaho",
+     "01.creditor_block": "{{creditor_name}}",
+     "01.creditor_address": "{{billing_inquiry_address}}",
      "01.salutation": "Dear {{creditor_name}},",
      "01.purpose": "I am writing to dispute a billing error on the account ending {{account_last4}}.",
      "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
@@ -3846,6 +4278,7 @@
      "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
      "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
      "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
+     "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
      "04.close": "Sincerely,",
      "04.signature": "{{consumer_name}}",
      "05.head": "Case closed on {{close_date}}.",
@@ -3855,6 +4288,7 @@
      "05.signature": "{{consumer_name}}"
     },
     "computed": {
+     "notice_date_line": "2 January 2027",
      "window_close": "The 60-day window for this notice closes on 31 January 2027.",
      "ack_due": "A written acknowledgment is due by 1 February 2027, 30 days after the notice.",
      "resolve_due": "The creditor must resolve the dispute by 3 March 2027, two complete billing cycles after the notice.",
@@ -3990,6 +4424,31 @@
  "base": {
   "rung": "01-notice",
   "sentences": [
+   {
+    "kind": "template",
+    "template_id": "01.sender",
+    "text": "Sample Cardholder"
+   },
+   {
+    "kind": "template",
+    "template_id": "01.sender_address",
+    "text": "One Example Street, Boise, Idaho"
+   },
+   {
+    "kind": "computed",
+    "computed_id": "notice_date_line",
+    "text": "2 January 2027"
+   },
+   {
+    "kind": "template",
+    "template_id": "01.creditor_block",
+    "text": "Meridian Card Services"
+   },
+   {
+    "kind": "template",
+    "template_id": "01.creditor_address",
+    "text": "Billing Inquiries, PO Box 4412, Boise, ID 83701"
+   },
    {
     "kind": "template",
     "template_id": "01.salutation",
@@ -4141,6 +4600,10 @@
    "ev-002": "We have reviewed your request and cannot offer a refund because the item was delivered as described. This is our final position."
   },
   "templates": {
+   "01.sender": "{{consumer_name}}",
+   "01.sender_address": "One Example Street, Boise, Idaho",
+   "01.creditor_block": "{{creditor_name}}",
+   "01.creditor_address": "{{billing_inquiry_address}}",
    "01.salutation": "Dear {{creditor_name}},",
    "01.purpose": "I am writing to dispute a billing error on the account ending {{account_last4}}.",
    "01.basis": "This letter is a billing error notice under 12 CFR 1026.13(b).",
@@ -4168,6 +4631,7 @@
    "04.facts": "The notice was sent on {{notice_sent}}. The amount in dispute is {{amount}}.",
    "04.ack": "What arrived in writing from the creditor: {{ack_status}}.",
    "04.ask": "I am asking for the credit of {{amount}} and for the written explanation described in 12 CFR 1026.13(f)(1).",
+   "04.regulator": "If the account is not corrected, I will file a complaint with the Consumer Financial Protection Bureau at consumerfinance.gov/complaint, and send this letter with it.",
    "04.close": "Sincerely,",
    "04.signature": "{{consumer_name}}",
    "05.head": "Case closed on {{close_date}}.",
@@ -4177,6 +4641,7 @@
    "05.signature": "{{consumer_name}}"
   },
   "computed": {
+   "notice_date_line": "2 January 2027",
    "window_close": "The 60-day window for this notice closes on 31 January 2027.",
    "ack_due": "A written acknowledgment is due by 1 February 2027, 30 days after the notice.",
    "resolve_due": "The creditor must resolve the dispute by 3 March 2027, two complete billing cycles after the notice.",

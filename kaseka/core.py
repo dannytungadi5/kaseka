@@ -46,6 +46,36 @@ def numbers_in(text):
     return _NUM.findall(text or "")
 
 
+_SENTENCE_BREAK = re.compile(r'(?<=[.!?])\s+(?=[A-Z"\u201c(])')
+
+
+def sentences(text):
+    """Split a document into sentences. A quote must be one of these whole."""
+    body = norm(text)
+    if not body:
+        return []
+    return [part.strip() for part in _SENTENCE_BREAK.split(body) if part.strip()]
+
+
+def is_whole_sentence(quote, source):
+    """True only when the quote is a complete sentence of the source, start to end.
+
+    Length is not the property that matters. A fragment that happens to sit inside
+    a sentence can invert its meaning ("cannot offer a refund because the item was
+    delivered as described" is the opposite of the sentence it was cut from), so a
+    quote is admitted only when it is one whole sentence and nothing less.
+    """
+    quoted = sentences(quote)
+    if not quoted:
+        return False
+    whole = sentences(source)
+    width = len(quoted)
+    for start in range(0, len(whole) - width + 1):
+        if [norm(part) for part in whole[start:start + width]] == [norm(part) for part in quoted]:
+            return True
+    return False
+
+
 def digits_key(token):
     """Compare 1,026.00 and 1026.00 as the same figure."""
     return token.replace(",", "")
