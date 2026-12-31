@@ -37,7 +37,24 @@
   function sentences(text) {
     var body = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
     if (!body) return [];
-    return body.split(/(?<=[.!?])\s+(?=[A-Z"\u201c(0-9$])/).map(function (part) {
+    // split without lookbehind: older Safari and iOS either reject the syntax or the
+    // regex silently never matches, and a sentence splitter does not need it
+    var parts = [];
+    var rest = String(body);
+    while (rest.length) {
+      var cut = -1;
+      for (var i = 0; i < rest.length - 1; i++) {
+        if ((rest[i] === "." || rest[i] === "!" || rest[i] === "?") && /\s/.test(rest[i + 1]) && /[A-Z"\u201c(0-9$]/.test(rest[i + 2] || "")) {
+          cut = i + 1;
+          break;
+        }
+      }
+      if (cut === -1) break;
+      parts.push(rest.slice(0, cut));
+      rest = rest.slice(cut).replace(/^\s+/, "");
+    }
+    if (rest.length) parts.push(rest);
+    return parts.map(function (part) {
       return part.trim();
     }).filter(Boolean);
   }
@@ -101,7 +118,7 @@
         differs.push("the full stop at the end");
       }
       if (differs.length) {
-        return "Refused. The words are " + nearest.evidence_id + "'s, but not character for character: " +
+        return "Refused. The words are " + nearest.evidence_id + "'s, but not character for character, spacing aside: " +
           differs.join(" and ") + ". A quote enters a letter exactly as the document writes it, so paste the line as it stands.";
       }
       return "Refused. Every word of this sentence appears in " + nearest.evidence_id +

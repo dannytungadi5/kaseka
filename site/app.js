@@ -124,7 +124,7 @@
       if (item.doc) item.doc.hidden = status !== "filed";
     });
     $("clock-state").textContent = !clock.started
-      ? "nothing filed yet: the clock has not run"
+      ? "replay at day 0: the clock has not run, so this panel shows the case before any rung fired. The folder below is the finished case."
       : filed === 0
         ? "clock running, nothing filed yet"
         : filed + " of " + ladderRows.length + " rungs filed, in order";
@@ -224,7 +224,23 @@
   /* ---------- a CTA takes the keyboard with it ---------- */
   Array.prototype.forEach.call(document.querySelectorAll('.cta[href="#gate"]'), function (link) {
     link.addEventListener("click", function () {
-      window.setTimeout(function () { input.focus({ preventScroll: true }); }, 60);
+      window.setTimeout(function () {
+        if (!input) return;
+        input.focus({ preventScroll: true });
+        // one screen should hold both the gate's heading and the field the reader types
+        // into: scroll to the panel when they fit together, to the field when they do not
+        var bar = document.getElementById("section-tabs");
+        var barH = bar && getComputedStyle(bar).display !== "none" ? bar.getBoundingClientRect().height : 0;
+        var gate = document.getElementById("gate");
+        var room = window.innerHeight - barH - 20;
+        var need = gate ? input.getBoundingClientRect().bottom - gate.getBoundingClientRect().top : Infinity;
+        if (gate && need <= room) {
+          var top = gate.getBoundingClientRect().top + window.scrollY - barH - 10;
+          window.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" });
+        } else {
+          input.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+        }
+      }, 60);
     });
   });
 
@@ -726,7 +742,10 @@
     bar.setAttribute("aria-label", "One tab per filed document");
     var panels = el("div", "tabpanels");
 
-    function select(index) {
+    function select(index, silent) {
+      if (!silent && D.documents[index] && window.history && history.replaceState) {
+        history.replaceState(null, "", "#" + String(D.documents[index].filename).replace(/\.txt$/, ""));
+      }
       Array.prototype.forEach.call(bar.children, function (tab, i) {
         tab.classList.toggle("active", i === index);
         tab.setAttribute("aria-selected", i === index ? "true" : "false");
@@ -736,6 +755,13 @@
         panel.hidden = i !== index;
       });
     }
+
+    // a reload on desktop lands on the document that was open, like the section tabs
+    var wanted = (window.location.hash || "").slice(1);
+    var startAt = 0;
+    D.documents.forEach(function (doc, index) {
+      if (wanted && String(doc.filename).replace(/\.txt$/, "") === wanted) startAt = index;
+    });
 
     D.documents.forEach(function (doc, index) {
       var tab = el("button", "tab", String(doc.filename).replace(/\.txt$/, ""));
@@ -785,7 +811,7 @@
 
     host.appendChild(bar);
     host.appendChild(panels);
-    select(0);
+    select(startAt, true);
   })();
 
   /* ---------- portrait: one section per tab ----------
@@ -843,10 +869,10 @@
     // carrying a constant: a fixed offset clipped the panel under the bar
     function tabOffset() {
       var bar = document.getElementById("section-tabs");
-      var header = document.querySelector("header");
-      var barH = bar ? bar.getBoundingClientRect().height : 40;
-      var headH = header ? Math.max(0, header.getBoundingClientRect().height) : 64;
-      return Math.round(barH + Math.min(headH, 64));
+      var nav = document.querySelector(".nav");
+      var barH = bar ? bar.getBoundingClientRect().height : 0;
+      var navH = nav ? Math.max(0, nav.getBoundingClientRect().height) : 0;
+      return Math.round(barH + navH);
     }
 
     function panelFor(hash) {
@@ -914,7 +940,7 @@
       built = null;
     }
 
-    function pick(index, scroll) {
+    function pick(index, scroll, silent) {
       if (!built) return;
       built.forEach(function (entry, i) {
         entry.panel.classList.toggle("active", i === index);
@@ -928,7 +954,7 @@
         var left = button.offsetLeft - (bar.clientWidth - button.offsetWidth) / 2;
         bar.scrollTo({ left: Math.max(0, left), behavior: reduce ? "auto" : "smooth" });
       }
-      if (built[index].hash && window.history && history.replaceState) {
+      if (!silent && built[index].hash && window.history && history.replaceState) {
         history.replaceState(null, "", built[index].hash);
       }
       if (scroll) {
@@ -956,7 +982,9 @@
         build();
         if (!built.some(function (entry) { return entry.panel.classList.contains("active"); })) {
           var fromHash = panelFor((window.location.hash || "").slice(1));
-          pick(fromHash >= 0 ? fromHash : 0, false);
+          // the first build never writes the hash: writing it scrolled the page on load,
+          // which put the headline under the sticky bar on the first screen
+          pick(fromHash >= 0 ? fromHash : 0, false, true);
         }
         heroSide.style.display = built ? "none" : "";
       } else {
@@ -1135,7 +1163,7 @@
       ["status", panel.status],
       ["compute required", panel.sprite_state === "not_created" ? "none" : panel.sprite_state],
       ["items in the folder", panel.folder.files + ": " + panel.folder.documents_filed +
-        " documents, the state file, the evidence folder"],
+        " documents, the state file, and 4 evidence files in the 01-evidence subfolder"],
       ["documents filed", panel.folder.documents_filed],
       ["evidence items", panel.folder.evidence_items],
       ["letters accepted", panel.gate.letters_accepted + " of " + panel.gate.letters_built],

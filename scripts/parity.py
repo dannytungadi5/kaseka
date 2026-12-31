@@ -227,6 +227,12 @@ ATTACKS = [
     "",
     "  cannot   offer a refund  ",
     "We have reviewed your request",
+    # the same sentence with only its case, punctuation or quoting changed: the two gates
+    # have to refuse for the same reason and say the same words
+    "we have reviewed your request and cannot offer a refund because the item was delivered as described.",
+    "WE HAVE REVIEWED YOUR REQUEST AND CANNOT OFFER A REFUND BECAUSE THE ITEM WAS DELIVERED AS DESCRIBED.",
+    "We have reviewed your request and cannot offer a refund because the item was delivered as described",
+    '"We have reviewed your request and cannot offer a refund because the item was delivered as described."',
 ]
 
 
@@ -301,6 +307,10 @@ def main():
     for attack, jsattack in zip(attack_vectors, js["attack"]):
         py = gate.attack(attack["text"], payload)
         same = (py["admitted"] == jsattack["admitted"]) and (py.get("code") == jsattack.get("code")) and (py.get("as") == jsattack.get("as"))
+        # two gates that refuse for the same reason but say different things are not one gate
+        if py.get("message") != jsattack.get("message"):
+            same = False
+            print("%-12s TEXT py=%r js=%r" % (attack["name"], (py.get("message") or "")[:70], (jsattack.get("message") or "")[:70]))
         if not same:
             failures += 1
         print(

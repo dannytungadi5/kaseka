@@ -49,7 +49,9 @@ h1 .strike::after{content:"";position:absolute;left:-.02em;right:-.02em;bottom:-
 /* body copy is justified; the letter document and the mono labels are not */
 .lede,.band-sub,.box p,.aside,.scale,.proof-foot,.step p,.why p,.tabpanel .tl-doc{text-align:justify;hyphens:auto;-webkit-hyphens:auto;hyphenate-limit-chars:6 3 3}
 .lede b{font-weight:600;color:var(--ink)}
-.hero-actions{display:flex;align-items:center;gap:18px;margin:28px 0 0;flex-wrap:wrap}
+.hero-what{margin:0 0 10px;font-size:19px;line-height:1.35;letter-spacing:-.01em;color:var(--ink);font-weight:600;max-width:44ch}
+.hero-diff{margin:0 0 22px;font-size:15px;line-height:1.6;color:var(--soft);max-width:56ch}
+.hero-actions{display:flex;align-items:center;gap:18px;margin:0;flex-wrap:wrap}
 .cta-lg{padding:16px 22px;font-size:11.5px}
 .ghost{font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--soft);
   border-bottom:1px solid var(--ink);padding-bottom:3px;display:inline-block}
@@ -465,6 +467,25 @@ footer{border-top:1px solid var(--ink);padding:26px 0 44px}
 .fbrand{color:var(--ink)}
 .small{margin:14px 0 0;font-size:12px;line-height:1.6;color:var(--mute);max-width:78ch}
 
+
+/* ---------- the middle band, 781 to 1000 ----------
+   Moving the tabbed layout down to 780 left a band that inherited the desktop header
+   and the three-column source cells without the width for either: the nav wrapped to
+   two lines per item and the cells squeezed to 93px. This band is designed: compact
+   header, and the sources become a list. */
+@media (min-width:781px) and (max-width:1000px){
+  .nav-inner{height:64px;gap:14px}
+  .navlinks{display:none}
+  .brand-tag{display:none}
+  .nav .cta{padding:11px 14px;font-size:10px}
+  .cta-full{display:none}
+  .cta-short{display:inline}
+  .sources{grid-template-columns:1fr}
+  .src{border-right:0;border-bottom:1px solid var(--line);padding:13px 15px}
+  .src:last-child{border-bottom:0}
+  .land-block{grid-template-columns:150px minmax(0,1fr);gap:26px}
+}
+
 /* ---------- responsive ---------- */
 @media (max-width:780px){
   .flow{grid-template-columns:1fr;border-bottom:0}
@@ -520,6 +541,9 @@ footer{border-top:1px solid var(--ink);padding:26px 0 44px}
     letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
 }
 @media print{
+  /* a judge's Ctrl+P does not print backgrounds by default, and the strike, the badge
+     and the red rules are all backgrounds: ask for them explicitly */
+  html,body,body *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important}
   .nav,.section-tabs,.hero-actions,.bind-note,.doc-foot .more{display:none!important}
   .band,.tabpanel,.ptab{display:block!important}
   .land-foot{display:none!important}

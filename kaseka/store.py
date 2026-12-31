@@ -7,8 +7,11 @@ claim, so the interface is written once and two backends implement it:
   LocalStore  a real folder on disk, used by every test and by the local build
   BoxStore    the same folder in Box, through the Sprites connector gateway
 
-BoxStore has never been run. It is here so the swap is a one-line change once the
-grant is checked, and it raises rather than pretend when it has no gateway.
+BoxStore is the backend the worked sample was filed with: the probe in
+fixtures/box-probe-live.json and the listing the page reads both come from it,
+through the Sprite's connector gateway. It raises rather than pretend when it has
+no gateway, and it refuses to replace a document, because Box on the free plan
+keeps a new version but cannot show it.
 """
 import json
 import os

@@ -422,6 +422,12 @@ def attack(text, payload):
 
     # the words are all there: name the character-level difference, if that is all it is
     message = "Refused. No evidence item contains these words, so this sentence cannot enter a letter."
+    if nearest and nearest.get("overlap") is not None and 0 < nearest.get("overlap") < 0.999:
+        message = (
+            "Refused. This sentence is not one whole sentence of any evidence item. The closest, "
+            + str(nearest.get("evidence_id")) + ", contains " + str(int(round(nearest.get("overlap") * 100)))
+            + "% of its words, which is not the same as containing the sentence."
+        )
     if nearest and nearest.get("overlap", 0) >= 0.999:
         body_raw = str(nearest.get("body") or "")
         body_low = body_raw.lower()
@@ -432,21 +438,21 @@ def attack(text, payload):
         differs = []
         if re.match(r'^[\s]*["\u201c\'\u2018]', text) and unquoted.lower() in body_low:
             differs.append("the quotation marks around it")
-        elif re.match(r"^[a-z]", text) and (text[0].upper() + low[1:]) in body_raw:
-            differs.append("the capital letter it starts with")
+        elif low in body_low and text not in body_raw:
+            differs.append("the capital letters")
         elif bare != text and bare.lower() in body_low:
             differs.append("the punctuation at the end")
         elif bare == text and (low + ".") in body_low:
             differs.append("the full stop at the end")
         if differs:
             message = (
-                "Refused. The words are " + str(nearest.get("evidence_id")) + "'s, but not character for character: "
-                + " and ".join(differs) + ". A quote enters a letter exactly as the document writes it."
+                "Refused. The words are " + str(nearest.get("evidence_id")) + "'s, but not character for character, spacing aside: "
+                + " and ".join(differs) + ". A quote enters a letter exactly as the document writes it, so paste the line as it stands."
             )
         else:
             message = (
                 "Refused. Every word of this sentence appears in " + str(nearest.get("evidence_id"))
-                + ", but not as one whole sentence of it. A quote has to be a complete sentence."
+                + ", but not as one whole sentence of it. A quote has to be a complete sentence, so this one cannot enter a letter."
             )
     return {
         "admitted": False,
