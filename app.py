@@ -10,6 +10,7 @@ import json
 import os
 import re
 import sys
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -24,6 +25,61 @@ SITE = os.path.join(ROOT, "site")
 LIVE_ROOT = os.path.join(ROOT, "runtime")
 SAMPLE_ROOT = os.path.join(ROOT, "runtime", "fixture")
 SAMPLE_CASE = "ksk-sample-001"
+
+# -- the one route that creates work, and its guard ------------------------
+NEW_CASE_PER_HOUR = 3   # one address, one hour
+NEW_CASE_TOTAL = 25     # every case this app will ever create
+GUARD_FILE = os.path.join(LIVE_ROOT, "case_guard.json")
+
+
+def guard_read():
+    try:
+        with open(GUARD_FILE, encoding="utf-8") as handle:
+            data = json.load(handle)
+        if isinstance(data, dict) and isinstance(data.get("ips"), dict):
+            data["total"] = int(data.get("total") or 0)
+            return data
+    except (OSError, ValueError):
+        pass
+    return {"total": 0, "ips": {}}
+
+
+def guard_write(data):
+    os.makedirs(LIVE_ROOT, exist_ok=True)
+    temp = GUARD_FILE + ".tmp"
+    with open(temp, "w", encoding="utf-8") as handle:
+        json.dump(data, handle, indent=2)
+    os.replace(temp, GUARD_FILE)
+
+
+def client_ip(handler):
+    """The address the Sprite's proxy saw, not one the caller put in front of it."""
+    forwarded = handler.headers.get("X-Forwarded-For") or ""
+    hops = [hop.strip() for hop in forwarded.split(",") if hop.strip()]
+    return hops[-1] if hops else handler.client_address[0]
+
+
+def new_case_guard(handler):
+    """(allowed, message). The attempt is counted, so a bad paste is not free either."""
+    now = time.time()
+    data = guard_read()
+    if data["total"] >= NEW_CASE_TOTAL:
+        return False, "This demo has created all %d cases it will create. Nothing more will be filed." % NEW_CASE_TOTAL
+    ip = client_ip(handler)
+    recent = [t for t in data["ips"].get(ip, []) if isinstance(t, (int, float)) and now - t < 3600]
+    if len(recent) >= NEW_CASE_PER_HOUR:
+        return False, "Too many new cases from this address. Try again in an hour."
+    recent.append(now)
+    data["ips"][ip] = recent
+    data["ips"] = {k: v for k, v in data["ips"].items() if any(now - t < 3600 for t in v)}
+    guard_write(data)
+    return True, ""
+
+
+def new_case_recorded():
+    data = guard_read()
+    data["total"] = data["total"] + 1
+    guard_write(data)
 
 
 def open_store(root=LIVE_ROOT):
@@ -149,7 +205,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(404, {"error": "no such case"})
             return self.json(200, engine.evidence_api(record, st))
         if path == "/api/health":
-            return self.json(200, {"ok": True, "sprite_state": "not_created"})
+            name = os.environ.get("SPRITE_NAME") or ""
+            on_sprite = bool(name or os.environ.get("SPRITE_ENV_SOCKET") or os.environ.get("FLY_COMPUTE_ID"))
+            return self.json(200, {
+                "ok": True,
+                "sprite": name or None,
+                "sprite_state": "running" if on_sprite else "local",
+                "store": os.environ.get("KASEKA_STORE") or "local",
+            })
         return self.send(404, "not found", "text/plain")
 
     def do_POST(self):
@@ -157,10 +220,14 @@ class Handler(BaseHTTPRequestHandler):
         path = parsed.path
 
         if path == "/new":
+            allowed, message = new_case_guard(self)
+            if not allowed:
+                return self.send(429, message, "text/plain; charset=utf-8")
             fields = self.body_fields()
             result = intake.run(fields, open_store(), label="live")
             if not result["ok"]:
                 return self.send(200, views.new_case_page(message=f"{result['code']}: {result['message']}"))
+            new_case_recorded()
             return self.redirect(f"/case/{result['case']['case_id']}")
 
         if path.startswith("/case/") and path.endswith("/run"):
