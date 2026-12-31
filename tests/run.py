@@ -3,12 +3,17 @@
 Every test states the behaviour it protects in one line, so a failure names the
 promise that broke rather than the function that raised.
 """
+import http.cookiejar
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import threading
+import urllib.error
+import urllib.parse
+import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -521,6 +526,192 @@ def test_the_readme_sizes_are_the_sizes_that_ship():
         site_files += len(files)
     eq(("| `site/` (%d files)" % site_files) in readme, True,
        "the README's site/ file count is %d" % site_files)
+
+
+
+
+# -- the routes, over real HTTP ---------------------------------------------
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Keep the 303, so a test can read where the app wanted to send the browser."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def app_server(root):
+    import app as app_module
+    saved = {name: getattr(app_module, name) for name in
+             ("LIVE_ROOT", "SAMPLE_ROOT", "STATE_DIR", "GUARD_FILE", "SECRET_FILE", "open_store", "find_case")}
+    app_module.LIVE_ROOT = os.path.join(root, "live")
+    app_module.SAMPLE_ROOT = os.path.join(root, "no-sample")
+    app_module.STATE_DIR = os.path.join(root, "state")
+    app_module.GUARD_FILE = os.path.join(app_module.STATE_DIR, "case_guard.json")
+    app_module.SECRET_FILE = os.path.join(app_module.STATE_DIR, "cookie.key")
+    server = app_module.ThreadingHTTPServer(("127.0.0.1", 0), app_module.Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return app_module, server, saved, "http://127.0.0.1:%d" % server.server_address[1]
+
+
+def restore(module, saved):
+    for name, value in saved.items():
+        setattr(module, name, value)
+
+
+def browser():
+    jar = http.cookiejar.CookieJar()
+    return urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar), NoRedirect), jar
+
+
+def call(opener, url, fields=None, headers=None):
+    data = urllib.parse.urlencode(fields).encode() if fields is not None else None
+    request = urllib.request.Request(url, data=data, headers=headers or {})
+    try:
+        with opener.open(request, timeout=20) as response:
+            return response.status, dict(response.headers), response.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as error:
+        return error.code, dict(error.headers), error.read().decode("utf-8", "replace")
+
+
+def test_a_conflict_answers_409_and_an_unavailable_store_answers_503():
+    """A store saying no is not a crash: 409 with "refused again", 503 with "safe to retry"."""
+    root = os.path.join(ROOT, "runtime", "tests-http-errors")
+    shutil.rmtree(root, ignore_errors=True)
+    module, server, saved, base = app_server(root)
+    try:
+        op, _jar = browser()
+        status, headers, _body = call(op, base + "/new", FIELDS)
+        eq(status, 303, "the intake redirects")
+        case_id = headers["Location"].rsplit("/", 1)[-1]
+        record = module.find_case(case_id)[1]
+
+        class Conflict:
+            kind = "local"
+
+            def __getattr__(self, name):
+                def refuse(*args, **kwargs):
+                    raise store.OverwriteRefused("different bytes")
+                return refuse
+
+        class Down:
+            kind = "local"
+
+            def __getattr__(self, name):
+                def fail(*args, **kwargs):
+                    raise store.StoreUnavailable("no gateway")
+                return fail
+
+        module.find_case = lambda wanted: (Conflict(), record, False)
+        status, _headers, body = call(op, base + "/case/%s/run" % case_id, {"rung": "01-notice"})
+        eq(status, 409, "a conflict is a 409")
+        assert "refused again" in body, "the page says a retry will not help"
+
+        module.find_case = lambda wanted: (Down(), record, False)
+        status, _headers, body = call(op, base + "/case/%s/run" % case_id, {"rung": "01-notice"})
+        eq(status, 503, "an unavailable store is a 503")
+        assert "Retrying is safe" in body, "the page says a retry is safe"
+    finally:
+        restore(module, saved)
+        server.shutdown()
+
+
+def test_a_failed_intake_gives_the_reservation_back():
+    """A thrown backend must not burn one of the 25 lifetime slots or the hour's slot."""
+    root = os.path.join(ROOT, "runtime", "tests-http-reserve")
+    shutil.rmtree(root, ignore_errors=True)
+    module, server, saved, base = app_server(root)
+    try:
+        op, _jar = browser()
+        module.open_store = lambda root=None: (_ for _ in ()).throw(store.StoreUnavailable("down"))
+        status, _headers, body = call(op, base + "/new", FIELDS)
+        eq(status, 503, "a store that throws is a 503, not a 500")
+        eq(module.guard_read()["total"], 0, "the lifetime slot came back")
+        module.open_store = saved["open_store"]
+        status, _headers, _body = call(op, base + "/new", FIELDS)
+        eq(status, 303, "the address can still open a case")
+        eq(module.guard_read()["total"], 1, "exactly one case was counted")
+    finally:
+        restore(module, saved)
+        server.shutdown()
+
+
+def test_the_owner_cookie_outlives_a_day_and_is_renewed():
+    """The cookie lasts the case, not a day, and a case page visit renews it for the owner."""
+    root = os.path.join(ROOT, "runtime", "tests-http-cookie")
+    shutil.rmtree(root, ignore_errors=True)
+    module, server, saved, base = app_server(root)
+    try:
+        assert "Max-Age=7776000" in module.case_cookie("ksk-test"), "90 days, not 24 hours"
+        op, _jar = browser()
+        status, headers, _body = call(op, base + "/new", FIELDS)
+        eq(status, 303, "the intake redirects")
+        case_id = headers["Location"].rsplit("/", 1)[-1]
+        assert "Set-Cookie" in headers, "the case is handed to the browser that made it"
+
+        status, headers, _body = call(op, base + "/case/%s" % case_id)
+        eq(status, 200, "the owner can open their case")
+        assert "Set-Cookie" in headers, "the owner's cookie is renewed on the case page"
+
+        stranger, _jar2 = browser()
+        status, _headers, _body = call(stranger, base + "/case/%s/run" % case_id, {"rung": "01-notice"})
+        eq(status, 403, "a browser without the cookie cannot run the case")
+
+        status, _headers, _body = call(stranger, base + "/case/%s/run" % case_id, {"rung": "01-notice"},
+                                       headers={"Cookie": "kaseka_%s=%s" % (case_id, "0" * 64)})
+        eq(status, 403, "a forged cookie is refused")
+
+        status, _headers, _body = call(op, base + "/case/%s/run" % case_id, {"rung": "01-notice"})
+        eq(status, 303, "the owner can still run it")
+    finally:
+        restore(module, saved)
+        server.shutdown()
+
+
+def test_parallel_first_requests_get_one_signing_key():
+    """Eight first callers, one complete key: nobody signs with a half-written file."""
+    import app as app_module
+    root = os.path.join(ROOT, "runtime", "tests-key")
+    shutil.rmtree(root, ignore_errors=True)
+    saved = (app_module.STATE_DIR, app_module.SECRET_FILE)
+    app_module.STATE_DIR = os.path.join(root, "state")
+    app_module.SECRET_FILE = os.path.join(app_module.STATE_DIR, "cookie.key")
+    try:
+        seen = []
+        gate = threading.Barrier(8)
+
+        def take():
+            gate.wait()
+            seen.append(app_module.cookie_secret())
+
+        threads = [threading.Thread(target=take) for _ in range(8)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        eq(len(seen), 8, "every caller answered")
+        eq(len(set(seen)), 1, "one key for all of them")
+        eq(len(seen[0]), 64, "a complete key, never an empty file")
+    finally:
+        app_module.STATE_DIR, app_module.SECRET_FILE = saved
+
+
+def test_a_half_written_evidence_pair_is_completed_on_retry():
+    """The text and its metadata are one item: a retry fills the gap, never rewrites."""
+    st, record = full_case()
+    folder = os.path.join(TMP, "Kaseka", record["case_id"], "01-evidence")
+    os.remove(os.path.join(folder, "ev-001.json"))
+    case_mod.save(st, record)
+    assert os.path.exists(os.path.join(folder, "ev-001.json")), "the missing half was filled in"
+    with open(os.path.join(folder, "ev-001.txt"), encoding="utf-8") as handle:
+        before = handle.read()
+    record["evidence"][0]["text"] = "an entirely different statement line"
+    refused = False
+    try:
+        case_mod.save(st, record)
+    except store.OverwriteRefused:
+        refused = True
+    assert refused, "different bytes are still refused"
+    with open(os.path.join(folder, "ev-001.txt"), encoding="utf-8") as handle:
+        eq(handle.read(), before, "the stored half was not overwritten")
 
 
 TESTS = [value for name, value in sorted(globals().items()) if name.startswith("test_")]
